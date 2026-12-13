@@ -66,9 +66,9 @@ export function SpotGridPanel({
         </button>
       </div>
 
-      {/* 3-column viewport-synced thumbnail grid (matching Anitabi top-left) */}
+      {/* 3-column viewport-synced thumbnail grid (compact 3x3 Anitabi height) */}
       {!collapsed && (
-        <div className="max-h-[46vh] sm:max-h-[62vh] overflow-y-auto no-scrollbar rounded-xl">
+        <div className="max-h-[212px] sm:max-h-[246px] overflow-y-auto no-scrollbar rounded-lg">
           {visibleSpots.length === 0 ? (
             <div className="bg-white/92 backdrop-blur-md rounded-xl p-4 text-center shadow-md border border-slate-200/70">
               <p className="text-xs text-slate-500">当前地图视野内没有匹配的巡礼点</p>

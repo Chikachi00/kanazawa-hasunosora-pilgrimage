@@ -37,7 +37,7 @@ export default function App() {
   const [pickedPoint, setPickedPoint] = useState<{ lat: number; lng: number } | null>(null);
   const [currentRegionId, setCurrentRegionId] = useState('kanazawa');
   const [selectedWeekday, setSelectedWeekday] = useState<WeekdayCode | null>(null);
-  const [basemapId, setBasemapId] = useState<BasemapId>('pastel');
+  const [basemapId, setBasemapId] = useState<BasemapId>('liberty');
   const [basemapMenuOpen, setBasemapMenuOpen] = useState(false);
   const [gridCollapsed, setGridCollapsed] = useState(false);
 

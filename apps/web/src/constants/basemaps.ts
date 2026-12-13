@@ -1,6 +1,6 @@
 import type { StyleSpecification } from 'maplibre-gl';
 
-export type BasemapId = 'pastel' | 'gsi' | 'satellite';
+export type BasemapId = 'liberty' | 'pastel' | 'gsi' | 'satellite';
 
 export interface BasemapOption {
   id: BasemapId;
@@ -11,10 +11,16 @@ export interface BasemapOption {
 
 export const BASEMAPS: BasemapOption[] = [
   {
+    id: 'liberty',
+    label: '铁路详图（推荐）',
+    shortLabel: '详图',
+    // OpenFreeMap Liberty: crisp OSM vector tiles with clear railways, stations (金沢駅), parks & landmarks
+    style: 'https://tiles.openfreemap.org/styles/liberty'
+  },
+  {
     id: 'pastel',
-    label: '粉彩街道（推荐）',
-    shortLabel: '街道',
-    // Clean pastel vector style very close to Anitabi's crisp aesthetic
+    label: '极简粉彩底图',
+    shortLabel: '极简',
     style: 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json'
   },
   {

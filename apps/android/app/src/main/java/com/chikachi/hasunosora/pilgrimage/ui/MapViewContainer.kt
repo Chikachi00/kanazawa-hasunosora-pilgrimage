@@ -22,6 +22,8 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
@@ -53,6 +55,8 @@ class MapController {
 }
 
 private const val SOURCE_ID = "hasunosora-spots-source"
+private const val CLUSTER_LAYER_ID = "hasunosora-spots-clusters"
+private const val CLUSTER_COUNT_LAYER_ID = "hasunosora-spots-cluster-count"
 private const val HALO_LAYER_ID = "hasunosora-spots-halo"
 private const val CIRCLE_LAYER_ID = "hasunosora-spots-circles"
 private const val PICKED_SOURCE_ID = "hasunosora-picked-source"
@@ -91,7 +95,45 @@ private fun ensureSpotLayers(
     if (existingSource != null) {
         existingSource.setGeoJson(featureCollection)
     } else {
-        style.addSource(GeoJsonSource(SOURCE_ID, featureCollection))
+        val options = GeoJsonOptions()
+            .withCluster(true)
+            .withClusterMaxZoom(15)
+            .withClusterRadius(36)
+        style.addSource(GeoJsonSource(SOURCE_ID, featureCollection, options))
+    }
+
+    if (style.getLayer(CLUSTER_LAYER_ID) == null) {
+        val clusterLayer = CircleLayer(CLUSTER_LAYER_ID, SOURCE_ID).withProperties(
+            PropertyFactory.circleRadius(
+                Expression.step(
+                    Expression.get("point_count"),
+                    Expression.literal(13f),
+                    Expression.stop(6, 16f),
+                    Expression.stop(15, 19f)
+                )
+            ),
+            PropertyFactory.circleColor(
+                Expression.step(
+                    Expression.get("point_count"),
+                    Expression.literal("#E11D48"),
+                    Expression.stop(6, "#EA580C"),
+                    Expression.stop(15, "#7C3AED")
+                )
+            ),
+            PropertyFactory.circleOpacity(0.92f),
+            PropertyFactory.circleStrokeWidth(2.4f),
+            PropertyFactory.circleStrokeColor("#FFFFFF")
+        ).withFilter(Expression.has("point_count"))
+        style.addLayer(clusterLayer)
+    }
+
+    if (style.getLayer(CLUSTER_COUNT_LAYER_ID) == null) {
+        val countLayer = SymbolLayer(CLUSTER_COUNT_LAYER_ID, SOURCE_ID).withProperties(
+            PropertyFactory.textField(Expression.get("point_count_abbreviated")),
+            PropertyFactory.textSize(11f),
+            PropertyFactory.textColor("#FFFFFF")
+        ).withFilter(Expression.has("point_count"))
+        style.addLayer(countLayer)
     }
 
     if (style.getLayer(HALO_LAYER_ID) == null) {
@@ -105,7 +147,7 @@ private fun ensureSpotLayers(
             ),
             PropertyFactory.circleColor(Expression.get("color")),
             PropertyFactory.circleOpacity(0.28f)
-        )
+        ).withFilter(Expression.not(Expression.has("point_count")))
         style.addLayer(haloLayer)
     }
 
@@ -115,7 +157,7 @@ private fun ensureSpotLayers(
                 Expression.switchCase(
                     Expression.eq(Expression.get("selected"), Expression.literal(1)),
                     Expression.literal(9.5f),
-                    Expression.literal(6.5f)
+                    Expression.literal(6.0f)
                 )
             ),
             PropertyFactory.circleColor(Expression.get("color")),
@@ -126,9 +168,9 @@ private fun ensureSpotLayers(
                     Expression.literal(0.95f)
                 )
             ),
-            PropertyFactory.circleStrokeWidth(2.0f),
+            PropertyFactory.circleStrokeWidth(1.8f),
             PropertyFactory.circleStrokeColor("#FFFFFF")
-        )
+        ).withFilter(Expression.not(Expression.has("point_count")))
         style.addLayer(circleLayer)
     }
 }
@@ -172,6 +214,7 @@ private fun ensurePickedPointLayer(style: Style, pickedPoint: Pair<Double, Doubl
 }
 
 private fun styleBuilderFor(basemapType: BasemapType): Style.Builder = when (basemapType) {
+    BasemapType.LIBERTY -> Style.Builder().fromUri(BasemapStyles.LIBERTY_URL)
     BasemapType.PASTEL -> Style.Builder().fromUri(BasemapStyles.PASTEL_URL)
     BasemapType.GSI -> Style.Builder().fromJson(BasemapStyles.GSI_JSON)
     BasemapType.SATELLITE -> Style.Builder().fromJson(BasemapStyles.SATELLITE_JSON)
@@ -290,6 +333,12 @@ fun MapViewContainer(
 
                 map.addOnMapClickListener { latLng ->
                     val screenPt = map.projection.toScreenLocation(latLng)
+                    val clusterHit = map.queryRenderedFeatures(screenPt, CLUSTER_LAYER_ID)
+                    if (clusterHit.isNotEmpty()) {
+                        val nextZoom = (map.cameraPosition.zoom + 1.8).coerceAtMost(17.0)
+                        controller.animateTo(latLng.latitude, latLng.longitude, nextZoom)
+                        return@addOnMapClickListener true
+                    }
                     val hit = map.queryRenderedFeatures(screenPt, CIRCLE_LAYER_ID)
                     if (hit.isNotEmpty()) {
                         val id = hit.first().getStringProperty("id")

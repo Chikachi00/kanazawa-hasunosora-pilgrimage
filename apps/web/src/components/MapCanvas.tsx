@@ -108,7 +108,60 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     if (!map.getSource('spots')) {
       map.addSource('spots', {
         type: 'geojson',
-        data: buildGeoJson()
+        data: buildGeoJson(),
+        cluster: true,
+        clusterMaxZoom: 15,
+        clusterRadius: 34
+      });
+    }
+
+    // Clustered bubble layer (keeps dense areas like Omicho / Higashi Chaya super clean)
+    if (!map.getLayer('spots-clusters')) {
+      map.addLayer({
+        id: 'spots-clusters',
+        type: 'circle',
+        source: 'spots',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': [
+            'step',
+            ['get', 'point_count'],
+            '#E11D48',
+            6,
+            '#EA580C',
+            15,
+            '#7C3AED'
+          ],
+          'circle-radius': [
+            'step',
+            ['get', 'point_count'],
+            13,
+            6,
+            16,
+            15,
+            19
+          ],
+          'circle-opacity': 0.92,
+          'circle-stroke-width': 2.5,
+          'circle-stroke-color': '#FFFFFF'
+        }
+      });
+    }
+
+    if (!map.getLayer('spots-cluster-count')) {
+      map.addLayer({
+        id: 'spots-cluster-count',
+        type: 'symbol',
+        source: 'spots',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': ['get', 'point_count_abbreviated'],
+          'text-size': 11,
+          'text-font': ['Noto Sans Regular', 'Open Sans Bold', 'Arial Unicode MS Bold']
+        },
+        paint: {
+          'text-color': '#FFFFFF'
+        }
       });
     }
 
@@ -117,13 +170,14 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         id: 'spots-halo',
         type: 'circle',
         source: 'spots',
+        filter: ['!', ['has', 'point_count']],
         paint: {
           'circle-radius': [
             'case',
             ['==', ['get', 'isSelected'], 1],
-            16,
+            15,
             ['==', ['get', 'isHovered'], 1],
-            13,
+            12,
             0
           ],
           'circle-color': ['get', 'color'],
@@ -137,17 +191,18 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         id: 'spots-circles',
         type: 'circle',
         source: 'spots',
+        filter: ['!', ['has', 'point_count']],
         paint: {
           'circle-radius': [
             'interpolate',
             ['linear'],
             ['zoom'],
             8,
-            ['case', ['==', ['get', 'isSelected'], 1], 8, 4.5],
+            ['case', ['==', ['get', 'isSelected'], 1], 7.5, 4.5],
             13,
-            ['case', ['==', ['get', 'isSelected'], 1], 9.5, ['==', ['get', 'isHovered'], 1], 8, 6],
+            ['case', ['==', ['get', 'isSelected'], 1], 9, ['==', ['get', 'isHovered'], 1], 7.5, 5.5],
             16,
-            ['case', ['==', ['get', 'isSelected'], 1], 11, ['==', ['get', 'isHovered'], 1], 9, 7]
+            ['case', ['==', ['get', 'isSelected'], 1], 10, ['==', ['get', 'isHovered'], 1], 8.5, 6.5]
           ],
           'circle-color': [
             'case',
@@ -165,7 +220,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
             'case',
             ['==', ['get', 'isSelected'], 1],
             3,
-            2
+            1.8
           ],
           'circle-stroke-color': '#FFFFFF'
         }
@@ -299,6 +354,29 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       popup.remove();
     });
 
+    map.on('mouseenter', 'spots-clusters', () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+
+    map.on('mouseleave', 'spots-clusters', () => {
+      map.getCanvas().style.cursor = '';
+    });
+
+    map.on('click', 'spots-clusters', async (e) => {
+      const feat = e.features?.[0];
+      if (!feat || feat.geometry.type !== 'Point') return;
+      const clusterId = (feat.properties as { cluster_id: number }).cluster_id;
+      const src = map.getSource('spots') as maplibregl.GeoJSONSource | undefined;
+      if (!src) return;
+      try {
+        const zoom = await src.getClusterExpansionZoom(clusterId);
+        const coords = feat.geometry.coordinates as [number, number];
+        map.easeTo({ center: coords, zoom: Math.min(zoom + 0.6, 17.2), duration: 480 });
+      } catch {
+        // ignore cluster expansion errors
+      }
+    });
+
     map.on('click', 'spots-circles', (e) => {
       const feat = e.features?.[0];
       if (!feat) return;
@@ -310,7 +388,9 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     });
 
     map.on('click', (e) => {
-      const features = map.queryRenderedFeatures(e.point, { layers: ['spots-circles'] });
+      const features = map.queryRenderedFeatures(e.point, {
+        layers: ['spots-circles', 'spots-clusters']
+      });
       if (features.length === 0) {
         onSelectSpot(null);
         onMapBlankClick({ lat: e.lngLat.lat, lng: e.lngLat.lng });

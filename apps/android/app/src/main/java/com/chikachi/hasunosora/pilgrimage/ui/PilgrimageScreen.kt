@@ -195,7 +195,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var pickedPoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var currentRegionName by remember { mutableStateOf(defaultRegion.name) }
     var selectedWeekday by remember { mutableStateOf<String?>(null) }
-    var basemapType by remember { mutableStateOf(BasemapType.PASTEL) }
+    var basemapType by remember { mutableStateOf(BasemapType.LIBERTY) }
     var sheetExpanded by remember { mutableStateOf(false) }
     var sheetMode by remember { mutableStateOf(0) } // 0 = 探索, 1 = 想去
 

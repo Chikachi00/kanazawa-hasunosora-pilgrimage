@@ -1,12 +1,14 @@
 package com.chikachi.hasunosora.pilgrimage.ui
 
 enum class BasemapType(val label: String) {
-    PASTEL("粉彩街道（推荐）"),
+    LIBERTY("铁路详图（推荐）"),
+    PASTEL("极简粉彩底图"),
     GSI("日本国土地理院"),
     SATELLITE("高清卫星图")
 }
 
 object BasemapStyles {
+    const val LIBERTY_URL = "https://tiles.openfreemap.org/styles/liberty"
     const val PASTEL_URL = "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
 
     val GSI_JSON = """
