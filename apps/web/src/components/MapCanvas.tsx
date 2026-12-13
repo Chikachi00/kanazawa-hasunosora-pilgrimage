@@ -24,6 +24,7 @@ interface MapCanvasProps {
   onSelectSpot: (spot: Spot | null) => void;
   onMapBlankClick: (point: { lat: number; lng: number }) => void;
   onHoverSpot: (spotId: string | null) => void;
+  onPreviewSpotImage: (spot: Spot) => void;
   onBoundsChange: (bounds: MapBounds) => void;
 }
 
@@ -41,6 +42,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     onSelectSpot,
     onMapBlankClick,
     onHoverSpot,
+    onPreviewSpotImage,
     onBoundsChange
   },
   ref
@@ -378,15 +380,17 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.googleQuery)}`
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.nameJa)}&center=${spot.lat},${spot.lng}`;
 
+    const focusPos = spot.imageFocus || '50% 50%';
     const mediaHtml = spot.image
-      ? `<img src="${spot.image.replace(/"/g, '&quot;')}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" style="width:100%;height:132px;object-fit:cover;display:block;background:${cat?.placeholderColor ?? '#8C706B'};" />`
+      ? `<img data-preview-spot="1" src="${spot.image.replace(/"/g, '&quot;')}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" title="点击查看完整原图" style="width:100%;height:132px;object-fit:cover;object-position:${focusPos};display:block;cursor:zoom-in;background:${cat?.placeholderColor ?? '#8C706B'};" />`
       : `<div style="width:100%;height:84px;background:${cat?.placeholderColor ?? '#8C706B'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;letter-spacing:0.5px;">${cat?.fullLabel ?? '莲之空巡礼点'}</div>`;
 
     const html = `
       <div style="width:248px;overflow:hidden;border-radius:10px;background:#fff;font-family:inherit;">
         <div style="position:relative;">
           ${mediaHtml}
-          <span style="position:absolute;top:6px;left:6px;background:${cat?.color ?? '#E11D48'};color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;">${cat?.short ?? ''} · ${cat?.label ?? ''}</span>
+          <span style="pointer-events:none;position:absolute;top:6px;left:6px;background:${cat?.color ?? '#E11D48'};color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;">${cat?.short ?? ''} · ${cat?.label ?? ''}</span>
+          ${spot.image ? '<span style="pointer-events:none;position:absolute;bottom:6px;right:6px;background:rgba(15,23,42,0.65);color:#fff;font-size:9px;padding:1px 5px;border-radius:6px;">点图看原图</span>' : ''}
         </div>
         <div style="padding:8px 10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
@@ -409,7 +413,15 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     }
 
     selectedPopupRef.current.setLngLat([spot.lng, spot.lat]).setHTML(html).addTo(map);
-  }, [selectedSpotId, spots, categories]);
+    const popupEl = selectedPopupRef.current.getElement();
+    const imgEl = popupEl?.querySelector('img[data-preview-spot="1"]');
+    if (imgEl) {
+      imgEl.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        onPreviewSpotImage(spot);
+      });
+    }
+  }, [selectedSpotId, spots, categories, onPreviewSpotImage]);
 
   // Render or clear the arbitrary picked coordinate marker
   useEffect(() => {

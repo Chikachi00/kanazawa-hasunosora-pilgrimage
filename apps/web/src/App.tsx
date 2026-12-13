@@ -18,6 +18,7 @@ import { TopRightToolbar } from './components/TopRightToolbar';
 import { NearbyPointCard } from './components/NearbyPointCard';
 import { AuthModal } from './components/AuthModal';
 import { AdminMediaModal } from './components/AdminMediaModal';
+import { ImageLightbox } from './components/ImageLightbox';
 import {
   checkIsAdmin,
   deleteGlobalSpotMedia,
@@ -25,6 +26,7 @@ import {
   saveGlobalSpotMedia,
   supabase,
   uploadSpotImageFile,
+  type SpotMediaOverride,
   type UserProfile
 } from './lib/supabase';
 import { haversineMeters } from './utils/geo';
@@ -59,7 +61,8 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [adminMediaOpen, setAdminMediaOpen] = useState(false);
-  const [globalSpotMedia, setGlobalSpotMedia] = useState<Record<string, string>>({});
+  const [lightboxSpot, setLightboxSpot] = useState<Spot | null>(null);
+  const [globalSpotMedia, setGlobalSpotMedia] = useState<Record<string, SpotMediaOverride>>({});
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [profile, setProfile] = useState<UserProfile>(() => {
     try {
@@ -237,14 +240,31 @@ export default function App() {
   const handleAdminUploadSpotFile = async (spotId: string, file: File) => {
     if (!user || !isAdmin) throw new Error('仅管理员可上传全站图片');
     const publicUrl = await uploadSpotImageFile(spotId, file);
-    await saveGlobalSpotMedia(spotId, publicUrl, user.id);
-    setGlobalSpotMedia((prev) => ({ ...prev, [spotId]: publicUrl }));
+    const prevFocus = globalSpotMedia[spotId]?.focus || '50% 25%';
+    await saveGlobalSpotMedia(spotId, publicUrl, user.id, prevFocus);
+    setGlobalSpotMedia((prev) => ({
+      ...prev,
+      [spotId]: { url: publicUrl, focus: prevFocus }
+    }));
   };
 
   const handleAdminSaveSpotUrl = async (spotId: string, url: string) => {
     if (!user || !isAdmin) throw new Error('仅管理员可保存全站图片');
-    await saveGlobalSpotMedia(spotId, url, user.id);
-    setGlobalSpotMedia((prev) => ({ ...prev, [spotId]: url }));
+    const prevFocus = globalSpotMedia[spotId]?.focus || '50% 25%';
+    await saveGlobalSpotMedia(spotId, url, user.id, prevFocus);
+    setGlobalSpotMedia((prev) => ({
+      ...prev,
+      [spotId]: { url, focus: prevFocus }
+    }));
+  };
+
+  const handleAdminSaveSpotFocus = async (spotId: string, imageUrl: string, focus: string) => {
+    if (!user || !isAdmin) throw new Error('仅管理员可保存取景位置');
+    await saveGlobalSpotMedia(spotId, imageUrl, user.id, focus);
+    setGlobalSpotMedia((prev) => ({
+      ...prev,
+      [spotId]: { url: imageUrl, focus }
+    }));
   };
 
   const handleAdminResetSpotMedia = async (spotId: string) => {
@@ -347,8 +367,11 @@ export default function App() {
     const hasLocal = Object.keys(customImages).length > 0;
     if (!hasGlobal && !hasLocal) return spots;
     return spots.map((s) => {
-      const img = customImages[s.id] || globalSpotMedia[s.id] || s.image;
-      return img !== s.image ? { ...s, image: img } : s;
+      const globalItem = globalSpotMedia[s.id];
+      const img = customImages[s.id] || globalItem?.url || s.image;
+      const focus = globalItem?.focus || s.imageFocus;
+      if (img === s.image && focus === s.imageFocus) return s;
+      return { ...s, image: img, imageFocus: focus };
     });
   }, [spots, globalSpotMedia, customImages]);
 
@@ -529,6 +552,9 @@ export default function App() {
           setPickedPoint(pt);
         }}
         onHoverSpot={setHoveredSpotId}
+        onPreviewSpotImage={(spot) => {
+          if (spot.image) setLightboxSpot(spot);
+        }}
         onBoundsChange={setBounds}
       />
 
@@ -681,6 +707,10 @@ export default function App() {
           onToggleFavorite={toggleFavorite}
           onSetCustomImage={handleSetCustomImage}
           onAdminUploadImage={handleAdminUploadSpotFile}
+          onAdminSaveFocus={handleAdminSaveSpotFocus}
+          onPreviewImage={(spot) => {
+            if (spot.image) setLightboxSpot(spot);
+          }}
           onSelectSpot={handleSelectSpot}
           onClose={() => setSelectedSpotId(null)}
         />
@@ -696,6 +726,16 @@ export default function App() {
           onResetOverride={handleAdminResetSpotMedia}
           onJumpToSpot={(spot) => handleSelectSpot(spot)}
           onClose={() => setAdminMediaOpen(false)}
+        />
+      )}
+
+      {/* Full-Screen Uncropped Image Lightbox */}
+      {lightboxSpot?.image && (
+        <ImageLightbox
+          src={lightboxSpot.image}
+          title={lightboxSpot.nameZh || lightboxSpot.nameJa}
+          subtitle={lightboxSpot.description}
+          onClose={() => setLightboxSpot(null)}
         />
       )}
 

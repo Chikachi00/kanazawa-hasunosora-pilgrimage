@@ -13,7 +13,9 @@ import {
   ChevronRight,
   Heart,
   Upload,
-  Loader2
+  Loader2,
+  Maximize2,
+  SlidersHorizontal
 } from 'lucide-react';
 import type { CategoryConfig, Spot, WeekdayCode } from '../types';
 import { PLACE_TYPE_META, WEEKDAYS } from '../constants/basemaps';
@@ -30,6 +32,8 @@ interface SpotDetailCardProps {
   onToggleFavorite: (spotId: string) => void;
   onSetCustomImage: (spotId: string, url: string) => void;
   onAdminUploadImage: (spotId: string, file: File) => Promise<void>;
+  onAdminSaveFocus: (spotId: string, imageUrl: string, focus: string) => Promise<void>;
+  onPreviewImage: (spot: Spot) => void;
   onSelectSpot: (spot: Spot) => void;
   onClose: () => void;
 }
@@ -53,22 +57,42 @@ export function SpotDetailCard({
   onToggleFavorite,
   onSetCustomImage,
   onAdminUploadImage,
+  onAdminSaveFocus,
+  onPreviewImage,
   onSelectSpot,
   onClose
 }: SpotDetailCardProps) {
   const [copied, setCopied] = useState(false);
   const [editingImage, setEditingImage] = useState(false);
+  const [editingFocus, setEditingFocus] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [savingFocus, setSavingFocus] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
   const [imageDraft, setImageDraft] = useState(spot.image ?? '');
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
+  const parseFocus = (f?: string): [number, number] => {
+    const parts = (f || '50% 50%').replace(/%/g, '').trim().split(/\s+/).map(Number);
+    const x = Number.isFinite(parts[0]) ? Math.min(100, Math.max(0, parts[0])) : 50;
+    const y = Number.isFinite(parts[1]) ? Math.min(100, Math.max(0, parts[1])) : 50;
+    return [x, y];
+  };
+
+  const [focusX, setFocusX] = useState<number>(() => parseFocus(spot.imageFocus)[0]);
+  const [focusY, setFocusY] = useState<number>(() => parseFocus(spot.imageFocus)[1]);
+
   useEffect(() => {
     setImageDraft(spot.image ?? '');
+    const [fx, fy] = parseFocus(spot.imageFocus);
+    setFocusX(fx);
+    setFocusY(fy);
     setEditingImage(false);
+    setEditingFocus(false);
     setUploadMsg(null);
-  }, [spot.id, spot.image]);
+  }, [spot.id, spot.image, spot.imageFocus]);
+
+  const liveFocusCss = editingFocus ? `${focusX}% ${focusY}%` : spot.imageFocus || '50% 50%';
 
   const runAdminUpload = async (file: File) => {
     if (!isAdmin) return;
@@ -190,9 +214,13 @@ export function SpotDetailCard({
           )}
         </div>
       )}
-      {/* Header banner or image */}
+      {/* Header banner or image (click to open full-screen lightbox) */}
       <div
-        className="relative h-28 shrink-0 flex items-end p-3.5"
+        onClick={() => {
+          if (spot.image) onPreviewImage(spot);
+        }}
+        title={spot.image ? '点击查看完整原图' : undefined}
+        className={`relative h-32 shrink-0 flex items-end p-3.5 ${spot.image ? 'cursor-zoom-in' : ''}`}
         style={{
           backgroundColor: category?.placeholderColor ?? '#7C5D68'
         }}
@@ -205,10 +233,11 @@ export function SpotDetailCard({
             onError={(e) => {
               e.currentTarget.style.display = 'none';
             }}
+            style={{ objectPosition: liveFocusCss }}
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/15" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15" />
 
         {/* Top badges */}
         <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
@@ -225,7 +254,21 @@ export function SpotDetailCard({
           )}
         </div>
 
-        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+        <div
+          className="absolute top-2.5 right-2.5 flex items-center gap-1.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {spot.image && (
+            <button
+              type="button"
+              aria-label="查看完整原图"
+              title="查看完整原图"
+              onClick={() => onPreviewImage(spot)}
+              className="w-7 h-7 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={isFavorite}
@@ -369,19 +412,124 @@ export function SpotDetailCard({
           </div>
         )}
 
-        {/* Coordinates & custom thumbnail editor */}
-        <div className="flex items-center justify-between text-[10px] text-slate-400">
+        {/* Coordinates & custom thumbnail / focus editors */}
+        <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
           <span className="font-mono">
             WGS-84: {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
           </span>
-          <button
-            type="button"
-            onClick={() => setEditingImage((v) => !v)}
-            className="text-sky-600 hover:text-sky-700 font-medium cursor-pointer"
-          >
-            {isAdmin ? '拖图 / 更换全站图' : spot.image ? '更换出处图' : '+ 设置出处图'}
-          </button>
+          <div className="flex items-center gap-2.5">
+            {isAdmin && spot.image && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingFocus((v) => !v);
+                  setEditingImage(false);
+                }}
+                className="inline-flex items-center gap-0.5 text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
+              >
+                <SlidersHorizontal className="w-3 h-3" />
+                <span>调整取景</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setEditingImage((v) => !v);
+                setEditingFocus(false);
+              }}
+              className="text-sky-600 hover:text-sky-700 font-medium cursor-pointer"
+            >
+              {isAdmin ? '拖图 / 更换全站图' : spot.image ? '更换出处图' : '+ 设置出处图'}
+            </button>
+          </div>
         </div>
+
+        {/* Interactive Thumbnail Crop/Focus Adjuster (live preview in card header!) */}
+        {editingFocus && isAdmin && spot.image && (
+          <div className="space-y-2.5 bg-rose-50/70 p-3 rounded-xl border border-rose-200/80">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-rose-800">调整缩略图截取位置（实时预览上方封图）</span>
+              <span className="text-[10px] font-mono text-rose-600">{focusX}% {focusY}%</span>
+            </div>
+
+            {/* Quick framing presets */}
+            <div className="flex items-center gap-1.5">
+              {[
+                { label: '偏上 (人像)', x: 50, y: 18 },
+                { label: '居中', x: 50, y: 50 },
+                { label: '偏下', x: 50, y: 82 }
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setFocusX(preset.x);
+                    setFocusY(preset.y);
+                  }}
+                  className="px-2 py-0.5 rounded-md bg-white hover:bg-rose-100 border border-rose-200 text-[10px] font-semibold text-rose-700 cursor-pointer"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="flex items-center gap-2 text-[11px] text-slate-700">
+                <span className="w-8 shrink-0">上下</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={focusY}
+                  onChange={(e) => setFocusY(Number(e.target.value))}
+                  className="flex-1 accent-rose-600 cursor-pointer"
+                />
+                <span className="w-8 text-right font-mono text-[10px]">{focusY}%</span>
+              </label>
+              <label className="flex items-center gap-2 text-[11px] text-slate-700">
+                <span className="w-8 shrink-0">左右</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={focusX}
+                  onChange={(e) => setFocusX(Number(e.target.value))}
+                  className="flex-1 accent-rose-600 cursor-pointer"
+                />
+                <span className="w-8 text-right font-mono text-[10px]">{focusX}%</span>
+              </label>
+            </div>
+
+            <div className="flex items-center justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={() => setEditingFocus(false)}
+                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600 cursor-pointer"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={savingFocus}
+                onClick={async () => {
+                  if (!spot.image) return;
+                  setSavingFocus(true);
+                  try {
+                    await onAdminSaveFocus(spot.id, spot.image, `${focusX}% ${focusY}%`);
+                    setEditingFocus(false);
+                    setUploadMsg('缩略图取景位置已全站保存！');
+                    setTimeout(() => setUploadMsg(null), 2000);
+                  } finally {
+                    setSavingFocus(false);
+                  }
+                }}
+                className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+              >
+                {savingFocus ? '保存中…' : '保存取景（全站生效）'}
+              </button>
+            </div>
+          </div>
+        )}
 
         {uploadMsg && (
           <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-medium text-emerald-700">

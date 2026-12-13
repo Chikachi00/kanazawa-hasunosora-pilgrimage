@@ -80,6 +80,7 @@ export function NearbyPointCard({
                     onError={(e) => {
                       e.currentTarget.style.display = 'none';
                     }}
+                    style={{ objectPosition: spot.imageFocus || '50% 50%' }}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (

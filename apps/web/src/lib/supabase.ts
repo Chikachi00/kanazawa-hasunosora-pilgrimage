@@ -41,15 +41,23 @@ export async function checkIsAdmin(email?: string | null): Promise<boolean> {
   return !error && Boolean(data?.email);
 }
 
-export async function fetchGlobalSpotMedia(): Promise<Record<string, string>> {
+export interface SpotMediaOverride {
+  url: string;
+  focus: string;
+}
+
+export async function fetchGlobalSpotMedia(): Promise<Record<string, SpotMediaOverride>> {
   const { data, error } = await supabase
     .from('spot_media_overrides')
-    .select('spot_id, image_url');
+    .select('spot_id, image_url, image_focus');
   if (error || !Array.isArray(data)) return {};
-  const map: Record<string, string> = {};
+  const map: Record<string, SpotMediaOverride> = {};
   for (const row of data) {
     if (row.spot_id && row.image_url) {
-      map[row.spot_id] = row.image_url;
+      map[row.spot_id] = {
+        url: row.image_url,
+        focus: row.image_focus || '50% 50%'
+      };
     }
   }
   return map;
@@ -78,11 +86,13 @@ export async function uploadSpotImageFile(spotId: string, file: File): Promise<s
 export async function saveGlobalSpotMedia(
   spotId: string,
   imageUrl: string,
-  userId: string
+  userId: string,
+  imageFocus = '50% 50%'
 ): Promise<void> {
   const { error } = await supabase.from('spot_media_overrides').upsert({
     spot_id: spotId,
     image_url: imageUrl,
+    image_focus: imageFocus,
     updated_by: userId,
     updated_at: new Date().toISOString()
   });

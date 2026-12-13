@@ -11,11 +11,12 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import type { CategoryConfig, SourceTagId, Spot } from '../types';
+import type { SpotMediaOverride } from '../lib/supabase';
 
 interface AdminMediaModalProps {
   spots: Spot[];
   categories: CategoryConfig[];
-  globalOverrides: Record<string, string>;
+  globalOverrides: Record<string, SpotMediaOverride>;
   onUploadFile: (spotId: string, file: File) => Promise<void>;
   onSaveUrl: (spotId: string, url: string) => Promise<void>;
   onResetOverride: (spotId: string) => Promise<void>;
@@ -278,6 +279,7 @@ export function AdminMediaModal({
                       alt={spot.nameZh || spot.nameJa}
                       loading="lazy"
                       referrerPolicy="no-referrer"
+                      style={{ objectPosition: spot.imageFocus || '50% 50%' }}
                       className="w-full h-full object-cover"
                     />
                   )}

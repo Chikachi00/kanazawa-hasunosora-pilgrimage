@@ -49,6 +49,7 @@ export interface Spot {
   reservationRequired?: boolean;
   status?: SpotStatus;
   image?: string;
+  imageFocus?: string;
   anitabiId?: string;
 }
 
