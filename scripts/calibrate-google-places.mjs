@@ -113,8 +113,10 @@ async function main() {
     const sub = spot.subAreaId ? subAreaMap.get(spot.subAreaId) : null;
     const hint = REGION_HINTS[spot.regionId] || { suffix: '', maxKm: 50, biasRadius: 20000 };
 
-    // Build best query
-    let query = (spot.googleQuery || spot.nameJa || '').trim();
+    // Build best query (ignore raw lat,lng coordinate strings in googleQuery)
+    const rawGoogleQuery = (spot.googleQuery || '').trim();
+    const isCoordQuery = /^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$/.test(rawGoogleQuery);
+    let query = (!isCoordQuery && rawGoogleQuery ? rawGoogleQuery : spot.nameJa || '').trim();
     if (
       hint.suffix &&
       !query.includes('金沢') &&
@@ -180,8 +182,8 @@ async function main() {
       }
     } catch (err) {
       console.error(`❌ [${i + 1}/${spots.length}] ${spot.id} (${query}): ${err.message}`);
-      if (String(err.message).includes('403') || String(err.message).includes('400')) {
-        console.error('🛑 API Key 权限或配额异常，已停止，未修改文件。');
+      if (String(err.message).includes('403')) {
+        console.error('🛑 API Key 权限异常，已停止，未修改文件。');
         process.exit(1);
       }
       if (String(err.message).includes('429')) {
