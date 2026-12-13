@@ -17,12 +17,13 @@ import { SpotDetailCard } from './components/SpotDetailCard';
 import { TopRightToolbar } from './components/TopRightToolbar';
 import { NearbyPointCard } from './components/NearbyPointCard';
 import { AuthModal } from './components/AuthModal';
-import { supabase } from './lib/supabase';
+import { supabase, type UserProfile } from './lib/supabase';
 import { haversineMeters } from './utils/geo';
 
 const STORAGE_KEY = 'hasunosora_pilgrimage_checkins_v1';
 const FAVORITES_KEY = 'hasunosora_pilgrimage_favorites_v1';
 const CUSTOM_IMAGES_KEY = 'hasunosora_pilgrimage_custom_images_v1';
+const PROFILE_KEY = 'hasunosora_pilgrimage_profile_v1';
 
 export default function App() {
   const mapRef = useRef<MapCanvasHandle | null>(null);
@@ -48,6 +49,15 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [profile, setProfile] = useState<UserProfile>(() => {
+    try {
+      const saved = localStorage.getItem(PROFILE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return { nickname: '莲之空旅人', handle: '', avatarUrl: '' };
+  });
 
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => {
     try {
@@ -90,12 +100,15 @@ export default function App() {
       targetUser: User,
       nextChecked: Set<string>,
       nextFavorites: Set<string>,
-      nextImages: Record<string, string>
+      nextImages: Record<string, string>,
+      nextProfile: UserProfile
     ) => {
       setSyncStatus('syncing');
       const { error } = await supabase.from('pilgrimage_user_state').upsert({
         user_id: targetUser.id,
-        nickname: targetUser.user_metadata?.full_name || targetUser.email?.split('@')[0] || '莲之空旅人',
+        nickname: nextProfile.nickname || '莲之空旅人',
+        handle: nextProfile.handle || '',
+        avatar_url: nextProfile.avatarUrl || '',
         checked_ids: [...nextChecked],
         favorite_ids: [...nextFavorites],
         custom_images: nextImages,
@@ -111,7 +124,7 @@ export default function App() {
       setSyncStatus('syncing');
       const { data, error } = await supabase
         .from('pilgrimage_user_state')
-        .select('checked_ids, favorite_ids, custom_images')
+        .select('nickname, handle, avatar_url, checked_ids, favorite_ids, custom_images')
         .eq('user_id', targetUser.id)
         .maybeSingle();
 
@@ -119,6 +132,28 @@ export default function App() {
         setSyncStatus('error');
         return;
       }
+
+      const googleAvatar =
+        (targetUser.user_metadata?.avatar_url as string | undefined) ||
+        (targetUser.user_metadata?.picture as string | undefined) ||
+        '';
+      const googleName =
+        (targetUser.user_metadata?.full_name as string | undefined) ||
+        (targetUser.user_metadata?.name as string | undefined) ||
+        targetUser.email?.split('@')[0] ||
+        '莲之空旅人';
+      const defaultHandle = targetUser.email?.split('@')[0] || '';
+
+      const mergedProfile: UserProfile = {
+        nickname:
+          data?.nickname && data.nickname !== '莲之空旅人'
+            ? data.nickname
+            : profile.nickname !== '莲之空旅人'
+              ? profile.nickname
+              : googleName,
+        handle: data?.handle || profile.handle || defaultHandle,
+        avatarUrl: data?.avatar_url || profile.avatarUrl || googleAvatar
+      };
 
       const mergedChecked = new Set<string>([
         ...checkedIds,
@@ -133,10 +168,12 @@ export default function App() {
         ...customImages
       };
 
+      setProfile(mergedProfile);
       setCheckedIds(mergedChecked);
       setFavoriteIds(mergedFavorites);
       setCustomImages(mergedImages);
       try {
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(mergedProfile));
         localStorage.setItem(STORAGE_KEY, JSON.stringify([...mergedChecked]));
         localStorage.setItem(FAVORITES_KEY, JSON.stringify([...mergedFavorites]));
         localStorage.setItem(CUSTOM_IMAGES_KEY, JSON.stringify(mergedImages));
@@ -144,10 +181,20 @@ export default function App() {
         // ignore
       }
 
-      await pushCloudState(targetUser, mergedChecked, mergedFavorites, mergedImages);
+      await pushCloudState(targetUser, mergedChecked, mergedFavorites, mergedImages, mergedProfile);
     },
-    [checkedIds, favoriteIds, customImages, pushCloudState]
+    [checkedIds, favoriteIds, customImages, profile, pushCloudState]
   );
+
+  const handleSaveProfile = (nextProfile: UserProfile) => {
+    setProfile(nextProfile);
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile));
+    } catch {
+      // ignore
+    }
+    if (user) pushCloudState(user, checkedIds, favoriteIds, customImages, nextProfile);
+  };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -180,7 +227,7 @@ export default function App() {
       } catch {
         // ignore
       }
-      if (user) pushCloudState(user, checkedIds, favoriteIds, next);
+      if (user) pushCloudState(user, checkedIds, favoriteIds, next, profile);
       return next;
     });
   };
@@ -222,7 +269,7 @@ export default function App() {
       } catch {
         // ignore
       }
-      if (user) pushCloudState(user, next, favoriteIds, customImages);
+      if (user) pushCloudState(user, next, favoriteIds, customImages, profile);
       return next;
     });
   };
@@ -237,7 +284,7 @@ export default function App() {
       } catch {
         // ignore
       }
-      if (user) pushCloudState(user, checkedIds, next, customImages);
+      if (user) pushCloudState(user, checkedIds, next, customImages, profile);
       return next;
     });
   };
@@ -474,6 +521,7 @@ export default function App() {
                 checkedCount={checkedIds.size}
                 totalSpots={spots.length}
                 user={user}
+                profile={profile}
                 onJumpTo={(lat, lng, zoom, regionId) => {
                   setCurrentRegionId(regionId);
                   mapRef.current?.flyTo(lat, lng, zoom);
@@ -588,9 +636,11 @@ export default function App() {
       {authModalOpen && (
         <AuthModal
           user={user}
+          profile={profile}
           syncStatus={syncStatus}
           checkedCount={checkedIds.size}
           favoriteCount={favoriteIds.size}
+          onSaveProfile={handleSaveProfile}
           onSyncNow={() => {
             if (user) syncWithCloud(user);
           }}

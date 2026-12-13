@@ -1,22 +1,26 @@
-import { useState } from 'react';
-import { X, Mail, LogOut, Cloud, CheckCircle2, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { X, Mail, LogOut, Cloud, CheckCircle2, Loader2, RotateCcw, Save } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { supabase, type UserProfile } from '../lib/supabase';
 
 interface AuthModalProps {
   user: User | null;
+  profile: UserProfile;
   syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
   checkedCount: number;
   favoriteCount: number;
+  onSaveProfile: (next: UserProfile) => void;
   onSyncNow: () => void;
   onClose: () => void;
 }
 
 export function AuthModal({
   user,
+  profile,
   syncStatus,
   checkedCount,
   favoriteCount,
+  onSaveProfile,
   onSyncNow,
   onClose
 }: AuthModalProps) {
@@ -24,6 +28,22 @@ export function AuthModal({
   const [sending, setSending] = useState(false);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [nicknameDraft, setNicknameDraft] = useState(profile.nickname);
+  const [handleDraft, setHandleDraft] = useState(profile.handle);
+  const [avatarDraft, setAvatarDraft] = useState(profile.avatarUrl);
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  useEffect(() => {
+    setNicknameDraft(profile.nickname);
+    setHandleDraft(profile.handle);
+    setAvatarDraft(profile.avatarUrl);
+  }, [profile]);
+
+  const googleAvatar =
+    (user?.user_metadata?.avatar_url as string | undefined) ||
+    (user?.user_metadata?.picture as string | undefined) ||
+    '';
 
   const handleGoogleLogin = async () => {
     setErrorMsg(null);
@@ -34,11 +54,7 @@ export function AuthModal({
       }
     });
     if (error) {
-      setErrorMsg(
-        error.message.includes('provider is not enabled')
-          ? 'Google 登录尚未在 Supabase 后台开启（请在 Authentication → Providers → Google 中启用）。你现在可以先用下方邮箱一键登录！'
-          : error.message
-      );
+      setErrorMsg(error.message);
     }
   };
 
@@ -65,10 +81,23 @@ export function AuthModal({
     }
   };
 
+  const handleSaveProfileForm = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSaveProfile({
+      nickname: nicknameDraft.trim() || '莲之空旅人',
+      handle: handleDraft.trim().replace(/^@+/, ''),
+      avatarUrl: avatarDraft.trim() || googleAvatar
+    });
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 1800);
+  };
+
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     onClose();
   };
+
+  const previewAvatar = avatarDraft.trim() || googleAvatar;
 
   return (
     <div
@@ -78,14 +107,14 @@ export function AuthModal({
       onClick={onClose}
     >
       <div
-        className="animate-panel-enter w-full max-w-[360px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+        className="animate-panel-enter w-full max-w-[380px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <Cloud className="w-4 h-4 text-rose-600" />
             <h2 className="text-sm font-bold text-slate-900">
-              {user ? '云端巡礼账号' : '登录同步巡礼进度'}
+              {user ? '个人账号与资料设置' : '登录同步巡礼进度'}
             </h2>
           </div>
           <button
@@ -100,45 +129,131 @@ export function AuthModal({
 
         <div className="p-5 space-y-4">
           {user ? (
-            <>
-              <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70 space-y-1">
-                <div className="text-xs font-semibold text-slate-900 truncate">
-                  {user.user_metadata?.full_name || user.email}
+            <form onSubmit={handleSaveProfileForm} className="space-y-3.5">
+              {/* Avatar Preview + Email + Sync Status */}
+              <div className="flex items-center gap-3.5 bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+                <div className="w-14 h-14 rounded-full overflow-hidden shrink-0 bg-gradient-to-br from-rose-500 to-pink-400 flex items-center justify-center text-white font-bold text-xl border-2 border-white shadow-sm">
+                  {previewAvatar ? (
+                    <img
+                      src={previewAvatar}
+                      alt="头像"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span>蓮</span>
+                  )}
                 </div>
-                <div className="text-[11px] text-slate-500 truncate">{user.email}</div>
-                <div className="flex items-center gap-2 pt-1.5 text-[11px]">
-                  <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    {syncStatus === 'syncing' ? '同步中…' : '已与云端同步'}
-                  </span>
-                  <span className="text-slate-400">
-                    · 打卡 {checkedCount} · 想去 {favoriteCount}
-                  </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-bold text-slate-900 truncate">
+                    {nicknameDraft || '莲之空旅人'}
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {handleDraft ? `@${handleDraft}` : user.email}
+                  </div>
+                  <div className="flex items-center gap-2 pt-1 text-[11px]">
+                    <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {syncStatus === 'syncing' ? '同步中…' : '已云端同步'}
+                    </span>
+                    <span className="text-slate-400">
+                      · 打卡 {checkedCount} · 想去 {favoriteCount}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              {/* Nickname */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-slate-600">昵称</label>
+                <input
+                  type="text"
+                  value={nicknameDraft}
+                  onChange={(e) => setNicknameDraft(e.target.value)}
+                  placeholder="例如：くるす"
+                  className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 outline-none focus:border-rose-400"
+                />
+              </div>
+
+              {/* User ID / Handle */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-slate-600">个人 ID</label>
+                <div className="flex items-center h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 focus-within:border-rose-400">
+                  <span className="text-xs text-slate-400 mr-1">@</span>
+                  <input
+                    type="text"
+                    value={handleDraft}
+                    onChange={(e) => setHandleDraft(e.target.value)}
+                    placeholder="自定义你的巡礼 ID"
+                    className="w-full bg-transparent text-xs text-slate-800 outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Avatar URL (defaults to Google avatar) */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-semibold text-slate-600">
+                    头像链接（默认引用 Google 头像）
+                  </label>
+                  {googleAvatar && avatarDraft !== googleAvatar && (
+                    <button
+                      type="button"
+                      onClick={() => setAvatarDraft(googleAvatar)}
+                      className="inline-flex items-center gap-0.5 text-[11px] text-sky-600 hover:text-sky-700 font-medium cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>恢复谷歌默认</span>
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="url"
+                  value={avatarDraft}
+                  onChange={(e) => setAvatarDraft(e.target.value)}
+                  placeholder="留空则使用 Google 默认头像"
+                  className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 outline-none focus:border-rose-400"
+                />
+              </div>
+
+              {savedNotice && (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs text-emerald-700 font-medium">
+                  资料已保存并同步到云端！
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="submit"
+                  className="flex-1 h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>保存资料</span>
+                </button>
                 <button
                   type="button"
                   onClick={onSyncNow}
-                  className="flex-1 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+                  className="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
                 >
-                  立即同步
+                  同步
                 </button>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="h-9 px-3.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  className="h-9 px-3 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>退出</span>
                 </button>
               </div>
-            </>
+            </form>
           ) : (
             <>
               <p className="text-xs text-slate-500 leading-relaxed">
-                登录后，你的金泽巡礼<strong>打卡进度、想去收藏和自定义出处图</strong>将在 Web 端和 Android 端自动实时同步。
+                登录后，你的金泽巡礼<strong>头像、ID、打卡进度和想去收藏</strong>将在 Web 端和 Android 端自动实时同步。
               </p>
 
               {/* Google One-Click Login */}
@@ -174,7 +289,6 @@ export function AuthModal({
                 <div className="flex-1 h-px bg-slate-200" />
               </div>
 
-              {/* Email Magic Link One-Click Login */}
               <form onSubmit={handleEmailMagicLink} className="space-y-2.5">
                 <div className="relative flex items-center bg-slate-50 rounded-xl border border-slate-200 px-3 h-10">
                   <Mail className="w-4 h-4 text-slate-400 mr-2 shrink-0" />

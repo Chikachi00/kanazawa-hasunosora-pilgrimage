@@ -19,7 +19,14 @@ private val Context.dataStore by preferencesDataStore(name = "hasunosora_pilgrim
 data class AuthSession(
     val userId: String,
     val email: String,
-    val accessToken: String
+    val accessToken: String,
+    val googleAvatarUrl: String = ""
+)
+
+data class LocalProfile(
+    val nickname: String = "莲之空旅人",
+    val handle: String = "",
+    val avatarUrl: String = ""
 )
 
 class PilgrimageRepository(private val context: Context) {
@@ -30,6 +37,9 @@ class PilgrimageRepository(private val context: Context) {
     private val checkedIdsKey = stringSetPreferencesKey("checked_spot_ids")
     private val favoriteIdsKey = stringSetPreferencesKey("favorite_spot_ids")
     private val nicknameKey = stringPreferencesKey("traveler_nickname")
+    private val handleKey = stringPreferencesKey("traveler_handle")
+    private val avatarUrlKey = stringPreferencesKey("traveler_avatar_url")
+    private val googleAvatarKey = stringPreferencesKey("sb_google_avatar")
     private val accessTokenKey = stringPreferencesKey("sb_access_token")
     private val userIdKey = stringPreferencesKey("sb_user_id")
     private val userEmailKey = stringPreferencesKey("sb_user_email")
@@ -61,12 +71,21 @@ class PilgrimageRepository(private val context: Context) {
         prefs[nicknameKey] ?: "莲之空旅人"
     }
 
+    val profileFlow: Flow<LocalProfile> = context.dataStore.data.map { prefs ->
+        LocalProfile(
+            nickname = prefs[nicknameKey] ?: "莲之空旅人",
+            handle = prefs[handleKey] ?: "",
+            avatarUrl = prefs[avatarUrlKey] ?: prefs[googleAvatarKey] ?: ""
+        )
+    }
+
     val authSessionFlow: Flow<AuthSession?> = context.dataStore.data.map { prefs ->
         val token = prefs[accessTokenKey]
         val uid = prefs[userIdKey]
         val email = prefs[userEmailKey]
+        val gAvatar = prefs[googleAvatarKey] ?: ""
         if (!token.isNullOrBlank() && !uid.isNullOrBlank()) {
-            AuthSession(uid, email ?: "", token)
+            AuthSession(uid, email ?: "", token, gAvatar)
         } else {
             null
         }
@@ -97,17 +116,39 @@ class PilgrimageRepository(private val context: Context) {
         pushIfSignedIn()
     }
 
+    suspend fun updateProfile(nickname: String, handle: String, avatarUrl: String) {
+        context.dataStore.edit { prefs ->
+            prefs[nicknameKey] = nickname.trim().ifEmpty { "莲之空旅人" }
+            prefs[handleKey] = handle.trim().removePrefix("@")
+            prefs[avatarUrlKey] = avatarUrl.trim()
+        }
+        pushIfSignedIn()
+    }
+
     suspend fun handleAuthCallback(uri: Uri?): Result<AuthSession> {
         val token = supabase.extractAccessToken(uri)
             ?: return Result.failure(IllegalArgumentException("未检测到登录凭证"))
         val userResult = supabase.fetchUser(token)
         val user = userResult.getOrElse { return Result.failure(it) }
-        val session = AuthSession(user.id, user.email ?: "", token)
+        val googleAvatar = user.userMetadata?.avatarUrl ?: user.userMetadata?.picture ?: ""
+        val googleName = user.userMetadata?.fullName ?: user.userMetadata?.name ?: ""
+        val defaultHandle = user.email?.substringBefore("@") ?: ""
+        val session = AuthSession(user.id, user.email ?: "", token, googleAvatar)
 
         context.dataStore.edit { prefs ->
             prefs[accessTokenKey] = session.accessToken
             prefs[userIdKey] = session.userId
             prefs[userEmailKey] = session.email
+            prefs[googleAvatarKey] = googleAvatar
+            if ((prefs[nicknameKey] ?: "莲之空旅人") == "莲之空旅人" && googleName.isNotBlank()) {
+                prefs[nicknameKey] = googleName
+            }
+            if ((prefs[handleKey] ?: "").isBlank() && defaultHandle.isNotBlank()) {
+                prefs[handleKey] = defaultHandle
+            }
+            if ((prefs[avatarUrlKey] ?: "").isBlank() && googleAvatar.isNotBlank()) {
+                prefs[avatarUrlKey] = googleAvatar
+            }
         }
         syncWithCloud()
         return Result.success(session)
@@ -120,20 +161,26 @@ class PilgrimageRepository(private val context: Context) {
 
         val localChecked = checkedIdsFlow.first()
         val localFavorites = favoriteIdsFlow.first()
-        val localNick = nicknameFlow.first()
+        val localProf = profileFlow.first()
 
         val mergedChecked = localChecked + (remote?.checkedIds ?: emptyList())
         val mergedFavorites = localFavorites + (remote?.favoriteIds ?: emptyList())
-        val mergedNick = if (localNick == "莲之空旅人" && !remote?.nickname.isNullOrBlank()) {
+        val mergedNick = if (localProf.nickname == "莲之空旅人" && !remote?.nickname.isNullOrBlank()) {
             remote!!.nickname
         } else {
-            localNick
+            localProf.nickname
         }
+        val mergedHandle = remote?.handle?.takeIf { it.isNotBlank() } ?: localProf.handle
+        val mergedAvatar = remote?.avatarUrl?.takeIf { it.isNotBlank() }
+            ?: localProf.avatarUrl.takeIf { it.isNotBlank() }
+            ?: session.googleAvatarUrl
 
         context.dataStore.edit { prefs ->
             prefs[checkedIdsKey] = mergedChecked
             prefs[favoriteIdsKey] = mergedFavorites
             prefs[nicknameKey] = mergedNick
+            prefs[handleKey] = mergedHandle
+            prefs[avatarUrlKey] = mergedAvatar
         }
 
         return supabase.pushCloudState(
@@ -141,6 +188,8 @@ class PilgrimageRepository(private val context: Context) {
             CloudPilgrimageState(
                 userId = session.userId,
                 nickname = mergedNick,
+                handle = mergedHandle,
+                avatarUrl = mergedAvatar,
                 checkedIds = mergedChecked.toList(),
                 favoriteIds = mergedFavorites.toList()
             )
@@ -151,12 +200,14 @@ class PilgrimageRepository(private val context: Context) {
         val session = authSessionFlow.first() ?: return
         val checked = checkedIdsFlow.first()
         val favs = favoriteIdsFlow.first()
-        val nick = nicknameFlow.first()
+        val prof = profileFlow.first()
         supabase.pushCloudState(
             session.accessToken,
             CloudPilgrimageState(
                 userId = session.userId,
-                nickname = nick,
+                nickname = prof.nickname,
+                handle = prof.handle,
+                avatarUrl = prof.avatarUrl.ifBlank { session.googleAvatarUrl },
                 checkedIds = checked.toList(),
                 favoriteIds = favs.toList()
             )
@@ -168,6 +219,7 @@ class PilgrimageRepository(private val context: Context) {
             prefs.remove(accessTokenKey)
             prefs.remove(userIdKey)
             prefs.remove(userEmailKey)
+            prefs.remove(googleAvatarKey)
         }
     }
 }

@@ -93,6 +93,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.data.PilgrimageRepository
 import com.chikachi.hasunosora.pilgrimage.model.MapViewportBounds
 import com.chikachi.hasunosora.pilgrimage.model.RegionConfig
@@ -175,7 +176,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     val regionsFile = remember { repository.loadRegions() }
     val checkedIds by repository.checkedIdsFlow.collectAsState(initial = emptySet())
     val favoriteIds by repository.favoriteIdsFlow.collectAsState(initial = emptySet())
-    val nickname by repository.nicknameFlow.collectAsState(initial = "莲之空旅人")
+    val profile by repository.profileFlow.collectAsState(initial = LocalProfile())
     val authSession by repository.authSessionFlow.collectAsState(initial = null)
 
     val mapController = remember { MapController() }
@@ -1045,13 +1046,15 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             exit = fadeOut(animationSpec = tween(160))
         ) {
             ProfileTabScreen(
-                nickname = nickname,
+                profile = profile,
                 authSession = authSession,
                 allSpots = allSpots,
                 categories = categories,
                 checkedIds = checkedIds,
                 favoriteIds = favoriteIds,
-                onUpdateNickname = { name -> scope.launch { repository.updateNickname(name) } },
+                onSaveProfile = { name, handle, avatar ->
+                    scope.launch { repository.updateProfile(name, handle, avatar) }
+                },
                 onGoogleLogin = {
                     val url = repository.supabase.googleLoginUrl()
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))

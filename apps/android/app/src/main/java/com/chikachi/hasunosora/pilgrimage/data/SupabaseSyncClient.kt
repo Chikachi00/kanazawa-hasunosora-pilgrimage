@@ -18,15 +18,26 @@ object SupabaseConfig {
 }
 
 @Serializable
+data class SupabaseUserMetadata(
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    val picture: String? = null,
+    @SerialName("full_name") val fullName: String? = null,
+    val name: String? = null
+)
+
+@Serializable
 data class SupabaseUserInfo(
     val id: String,
-    val email: String? = null
+    val email: String? = null,
+    @SerialName("user_metadata") val userMetadata: SupabaseUserMetadata? = null
 )
 
 @Serializable
 data class CloudPilgrimageState(
     @SerialName("user_id") val userId: String,
     val nickname: String = "莲之空旅人",
+    val handle: String = "",
+    @SerialName("avatar_url") val avatarUrl: String = "",
     @SerialName("checked_ids") val checkedIds: List<String> = emptyList(),
     @SerialName("favorite_ids") val favoriteIds: List<String> = emptyList()
 )
@@ -95,7 +106,7 @@ class SupabaseSyncClient {
     suspend fun pullCloudState(accessToken: String, userId: String): Result<CloudPilgrimageState?> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val url = "${SupabaseConfig.URL}/rest/v1/pilgrimage_user_state?user_id=eq.$userId&select=user_id,nickname,checked_ids,favorite_ids"
+                val url = "${SupabaseConfig.URL}/rest/v1/pilgrimage_user_state?user_id=eq.$userId&select=user_id,nickname,handle,avatar_url,checked_ids,favorite_ids"
                 val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)

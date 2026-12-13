@@ -17,8 +17,16 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 export interface CloudUserState {
   user_id: string;
   nickname: string;
+  handle: string;
+  avatar_url: string;
   checked_ids: string[];
   favorite_ids: string[];
   custom_images: Record<string, string>;
   updated_at?: string;
+}
+
+export interface UserProfile {
+  nickname: string;
+  handle: string;
+  avatarUrl: string;
 }

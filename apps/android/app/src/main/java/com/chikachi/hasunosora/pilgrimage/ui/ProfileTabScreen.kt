@@ -1,6 +1,9 @@
 package com.chikachi.hasunosora.pilgrimage.ui
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Edit
@@ -34,8 +38,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.chikachi.hasunosora.pilgrimage.data.AuthSession
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,22 +49,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chikachi.hasunosora.pilgrimage.data.AuthSession
+import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
 import com.chikachi.hasunosora.pilgrimage.model.Spot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.URL
 import java.util.Calendar
 
 @Composable
 fun ProfileTabScreen(
-    nickname: String,
+    profile: LocalProfile,
     authSession: AuthSession?,
     allSpots: List<Spot>,
     categories: List<CategoryConfig>,
     checkedIds: Set<String>,
     favoriteIds: Set<String>,
-    onUpdateNickname: (String) -> Unit,
+    onSaveProfile: (nickname: String, handle: String, avatarUrl: String) -> Unit,
     onGoogleLogin: () -> Unit,
     onEmailMagicLink: (String) -> Unit,
     onSyncNow: () -> Unit,
@@ -69,10 +81,29 @@ fun ProfileTabScreen(
     onGoKanazawaMap: () -> Unit,
     onCheckTodayClosedOnMap: (String) -> Unit
 ) {
-    var editingName by remember { mutableStateOf(false) }
-    var draftName by remember(nickname) { mutableStateOf(nickname) }
+    var editingProfile by remember { mutableStateOf(false) }
+    var draftName by remember(profile.nickname) { mutableStateOf(profile.nickname) }
+    var draftHandle by remember(profile.handle) { mutableStateOf(profile.handle) }
+    var draftAvatar by remember(profile.avatarUrl) { mutableStateOf(profile.avatarUrl) }
     var showEmailDialog by remember { mutableStateOf(false) }
     var emailDraft by remember { mutableStateOf("") }
+
+    val effectiveAvatarUrl = profile.avatarUrl.ifBlank { authSession?.googleAvatarUrl ?: "" }
+    var avatarBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(effectiveAvatarUrl) {
+        if (effectiveAvatarUrl.isBlank()) {
+            avatarBitmap = null
+            return@LaunchedEffect
+        }
+        avatarBitmap = withContext(Dispatchers.IO) {
+            runCatching {
+                URL(effectiveAvatarUrl).openStream().use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()
+        }
+    }
 
     val unlockedCategoriesCount = remember(allSpots, checkedIds, categories) {
         categories.count { cat ->
@@ -114,40 +145,80 @@ fun ProfileTabScreen(
     ) {
         Spacer(Modifier.height(10.dp))
 
-        // Profile Header (Clean Japanese minimal style)
+        // Profile Header (Avatar + Nickname + Custom ID)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color(0xFFE11D48), Color(0xFFFB7185))
-                        )
-                    ),
-                contentAlignment = Alignment.Center
+                    .size(68.dp)
+                    .clickable {
+                        draftName = profile.nickname
+                        draftHandle = profile.handle
+                        draftAvatar = effectiveAvatarUrl
+                        editingProfile = true
+                    }
             ) {
-                Text(
-                    text = "蓮",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(Color(0xFFE11D48), Color(0xFFFB7185))
+                            )
+                        )
+                        .border(2.dp, Color.White, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val bmp = avatarBitmap
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp,
+                            contentDescription = "用户头像",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Text(
+                            text = "蓮",
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .border(1.dp, Color(0xFFE2E8F0), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = "修改头像",
+                        tint = Color(0xFF475569),
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clickable {
-                        draftName = nickname
-                        editingName = true
+                        draftName = profile.nickname
+                        draftHandle = profile.handle
+                        draftAvatar = effectiveAvatarUrl
+                        editingProfile = true
                     }
                 ) {
                     Text(
-                        text = nickname,
+                        text = profile.nickname,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF0F172A)
@@ -155,14 +226,14 @@ fun ProfileTabScreen(
                     Spacer(Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "修改昵称",
+                        contentDescription = "编辑资料",
                         tint = Color(0xFF94A3B8),
                         modifier = Modifier.size(16.dp)
                     )
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "莲之空金泽巡礼手账 · 本地离线版",
+                    text = if (profile.handle.isNotBlank()) "ID @${profile.handle}" else "点击设置个人 ID 与头像",
                     fontSize = 12.sp,
                     color = Color(0xFF64748B)
                 )
@@ -488,28 +559,49 @@ fun ProfileTabScreen(
         )
     }
 
-    if (editingName) {
+    if (editingProfile) {
         AlertDialog(
-            onDismissRequest = { editingName = false },
-            title = { Text("修改巡礼昵称") },
+            onDismissRequest = { editingProfile = false },
+            title = { Text("编辑个人资料") },
             text = {
-                OutlinedTextField(
-                    value = draftName,
-                    onValueChange = { draftName = it },
-                    singleLine = true,
-                    placeholder = { Text("输入你的昵称") }
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = draftName,
+                        onValueChange = { draftName = it },
+                        singleLine = true,
+                        label = { Text("昵称") }
+                    )
+                    OutlinedTextField(
+                        value = draftHandle,
+                        onValueChange = { draftHandle = it },
+                        singleLine = true,
+                        label = { Text("个人 ID") },
+                        prefix = { Text("@") }
+                    )
+                    OutlinedTextField(
+                        value = draftAvatar,
+                        onValueChange = { draftAvatar = it },
+                        singleLine = true,
+                        label = { Text("头像链接（留空用谷歌默认）") }
+                    )
+                    val gUrl = authSession?.googleAvatarUrl ?: ""
+                    if (gUrl.isNotBlank() && draftAvatar != gUrl) {
+                        TextButton(onClick = { draftAvatar = gUrl }) {
+                            Text("恢复谷歌默认头像", fontSize = 12.sp)
+                        }
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    onUpdateNickname(draftName)
-                    editingName = false
+                    onSaveProfile(draftName, draftHandle, draftAvatar.ifBlank { authSession?.googleAvatarUrl ?: "" })
+                    editingProfile = false
                 }) {
                     Text("保存")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { editingName = false }) {
+                TextButton(onClick = { editingProfile = false }) {
                     Text("取消")
                 }
             }

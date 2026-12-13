@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MapPin, Calendar, CheckCircle2, ChevronDown, Download, User as UserIcon } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
+import type { UserProfile } from '../lib/supabase';
 import type { RegionConfig, WeekdayCode } from '../types';
 import { WEEKDAYS } from '../constants/basemaps';
 
@@ -11,6 +12,7 @@ interface TopRightToolbarProps {
   checkedCount: number;
   totalSpots: number;
   user: User | null;
+  profile: UserProfile;
   onJumpTo: (lat: number, lng: number, zoom: number, regionId: string) => void;
   onSelectWeekday: (day: WeekdayCode | null) => void;
   onExportCheckins: () => void;
@@ -24,6 +26,7 @@ export function TopRightToolbar({
   checkedCount,
   totalSpots,
   user,
+  profile,
   onJumpTo,
   onSelectWeekday,
   onExportCheckins,
@@ -194,16 +197,25 @@ export function TopRightToolbar({
       <button
         type="button"
         onClick={onOpenAuth}
-        title={user ? `已登录：${user.email}` : '登录账号同步巡礼进度'}
-        className={`h-9 px-2.5 rounded-xl backdrop-blur-md shadow-md border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+        title={user ? `已登录：${profile.nickname || user.email}` : '登录账号同步巡礼进度'}
+        className={`h-9 pl-1.5 pr-2.5 rounded-xl backdrop-blur-md shadow-md border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
           user
-            ? 'bg-emerald-50/95 border-emerald-200 text-emerald-800 hover:bg-emerald-50'
-            : 'bg-white/95 border-slate-200/80 text-slate-800 hover:bg-white'
+            ? 'bg-white/95 border-emerald-200 text-slate-800 hover:bg-white'
+            : 'bg-white/95 border-slate-200/80 text-slate-800 hover:bg-white pl-2.5'
         }`}
       >
-        <UserIcon className="w-3.5 h-3.5" />
-        <span className="max-w-[72px] truncate">
-          {user ? (user.user_metadata?.full_name || user.email?.split('@')[0] || '已登录') : '登录'}
+        {user && profile.avatarUrl ? (
+          <img
+            src={profile.avatarUrl}
+            alt="头像"
+            referrerPolicy="no-referrer"
+            className="w-6 h-6 rounded-full object-cover border border-slate-200"
+          />
+        ) : (
+          <UserIcon className="w-3.5 h-3.5" />
+        )}
+        <span className="max-w-[78px] truncate">
+          {user ? (profile.nickname || user.email?.split('@')[0] || '已登录') : '登录'}
         </span>
       </button>
     </div>
