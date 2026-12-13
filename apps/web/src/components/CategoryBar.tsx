@@ -22,6 +22,16 @@ const CATEGORY_META: Record<SourceTagId, { src: string; member: string; plate: s
   other: { src: './avatars/kosuzu.png', member: '小铃', plate: '其他' }
 };
 
+const LIGHT_ACCENT_IDS = new Set<SourceTagId>(['activity', 'other']);
+
+function getBadgeTextColor(cat: CategoryConfig): string {
+  return LIGHT_ACCENT_IDS.has(cat.id) ? '#291C07' : '#FFFFFF';
+}
+
+function getReadableOnWhite(cat: CategoryConfig): string {
+  return LIGHT_ACCENT_IDS.has(cat.id) ? '#9A6700' : cat.color;
+}
+
 export function CategoryBar({
   categories,
   activeCategories,
@@ -77,7 +87,7 @@ export function CategoryBar({
                 className="tabular-nums min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center"
                 style={{
                   backgroundColor: isActive ? cat.color : cat.bgColor,
-                  color: isActive ? '#FFFFFF' : cat.color
+                  color: isActive ? getBadgeTextColor(cat) : getReadableOnWhite(cat)
                 }}
               >
                 {count}
@@ -120,7 +130,7 @@ export function CategoryBar({
                   </span>
                   <span
                     className="tabular-nums text-[10px] font-semibold whitespace-nowrap"
-                    style={{ color: cat.color }}
+                    style={{ color: getReadableOnWhite(cat) }}
                   >
                     {meta.member} · {count} 处
                   </span>
@@ -151,9 +161,10 @@ export function CategoryBar({
                   <img src={meta.src} alt={meta.member} className="w-full h-full object-cover" />
                 </span>
                 <span
-                  className="tabular-nums absolute -top-1 -right-1 min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center shadow-xs border border-white"
+                  className="tabular-nums absolute -top-1 -right-1 min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center shadow-xs border border-white"
                   style={{
-                    backgroundColor: count > 0 ? cat.color : '#94a3b8'
+                    backgroundColor: count > 0 ? cat.color : '#94a3b8',
+                    color: count > 0 ? getBadgeTextColor(cat) : '#FFFFFF'
                   }}
                 >
                   {count}

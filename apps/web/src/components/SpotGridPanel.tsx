@@ -106,7 +106,11 @@ export function SpotGridPanel({
                 const isClosed = Boolean(
                   selectedWeekday && spot.closedDays?.includes(selectedWeekday)
                 );
-                const frameColor = cat?.placeholderColor ?? cat?.color ?? '#7C5D68';
+                const isLightFrame = spot.sourceTag === 'activity' || spot.sourceTag === 'other';
+                const frameColor = isLightFrame
+                  ? (cat?.color ?? '#F8B500')
+                  : (cat?.placeholderColor ?? cat?.color ?? '#7C5D68');
+                const captionTextColor = isLightFrame ? '#291C07' : '#FFFFFF';
 
                 return (
                   <button
@@ -185,7 +189,12 @@ export function SpotGridPanel({
                       className="w-full px-1.5 py-[3px] flex items-center justify-between gap-1"
                       style={{ backgroundColor: frameColor }}
                     >
-                      <span className="text-[10.5px] font-semibold text-white truncate leading-tight tracking-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.28)]">
+                      <span
+                        className={`text-[10.5px] font-bold truncate leading-tight tracking-tight ${
+                          isLightFrame ? '' : 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.28)]'
+                        }`}
+                        style={{ color: captionTextColor }}
+                      >
                         {spot.nameZh || spot.nameJa}
                       </span>
                     </div>

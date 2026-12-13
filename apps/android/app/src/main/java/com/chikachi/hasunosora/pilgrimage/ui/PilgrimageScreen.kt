@@ -536,6 +536,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     color = Color(0xFF1E293B).copy(alpha = if (isDimmed) 0.65f else 1f),
                                     maxLines = 1
                                 )
+                                val isLightAccent = cat.id == "activity" || cat.id == "other"
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
@@ -547,7 +548,12 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         text = count.toString(),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) Color.White else catColor,
+                                        color = when {
+                                            isSelected && isLightAccent -> Color(0xFF291C07)
+                                            isSelected -> Color.White
+                                            isLightAccent -> Color(0xFF9A6700)
+                                            else -> catColor
+                                        },
                                         lineHeight = 12.sp
                                     )
                                 }
