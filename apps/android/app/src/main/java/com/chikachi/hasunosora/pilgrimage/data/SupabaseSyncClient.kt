@@ -50,15 +50,15 @@ private data class OtpRequest(
 
 @Serializable
 data class SpotGalleryItem(
-    val url: String = "",
+    val url: String? = null,
     val focus: String? = null
 )
 
 @Serializable
 data class GlobalSpotMediaRow(
     @SerialName("spot_id") val spotId: String,
-    @SerialName("image_url") val imageUrl: String = "",
-    val gallery: List<SpotGalleryItem> = emptyList()
+    @SerialName("image_url") val imageUrl: String? = null,
+    val gallery: List<SpotGalleryItem>? = null
 )
 
 @Serializable
@@ -74,7 +74,11 @@ data class AdminRoleRow(
 )
 
 class SupabaseSyncClient {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        coerceInputValues = true
+    }
 
     fun googleLoginUrl(): String {
         val redirect = URLEncoder.encode(SupabaseConfig.REDIRECT_URI, "UTF-8")
@@ -158,8 +162,9 @@ class SupabaseSyncClient {
                 if (conn.responseCode !in 200..299) return@runCatching emptyMap()
                 val text = conn.inputStream.bufferedReader().readText()
                 json.decodeFromString<List<GlobalSpotMediaRow>>(text).mapNotNull { row ->
-                    val urls = row.gallery.map { it.url }.filter { it.isNotBlank() }
-                        .ifEmpty { listOfNotNull(row.imageUrl.takeIf { it.isNotBlank() }) }
+                    val urls = (row.gallery ?: emptyList())
+                        .mapNotNull { it.url?.takeIf { u -> u.isNotBlank() } }
+                        .ifEmpty { listOfNotNull(row.imageUrl?.takeIf { u -> u.isNotBlank() }) }
                     if (urls.isNotEmpty()) row.spotId to urls else null
                 }.toMap()
             }

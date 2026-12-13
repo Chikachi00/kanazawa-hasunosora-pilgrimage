@@ -225,12 +225,13 @@ fun FavoritesTabScreen(
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
+                            RemoteThumbnailImage(
+                                url = spot.image,
+                                placeholderColor = parseColorSafe(cat?.placeholderColor ?: "#9F5D6E"),
+                                maxDim = 240,
                                 modifier = Modifier
-                                    .size(46.dp)
+                                    .size(52.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(parseColorSafe(cat?.placeholderColor ?: "#9F5D6E")),
-                                contentAlignment = Alignment.Center
                             ) {
                                 Text(text = placeEmoji, fontSize = 20.sp)
                             }

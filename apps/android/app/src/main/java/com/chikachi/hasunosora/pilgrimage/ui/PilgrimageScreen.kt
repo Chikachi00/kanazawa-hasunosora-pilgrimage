@@ -1019,19 +1019,28 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                             modifier = Modifier
                                                 .aspectRatio(4f / 3f)
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .background(parseHexColor(cat?.placeholderColor ?: "#8C706B"))
+                                                .border(
+                                                    width = 1.5.dp,
+                                                    color = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
+                                                    shape = RoundedCornerShape(10.dp)
+                                                )
                                                 .clickable {
                                                     selectedSpot = spot
                                                     mapController.animateTo(spot.lat, spot.lng, 16.4)
                                                 }
                                         ) {
-                                            Text(
-                                                text = placeEmoji,
-                                                fontSize = 19.sp,
-                                                modifier = Modifier
-                                                    .align(Alignment.Center)
-                                                    .padding(bottom = 12.dp)
-                                            )
+                                            RemoteThumbnailImage(
+                                                url = spot.image,
+                                                placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
+                                                maxDim = 360,
+                                                modifier = Modifier.fillMaxSize()
+                                            ) {
+                                                Text(
+                                                    text = placeEmoji,
+                                                    fontSize = 19.sp,
+                                                    modifier = Modifier.padding(bottom = 12.dp)
+                                                )
+                                            }
 
                                             Box(
                                                 modifier = Modifier
@@ -1165,7 +1174,13 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 onSyncNow = {
                     scope.launch {
                         val res = repository.syncWithCloud()
-                        val msg = if (res.isSuccess) "云端同步完成！" else "同步失败：${res.exceptionOrNull()?.message}"
+                        repository.supabase.fetchGlobalSpotMedia().onSuccess { overrides ->
+                            globalMediaOverrides = overrides
+                        }
+                        repository.supabase.fetchGlobalSpotCoords().onSuccess { coords ->
+                            globalCoordOverrides = coords
+                        }
+                        val msg = if (res.isSuccess) "云端账号与图库同步完成！" else "同步失败：${res.exceptionOrNull()?.message}"
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
                 },
@@ -1515,32 +1530,16 @@ private fun RemoteSpotImageCard(
     placeholderColor: Color,
     modifier: Modifier = Modifier
 ) {
-    var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
-
-    LaunchedEffect(url) {
-        bitmap = withContext(Dispatchers.IO) {
-            runCatching {
-                URL(url).openStream().use { stream ->
-                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                }
-            }.getOrNull()
-        }
-    }
-
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(placeholderColor)
     ) {
-        val bmp = bitmap
-        if (bmp != null) {
-            Image(
-                bitmap = bmp,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
+        RemoteThumbnailImage(
+            url = url,
+            placeholderColor = placeholderColor,
+            maxDim = 900,
+            modifier = Modifier.fillMaxSize()
+        )
         if (badgeText != null) {
             Box(
                 modifier = Modifier
