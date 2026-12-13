@@ -59,22 +59,61 @@ export function SpotDetailCard({
   const [copied, setCopied] = useState(false);
   const [editingImage, setEditingImage] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [uploadMsg, setUploadMsg] = useState<string | null>(null);
   const [imageDraft, setImageDraft] = useState(spot.image ?? '');
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     setImageDraft(spot.image ?? '');
     setEditingImage(false);
+    setUploadMsg(null);
   }, [spot.id, spot.image]);
+
+  const runAdminUpload = async (file: File) => {
+    if (!isAdmin) return;
+    setUploading(true);
+    setUploadMsg(null);
+    try {
+      await onAdminUploadImage(spot.id, file);
+      setEditingImage(false);
+      setUploadMsg('已上传为全站出处图！');
+      setTimeout(() => setUploadMsg(null), 2200);
+    } catch (err) {
+      setUploadMsg(err instanceof Error ? err.message : '上传失败');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   useEffect(() => {
     closeBtnRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    const onPaste = (e: ClipboardEvent) => {
+      if (!isAdmin) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            runAdminUpload(file);
+            break;
+          }
+        }
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [spot.id, onClose]);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('paste', onPaste);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spot.id, onClose, isAdmin]);
 
   const placeMeta = PLACE_TYPE_META[spot.placeType];
   const children = allSpots.filter((s) => s.parentId === spot.id);
@@ -108,8 +147,49 @@ export function SpotDetailCard({
     <div
       role="dialog"
       aria-label={spot.nameZh || spot.nameJa}
-      className="animate-panel-enter fixed bottom-3 left-3 right-3 sm:left-auto sm:right-14 sm:bottom-5 sm:w-[370px] max-h-[74vh] flex flex-col bg-white/96 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 overflow-hidden z-30"
+      onDragOver={(e) => {
+        if (!isAdmin) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        if (!isDragOver) setIsDragOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsDragOver(false);
+        }
+      }}
+      onDrop={(e) => {
+        if (!isAdmin) return;
+        e.preventDefault();
+        setIsDragOver(false);
+        const file = Array.from(e.dataTransfer.files).find((f) =>
+          f.type.startsWith('image/')
+        );
+        if (file) runAdminUpload(file);
+      }}
+      className={`animate-panel-enter fixed bottom-3 left-3 right-3 sm:left-auto sm:right-14 sm:bottom-5 sm:w-[370px] max-h-[74vh] flex flex-col bg-white/96 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden z-30 transition-all ${
+        isDragOver
+          ? 'border-2 border-dashed border-rose-500 ring-4 ring-rose-500/20'
+          : 'border border-slate-200/90'
+      }`}
     >
+      {/* Drag-and-drop & Uploading overlay for Admin */}
+      {(isDragOver || uploading) && isAdmin && (
+        <div className="pointer-events-none absolute inset-0 z-40 bg-rose-50/92 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-rose-700 p-4 text-center">
+          {uploading ? (
+            <>
+              <Loader2 className="w-7 h-7 animate-spin text-rose-600" />
+              <div className="text-xs font-bold">正在上传到云端图床（全站生效）…</div>
+            </>
+          ) : (
+            <>
+              <Upload className="w-7 h-7 text-rose-600" />
+              <div className="text-xs font-bold">松开鼠标，直接上传为该点位全站出处图</div>
+              <div className="text-[11px] text-rose-500">支持 JPG / PNG / WebP，也支持 Ctrl+V 粘贴截图</div>
+            </>
+          )}
+        </div>
+      )}
       {/* Header banner or image */}
       <div
         className="relative h-28 shrink-0 flex items-end p-3.5"
@@ -299,39 +379,43 @@ export function SpotDetailCard({
             onClick={() => setEditingImage((v) => !v)}
             className="text-sky-600 hover:text-sky-700 font-medium cursor-pointer"
           >
-            {spot.image ? '更换出处图' : '+ 设置出处图'}
+            {isAdmin ? '拖图 / 更换全站图' : spot.image ? '更换出处图' : '+ 设置出处图'}
           </button>
         </div>
+
+        {uploadMsg && (
+          <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
+            {uploadMsg}
+          </div>
+        )}
 
         {editingImage && (
           <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
             {isAdmin && (
               <label
-                className={`w-full h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`w-full py-2 px-2 rounded-lg border border-dashed border-rose-300 bg-rose-50/70 hover:bg-rose-50 text-rose-700 text-[11px] font-semibold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
                   uploading ? 'opacity-60 pointer-events-none' : ''
                 }`}
               >
-                {uploading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Upload className="w-3.5 h-3.5" />
-                )}
-                <span>管理员本地上传（全站生效）</span>
+                <span className="inline-flex items-center gap-1">
+                  {uploading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  <span>拖拽图片到本卡片，或点击选择本地图片</span>
+                </span>
+                <span className="text-[10px] font-normal text-rose-500">
+                  也支持直接 Ctrl+V 粘贴剪贴板截图（全站生效）
+                </span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"
                   className="hidden"
-                  onChange={async (e) => {
+                  onChange={(e) => {
                     const file = e.target.files?.[0];
                     e.target.value = '';
-                    if (!file) return;
-                    setUploading(true);
-                    try {
-                      await onAdminUploadImage(spot.id, file);
-                      setEditingImage(false);
-                    } finally {
-                      setUploading(false);
-                    }
+                    if (file) runAdminUpload(file);
                   }}
                 />
               </label>

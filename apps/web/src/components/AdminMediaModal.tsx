@@ -37,6 +37,7 @@ export function AdminMediaModal({
   const [filterMode, setFilterMode] = useState<'all' | 'overridden' | 'default'>('all');
   const [categoryFilter, setCategoryFilter] = useState<SourceTagId | 'all'>('all');
   const [busySpotId, setBusySpotId] = useState<string | null>(null);
+  const [dragOverSpotId, setDragOverSpotId] = useState<string | null>(null);
   const [urlDrafts, setUrlDrafts] = useState<Record<string, string>>({});
   const [editingUrlId, setEditingUrlId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -130,7 +131,7 @@ export function AdminMediaModal({
             <div>
               <h2 className="text-sm font-bold text-slate-900">管理员 · 全站巡礼图库管理</h2>
               <p className="text-[11px] text-slate-500">
-                上传或替换的图片会存入 Supabase Storage，立即对所有 Web 与 Android 用户生效
+                支持直接从桌面拖拽图片到任意点位行松手上传，立即对所有 Web 与 Android 用户生效
               </p>
             </div>
           </div>
@@ -231,13 +232,41 @@ export function AdminMediaModal({
             const cat = categoryMap.get(spot.sourceTag);
             const hasOverride = Boolean(globalOverrides[spot.id]);
             const isBusy = busySpotId === spot.id;
+            const isDragOver = dragOverSpotId === spot.id;
             const isEditingUrl = editingUrlId === spot.id;
 
             return (
               <div
                 key={spot.id}
-                className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/80 hover:border-slate-300 transition-colors"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'copy';
+                  if (dragOverSpotId !== spot.id) setDragOverSpotId(spot.id);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setDragOverSpotId((prev) => (prev === spot.id ? null : prev));
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragOverSpotId(null);
+                  const file = Array.from(e.dataTransfer.files).find((f) =>
+                    f.type.startsWith('image/')
+                  );
+                  if (file) handleFileChange(spot.id, file);
+                }}
+                className={`relative flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl transition-all ${
+                  isDragOver
+                    ? 'bg-rose-50/90 border-2 border-dashed border-rose-500 ring-2 ring-rose-500/20'
+                    : 'bg-white border border-slate-200/80 hover:border-slate-300'
+                }`}
               >
+                {isDragOver && (
+                  <div className="pointer-events-none absolute inset-0 z-10 rounded-xl bg-rose-50/85 backdrop-blur-[1px] flex items-center justify-center text-xs font-bold text-rose-600">
+                    松开鼠标，立即上传为「{spot.nameZh || spot.nameJa}」全站出处图
+                  </div>
+                )}
                 {/* Thumbnail Preview */}
                 <div
                   className="relative w-full sm:w-28 h-20 rounded-lg overflow-hidden shrink-0 border border-slate-200"
