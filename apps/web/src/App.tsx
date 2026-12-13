@@ -591,6 +591,18 @@ export default function App() {
       : { lat: 36.5685, lng: 136.6531, zoom: 13.8 };
   }, [regionsFile, hydratedSpots]);
 
+  // If opened via ?spot= and cloud-calibrated coords arrive after mount, fly smoothly to the updated pin
+  const syncedInitialCoordRef = useRef(false);
+  useEffect(() => {
+    const id = initialSpotParamRef.current;
+    if (!id || syncedInitialCoordRef.current) return;
+    const coord = globalSpotCoords[id];
+    if (coord) {
+      syncedInitialCoordRef.current = true;
+      mapRef.current?.flyTo(coord.lat, coord.lng, 16.4);
+    }
+  }, [globalSpotCoords]);
+
   // Keep ?spot= in sync with selectedSpotId (only after initial data load completes)
   useEffect(() => {
     if (loading) return;

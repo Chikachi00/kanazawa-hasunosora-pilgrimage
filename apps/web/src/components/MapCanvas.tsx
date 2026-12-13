@@ -2,6 +2,8 @@ import { useEffect, useRef, useImperativeHandle, forwardRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import type { CategoryConfig, MapBounds, Spot, WeekdayCode } from '../types';
 import { BASEMAPS, type BasemapId } from '../constants/basemaps';
+import { useI18n } from '../i18n/LocaleContext';
+import { getSpotTitle } from '../i18n/translations';
 
 export interface MapCanvasHandle {
   flyTo: (lat: number, lng: number, zoom?: number) => void;
@@ -53,6 +55,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   },
   ref
 ) {
+  const { locale, t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
@@ -393,9 +396,17 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     }
 
     const spot = spots.find((s) => s.id === selectedSpotId);
-    if (!spot) return;
+    if (!spot) {
+      selectedPopupRef.current?.remove();
+      selectedPopupRef.current = null;
+      return;
+    }
 
     const cat = categories.find((c) => c.id === spot.sourceTag);
+    const catLabel = cat ? t.categories[cat.id].label : '';
+    const isLightBadge = spot.sourceTag === 'activity' || spot.sourceTag === 'other';
+    const badgeTextColor = isLightBadge ? '#291C07' : '#ffffff';
+    const displayTitle = getSpotTitle(spot, locale);
     const shortDesc = spot.description.length > 36 ? `${spot.description.slice(0, 36)}…` : spot.description;
     const gmapsUrl = spot.googleQuery
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.googleQuery)}`
@@ -403,20 +414,20 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
 
     const focusPos = spot.imageFocus || '50% 50%';
     const mediaHtml = spot.image
-      ? `<img data-preview-spot="1" src="${spot.image.replace(/"/g, '&quot;')}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" title="点击查看完整原图" style="width:100%;height:132px;object-fit:cover;object-position:${focusPos};display:block;cursor:zoom-in;background:${cat?.placeholderColor ?? '#8C706B'};" />`
-      : `<div style="width:100%;height:84px;background:${cat?.placeholderColor ?? '#8C706B'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;letter-spacing:0.5px;">${cat?.fullLabel ?? '莲之空巡礼点'}</div>`;
+      ? `<img data-preview-spot="1" src="${spot.image.replace(/"/g, '&quot;')}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" style="width:100%;height:132px;object-fit:cover;object-position:${focusPos};display:block;cursor:zoom-in;background:${cat?.placeholderColor ?? '#8C706B'};" />`
+      : `<div style="width:100%;height:84px;background:${cat?.placeholderColor ?? '#8C706B'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;letter-spacing:0.5px;">${catLabel || 'Hasunosora'}</div>`;
 
     const html = `
       <div style="width:248px;overflow:hidden;border-radius:10px;background:#fff;font-family:inherit;">
         <div style="position:relative;">
           ${mediaHtml}
-          <span style="pointer-events:none;position:absolute;top:6px;left:6px;background:${cat?.color ?? '#E11D48'};color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;">${cat?.short ?? ''} · ${cat?.label ?? ''}</span>
-          ${spot.image ? '<span style="pointer-events:none;position:absolute;bottom:6px;right:6px;background:rgba(15,23,42,0.65);color:#fff;font-size:9px;padding:1px 5px;border-radius:6px;">点图看原图</span>' : ''}
+          <span style="pointer-events:none;position:absolute;top:6px;left:6px;background:${cat?.color ?? '#E11D48'};color:${badgeTextColor};font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;">${catLabel}</span>
+          ${spot.gallery && spot.gallery.length > 1 ? `<span style="pointer-events:none;position:absolute;bottom:6px;right:6px;background:rgba(15,23,42,0.68);color:#fff;font-size:9px;font-weight:600;padding:1px 6px;border-radius:6px;">1/${spot.gallery.length}</span>` : ''}
         </div>
         <div style="padding:8px 10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-            <div style="font-size:13px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${(spot.nameZh || spot.nameJa).replace(/</g, '&lt;')}</div>
-            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" title="Google 地图导航" style="flex-shrink:0;color:#e11d48;font-size:11px;font-weight:600;text-decoration:none;">导航↗</a>
+            <div style="font-size:13px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${displayTitle.replace(/</g, '&lt;')}</div>
+            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="flex-shrink:0;color:#e11d48;font-size:11px;font-weight:600;text-decoration:none;">Map↗</a>
           </div>
           <div style="font-size:11px;color:#64748b;margin-top:2px;line-height:1.35;">${shortDesc.replace(/</g, '&lt;')}</div>
         </div>
@@ -442,7 +453,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         onPreviewSpotImage(spot);
       });
     }
-  }, [selectedSpotId, spots, categories, onPreviewSpotImage]);
+  }, [selectedSpotId, spots, categories, onPreviewSpotImage, locale, t]);
 
   // Render or clear the arbitrary picked coordinate marker
   useEffect(() => {

@@ -342,10 +342,16 @@ export function SpotDetailCard({
         {/* Top badges */}
         <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
           <span
-            className="px-2 py-0.5 rounded-full text-[11px] font-bold text-white shadow-sm"
-            style={{ backgroundColor: category?.color ?? '#E11D48' }}
+            className="px-2 py-0.5 rounded-full text-[11px] font-bold shadow-sm"
+            style={{
+              backgroundColor: category?.color ?? '#E11D48',
+              color:
+                spot.sourceTag === 'activity' || spot.sourceTag === 'other'
+                  ? '#291C07'
+                  : '#FFFFFF'
+            }}
           >
-            {category?.short} · {category?.label}
+            {category ? t.categories[category.id].label : ''}
           </span>
           {placeMeta && (
             <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-black/45 text-white backdrop-blur-sm">
