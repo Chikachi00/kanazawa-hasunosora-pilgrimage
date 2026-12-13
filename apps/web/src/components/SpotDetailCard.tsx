@@ -25,6 +25,7 @@ interface SpotDetailCardProps {
   selectedWeekday: WeekdayCode | null;
   onToggleChecked: (spotId: string) => void;
   onToggleFavorite: (spotId: string) => void;
+  onSetCustomImage: (spotId: string, url: string) => void;
   onSelectSpot: (spot: Spot) => void;
   onClose: () => void;
 }
@@ -45,11 +46,19 @@ export function SpotDetailCard({
   selectedWeekday,
   onToggleChecked,
   onToggleFavorite,
+  onSetCustomImage,
   onSelectSpot,
   onClose
 }: SpotDetailCardProps) {
   const [copied, setCopied] = useState(false);
+  const [editingImage, setEditingImage] = useState(false);
+  const [imageDraft, setImageDraft] = useState(spot.image ?? '');
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    setImageDraft(spot.image ?? '');
+    setEditingImage(false);
+  }, [spot.id, spot.image]);
 
   useEffect(() => {
     closeBtnRef.current?.focus();
@@ -269,10 +278,41 @@ export function SpotDetailCard({
           </div>
         )}
 
-        {/* Coordinates footer */}
-        <div className="text-[10px] text-slate-400 font-mono">
-          WGS-84: {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
+        {/* Coordinates & custom thumbnail editor */}
+        <div className="flex items-center justify-between text-[10px] text-slate-400">
+          <span className="font-mono">
+            WGS-84: {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
+          </span>
+          <button
+            type="button"
+            onClick={() => setEditingImage((v) => !v)}
+            className="text-sky-600 hover:text-sky-700 font-medium cursor-pointer"
+          >
+            {spot.image ? '更换出处图' : '+ 设置出处图'}
+          </button>
         </div>
+
+        {editingImage && (
+          <div className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
+            <input
+              type="url"
+              value={imageDraft}
+              onChange={(e) => setImageDraft(e.target.value)}
+              placeholder="粘贴卡面/准备莲剧集截图 URL…"
+              className="flex-1 bg-white text-xs px-2 py-1 rounded-lg border border-slate-200 outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                onSetCustomImage(spot.id, imageDraft.trim());
+                setEditingImage(false);
+              }}
+              className="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-semibold cursor-pointer"
+            >
+              保存
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Bottom Action Bar */}

@@ -95,45 +95,7 @@ private fun ensureSpotLayers(
     if (existingSource != null) {
         existingSource.setGeoJson(featureCollection)
     } else {
-        val options = GeoJsonOptions()
-            .withCluster(true)
-            .withClusterMaxZoom(15)
-            .withClusterRadius(36)
-        style.addSource(GeoJsonSource(SOURCE_ID, featureCollection, options))
-    }
-
-    if (style.getLayer(CLUSTER_LAYER_ID) == null) {
-        val clusterLayer = CircleLayer(CLUSTER_LAYER_ID, SOURCE_ID).withProperties(
-            PropertyFactory.circleRadius(
-                Expression.step(
-                    Expression.get("point_count"),
-                    Expression.literal(13f),
-                    Expression.stop(6, 16f),
-                    Expression.stop(15, 19f)
-                )
-            ),
-            PropertyFactory.circleColor(
-                Expression.step(
-                    Expression.get("point_count"),
-                    Expression.literal("#E11D48"),
-                    Expression.stop(6, "#EA580C"),
-                    Expression.stop(15, "#7C3AED")
-                )
-            ),
-            PropertyFactory.circleOpacity(0.92f),
-            PropertyFactory.circleStrokeWidth(2.4f),
-            PropertyFactory.circleStrokeColor("#FFFFFF")
-        ).withFilter(Expression.has("point_count"))
-        style.addLayer(clusterLayer)
-    }
-
-    if (style.getLayer(CLUSTER_COUNT_LAYER_ID) == null) {
-        val countLayer = SymbolLayer(CLUSTER_COUNT_LAYER_ID, SOURCE_ID).withProperties(
-            PropertyFactory.textField(Expression.get("point_count_abbreviated")),
-            PropertyFactory.textSize(11f),
-            PropertyFactory.textColor("#FFFFFF")
-        ).withFilter(Expression.has("point_count"))
-        style.addLayer(countLayer)
+        style.addSource(GeoJsonSource(SOURCE_ID, featureCollection))
     }
 
     if (style.getLayer(HALO_LAYER_ID) == null) {
@@ -141,13 +103,13 @@ private fun ensureSpotLayers(
             PropertyFactory.circleRadius(
                 Expression.switchCase(
                     Expression.eq(Expression.get("selected"), Expression.literal(1)),
-                    Expression.literal(15f),
+                    Expression.literal(12f),
                     Expression.literal(0f)
                 )
             ),
             PropertyFactory.circleColor(Expression.get("color")),
-            PropertyFactory.circleOpacity(0.28f)
-        ).withFilter(Expression.not(Expression.has("point_count")))
+            PropertyFactory.circleOpacity(0.24f)
+        )
         style.addLayer(haloLayer)
     }
 
@@ -156,21 +118,21 @@ private fun ensureSpotLayers(
             PropertyFactory.circleRadius(
                 Expression.switchCase(
                     Expression.eq(Expression.get("selected"), Expression.literal(1)),
-                    Expression.literal(9.5f),
-                    Expression.literal(6.0f)
+                    Expression.literal(7.5f),
+                    Expression.literal(4.4f)
                 )
             ),
             PropertyFactory.circleColor(Expression.get("color")),
             PropertyFactory.circleOpacity(
                 Expression.switchCase(
                     Expression.eq(Expression.get("closed"), Expression.literal(1)),
-                    Expression.literal(0.42f),
-                    Expression.literal(0.95f)
+                    Expression.literal(0.38f),
+                    Expression.literal(0.94f)
                 )
             ),
-            PropertyFactory.circleStrokeWidth(1.8f),
+            PropertyFactory.circleStrokeWidth(1.3f),
             PropertyFactory.circleStrokeColor("#FFFFFF")
-        ).withFilter(Expression.not(Expression.has("point_count")))
+        )
         style.addLayer(circleLayer)
     }
 }
@@ -333,12 +295,6 @@ fun MapViewContainer(
 
                 map.addOnMapClickListener { latLng ->
                     val screenPt = map.projection.toScreenLocation(latLng)
-                    val clusterHit = map.queryRenderedFeatures(screenPt, CLUSTER_LAYER_ID)
-                    if (clusterHit.isNotEmpty()) {
-                        val nextZoom = (map.cameraPosition.zoom + 1.8).coerceAtMost(17.0)
-                        controller.animateTo(latLng.latitude, latLng.longitude, nextZoom)
-                        return@addOnMapClickListener true
-                    }
                     val hit = map.queryRenderedFeatures(screenPt, CIRCLE_LAYER_ID)
                     if (hit.isNotEmpty()) {
                         val id = hit.first().getStringProperty("id")

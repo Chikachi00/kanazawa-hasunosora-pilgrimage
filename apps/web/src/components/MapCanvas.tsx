@@ -48,6 +48,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
+  const selectedPopupRef = useRef<maplibregl.Popup | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const pickedMarkerRef = useRef<maplibregl.Marker | null>(null);
   const spotsRef = useRef<Spot[]>(spots);
@@ -108,60 +109,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     if (!map.getSource('spots')) {
       map.addSource('spots', {
         type: 'geojson',
-        data: buildGeoJson(),
-        cluster: true,
-        clusterMaxZoom: 15,
-        clusterRadius: 34
-      });
-    }
-
-    // Clustered bubble layer (keeps dense areas like Omicho / Higashi Chaya super clean)
-    if (!map.getLayer('spots-clusters')) {
-      map.addLayer({
-        id: 'spots-clusters',
-        type: 'circle',
-        source: 'spots',
-        filter: ['has', 'point_count'],
-        paint: {
-          'circle-color': [
-            'step',
-            ['get', 'point_count'],
-            '#E11D48',
-            6,
-            '#EA580C',
-            15,
-            '#7C3AED'
-          ],
-          'circle-radius': [
-            'step',
-            ['get', 'point_count'],
-            13,
-            6,
-            16,
-            15,
-            19
-          ],
-          'circle-opacity': 0.92,
-          'circle-stroke-width': 2.5,
-          'circle-stroke-color': '#FFFFFF'
-        }
-      });
-    }
-
-    if (!map.getLayer('spots-cluster-count')) {
-      map.addLayer({
-        id: 'spots-cluster-count',
-        type: 'symbol',
-        source: 'spots',
-        filter: ['has', 'point_count'],
-        layout: {
-          'text-field': ['get', 'point_count_abbreviated'],
-          'text-size': 11,
-          'text-font': ['Noto Sans Regular', 'Open Sans Bold', 'Arial Unicode MS Bold']
-        },
-        paint: {
-          'text-color': '#FFFFFF'
-        }
+        data: buildGeoJson()
       });
     }
 
@@ -170,18 +118,17 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         id: 'spots-halo',
         type: 'circle',
         source: 'spots',
-        filter: ['!', ['has', 'point_count']],
         paint: {
           'circle-radius': [
             'case',
             ['==', ['get', 'isSelected'], 1],
-            15,
-            ['==', ['get', 'isHovered'], 1],
             12,
+            ['==', ['get', 'isHovered'], 1],
+            9.5,
             0
           ],
           'circle-color': ['get', 'color'],
-          'circle-opacity': 0.25
+          'circle-opacity': 0.24
         }
       });
     }
@@ -191,18 +138,18 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         id: 'spots-circles',
         type: 'circle',
         source: 'spots',
-        filter: ['!', ['has', 'point_count']],
         paint: {
+          // Delicate Anitabi-style pins (clean even in dense Kanazawa streets without clustering)
           'circle-radius': [
             'interpolate',
             ['linear'],
             ['zoom'],
             8,
-            ['case', ['==', ['get', 'isSelected'], 1], 7.5, 4.5],
+            ['case', ['==', ['get', 'isSelected'], 1], 6, 3.2],
             13,
-            ['case', ['==', ['get', 'isSelected'], 1], 9, ['==', ['get', 'isHovered'], 1], 7.5, 5.5],
+            ['case', ['==', ['get', 'isSelected'], 1], 7, ['==', ['get', 'isHovered'], 1], 5.8, 4.0],
             16,
-            ['case', ['==', ['get', 'isSelected'], 1], 10, ['==', ['get', 'isHovered'], 1], 8.5, 6.5]
+            ['case', ['==', ['get', 'isSelected'], 1], 8, ['==', ['get', 'isHovered'], 1], 6.8, 5.0]
           ],
           'circle-color': [
             'case',
@@ -213,14 +160,14 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
           'circle-opacity': [
             'case',
             ['==', ['get', 'isClosedToday'], 1],
-            0.42,
-            0.95
+            0.38,
+            0.94
           ],
           'circle-stroke-width': [
             'case',
             ['==', ['get', 'isSelected'], 1],
-            3,
-            1.8
+            2.2,
+            1.2
           ],
           'circle-stroke-color': '#FFFFFF'
         }
@@ -354,29 +301,6 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       popup.remove();
     });
 
-    map.on('mouseenter', 'spots-clusters', () => {
-      map.getCanvas().style.cursor = 'pointer';
-    });
-
-    map.on('mouseleave', 'spots-clusters', () => {
-      map.getCanvas().style.cursor = '';
-    });
-
-    map.on('click', 'spots-clusters', async (e) => {
-      const feat = e.features?.[0];
-      if (!feat || feat.geometry.type !== 'Point') return;
-      const clusterId = (feat.properties as { cluster_id: number }).cluster_id;
-      const src = map.getSource('spots') as maplibregl.GeoJSONSource | undefined;
-      if (!src) return;
-      try {
-        const zoom = await src.getClusterExpansionZoom(clusterId);
-        const coords = feat.geometry.coordinates as [number, number];
-        map.easeTo({ center: coords, zoom: Math.min(zoom + 0.6, 17.2), duration: 480 });
-      } catch {
-        // ignore cluster expansion errors
-      }
-    });
-
     map.on('click', 'spots-circles', (e) => {
       const feat = e.features?.[0];
       if (!feat) return;
@@ -389,7 +313,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
 
     map.on('click', (e) => {
       const features = map.queryRenderedFeatures(e.point, {
-        layers: ['spots-circles', 'spots-clusters']
+        layers: ['spots-circles']
       });
       if (features.length === 0) {
         onSelectSpot(null);
@@ -399,6 +323,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
 
     return () => {
       popup.remove();
+      selectedPopupRef.current?.remove();
       pickedMarkerRef.current?.remove();
       map.remove();
       mapRef.current = null;
@@ -418,6 +343,59 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       map.setStyle(basemap.style);
     }
   }, [basemapId]);
+
+  // Anchored 16:9 Thumbnail Popup right above the selected pin (Anitabi signature card)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!selectedSpotId) {
+      selectedPopupRef.current?.remove();
+      selectedPopupRef.current = null;
+      return;
+    }
+
+    const spot = spots.find((s) => s.id === selectedSpotId);
+    if (!spot) return;
+
+    const cat = categories.find((c) => c.id === spot.sourceTag);
+    const shortDesc = spot.description.length > 36 ? `${spot.description.slice(0, 36)}…` : spot.description;
+    const gmapsUrl = spot.googleQuery
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.googleQuery)}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.nameJa)}&center=${spot.lat},${spot.lng}`;
+
+    const mediaHtml = spot.image
+      ? `<img src="${spot.image.replace(/"/g, '&quot;')}" alt="" style="width:100%;height:132px;object-fit:cover;display:block;" />`
+      : `<div style="width:100%;height:84px;background:${cat?.placeholderColor ?? '#8C706B'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;letter-spacing:0.5px;">${cat?.fullLabel ?? '莲之空巡礼点'}</div>`;
+
+    const html = `
+      <div style="width:248px;overflow:hidden;border-radius:10px;background:#fff;font-family:inherit;">
+        <div style="position:relative;">
+          ${mediaHtml}
+          <span style="position:absolute;top:6px;left:6px;background:${cat?.color ?? '#E11D48'};color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;">${cat?.short ?? ''} · ${cat?.label ?? ''}</span>
+        </div>
+        <div style="padding:8px 10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <div style="font-size:13px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${(spot.nameZh || spot.nameJa).replace(/</g, '&lt;')}</div>
+            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" title="Google 地图导航" style="flex-shrink:0;color:#e11d48;font-size:11px;font-weight:600;text-decoration:none;">导航↗</a>
+          </div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px;line-height:1.35;">${shortDesc.replace(/</g, '&lt;')}</div>
+        </div>
+      </div>
+    `;
+
+    if (!selectedPopupRef.current) {
+      selectedPopupRef.current = new maplibregl.Popup({
+        closeButton: false,
+        closeOnClick: false,
+        offset: 14,
+        maxWidth: '264px',
+        className: 'spot-selected-popup'
+      });
+    }
+
+    selectedPopupRef.current.setLngLat([spot.lng, spot.lat]).setHTML(html).addTo(map);
+  }, [selectedSpotId, spots, categories]);
 
   // Render or clear the arbitrary picked coordinate marker
   useEffect(() => {

@@ -19,6 +19,7 @@ import { haversineMeters } from './utils/geo';
 
 const STORAGE_KEY = 'hasunosora_pilgrimage_checkins_v1';
 const FAVORITES_KEY = 'hasunosora_pilgrimage_favorites_v1';
+const CUSTOM_IMAGES_KEY = 'hasunosora_pilgrimage_custom_images_v1';
 
 export default function App() {
   const mapRef = useRef<MapCanvasHandle | null>(null);
@@ -66,6 +67,30 @@ export default function App() {
     }
     return new Set();
   });
+
+  const [customImages, setCustomImages] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem(CUSTOM_IMAGES_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return {};
+  });
+
+  const handleSetCustomImage = (spotId: string, url: string) => {
+    setCustomImages((prev) => {
+      const next = { ...prev };
+      if (url) next[spotId] = url;
+      else delete next[spotId];
+      try {
+        localStorage.setItem(CUSTOM_IMAGES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const loadData = () => {
     setLoading(true);
@@ -131,11 +156,16 @@ export default function App() {
     });
   };
 
+  const hydratedSpots = useMemo(() => {
+    if (Object.keys(customImages).length === 0) return spots;
+    return spots.map((s) => (customImages[s.id] ? { ...s, image: customImages[s.id] } : s));
+  }, [spots, customImages]);
+
   // Search-filtered spots (before category filter, so category counts stay accurate)
   const searchMatchedSpots = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return spots;
-    return spots.filter((s) => {
+    if (!q) return hydratedSpots;
+    return hydratedSpots.filter((s) => {
       return (
         s.nameJa.toLowerCase().includes(q) ||
         s.nameZh.toLowerCase().includes(q) ||
@@ -143,7 +173,7 @@ export default function App() {
         (s.hours && s.hours.toLowerCase().includes(q))
       );
     });
-  }, [spots, query]);
+  }, [hydratedSpots, query]);
 
   // Spots filtered by both search and selected categories
   const filteredSpots = useMemo(() => {
@@ -183,8 +213,8 @@ export default function App() {
   }, [searchMatchedSpots, bounds]);
 
   const selectedSpot = useMemo(
-    () => spots.find((s) => s.id === selectedSpotId) ?? null,
-    [spots, selectedSpotId]
+    () => hydratedSpots.find((s) => s.id === selectedSpotId) ?? null,
+    [hydratedSpots, selectedSpotId]
   );
 
   const nearbySpots = useMemo(() => {
@@ -230,7 +260,8 @@ export default function App() {
     const payload = {
       exportedAt: new Date().toISOString(),
       checkedIds: [...checkedIds],
-      favoriteIds: [...favoriteIds]
+      favoriteIds: [...favoriteIds],
+      customImages
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -444,13 +475,14 @@ export default function App() {
       {selectedSpot && (
         <SpotDetailCard
           spot={selectedSpot}
-          allSpots={spots}
+          allSpots={hydratedSpots}
           category={categories.find((c) => c.id === selectedSpot.sourceTag)}
           isChecked={checkedIds.has(selectedSpot.id)}
           isFavorite={favoriteIds.has(selectedSpot.id)}
           selectedWeekday={selectedWeekday}
           onToggleChecked={toggleChecked}
           onToggleFavorite={toggleFavorite}
+          onSetCustomImage={handleSetCustomImage}
           onSelectSpot={handleSelectSpot}
           onClose={() => setSelectedSpotId(null)}
         />

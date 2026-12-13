@@ -35,6 +35,15 @@ function haversineMeters(lat1, lng1, lat2, lng2) {
 }
 
 async function fetchAnitabiPoints() {
+  const localFile = process.argv[2];
+  if (localFile && fs.existsSync(localFile)) {
+    const parsed = JSON.parse(fs.readFileSync(localFile, 'utf-8'));
+    if (Array.isArray(parsed)) {
+      console.log(`Loaded ${parsed.length} points from local file ${localFile}`);
+      return parsed;
+    }
+  }
+
   const allPoints = [];
 
   // Try lite search around Kanazawa first via public API
