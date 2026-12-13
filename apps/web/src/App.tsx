@@ -21,13 +21,17 @@ import { AuthModal } from './components/AuthModal';
 import { AdminMediaModal } from './components/AdminMediaModal';
 import { ImageLightbox } from './components/ImageLightbox';
 import {
+  deleteGlobalSpotCoord,
   deleteGlobalSpotMedia,
   fetchAdminRole,
+  fetchGlobalSpotCoords,
   fetchGlobalSpotMedia,
+  saveGlobalSpotCoord,
   saveGlobalSpotGallery,
   supabase,
   uploadSpotImageFile,
   type AdminRole,
+  type SpotCoordOverride,
   type SpotMediaOverride,
   type UserProfile
 } from './lib/supabase';
@@ -68,6 +72,9 @@ export default function App() {
   const [adminModalTab, setAdminModalTab] = useState<'media' | 'team'>('media');
   const [lightboxState, setLightboxState] = useState<{ spot: Spot; index: number } | null>(null);
   const [globalSpotMedia, setGlobalSpotMedia] = useState<Record<string, SpotMediaOverride>>({});
+  const [globalSpotCoords, setGlobalSpotCoords] = useState<Record<string, SpotCoordOverride>>({});
+  const [coordPickMode, setCoordPickMode] = useState(false);
+  const [draftCoord, setDraftCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [profile, setProfile] = useState<UserProfile>(() => {
     try {
@@ -217,8 +224,9 @@ export default function App() {
   };
 
   useEffect(() => {
-    // Load global admin-uploaded spot thumbnails for all visitors
+    // Load global admin-uploaded spot thumbnails & calibrated coordinates for all visitors
     fetchGlobalSpotMedia().then(setGlobalSpotMedia).catch(() => {});
+    fetchGlobalSpotCoords().then(setGlobalSpotCoords).catch(() => {});
 
     supabase.auth.getSession().then(({ data }) => {
       const current = data.session?.user ?? null;
@@ -321,6 +329,26 @@ export default function App() {
     });
   };
 
+  const handleAdminSaveSpotCoord = async (spotId: string, lat: number, lng: number) => {
+    if (!user || !isAdmin) throw new Error('仅管理员或协作者可校准坐标');
+    await saveGlobalSpotCoord(spotId, lat, lng, user.id);
+    setGlobalSpotCoords((prev) => ({
+      ...prev,
+      [spotId]: { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) }
+    }));
+    mapRef.current?.flyTo(lat, lng, 17);
+  };
+
+  const handleAdminResetSpotCoord = async (spotId: string) => {
+    if (!user || !isAdmin) throw new Error('仅管理员或协作者可操作');
+    await deleteGlobalSpotCoord(spotId);
+    setGlobalSpotCoords((prev) => {
+      const next = { ...prev };
+      delete next[spotId];
+      return next;
+    });
+  };
+
   const handleSetCustomImage = (spotId: string, url: string) => {
     if (isAdmin && user && url) {
       handleAdminAddSpotUrl(spotId, url).catch(() => {});
@@ -408,17 +436,29 @@ export default function App() {
 
   const hydratedSpots = useMemo(() => {
     const hasGlobal = Object.keys(globalSpotMedia).length > 0;
+    const hasCoords = Object.keys(globalSpotCoords).length > 0;
     const hasLocal = Object.keys(customImages).length > 0;
-    if (!hasGlobal && !hasLocal) return spots;
+    if (!hasGlobal && !hasCoords && !hasLocal) return spots;
     return spots.map((s) => {
       const globalItem = globalSpotMedia[s.id];
+      const coordItem = globalSpotCoords[s.id];
       const img = customImages[s.id] || globalItem?.url || s.image;
       const focus = globalItem?.focus || s.imageFocus;
       const gallery = globalItem?.gallery;
-      if (img === s.image && focus === s.imageFocus && !gallery) return s;
-      return { ...s, image: img, imageFocus: focus, gallery };
+      const lat = coordItem ? coordItem.lat : s.lat;
+      const lng = coordItem ? coordItem.lng : s.lng;
+      if (
+        img === s.image &&
+        focus === s.imageFocus &&
+        !gallery &&
+        lat === s.lat &&
+        lng === s.lng
+      ) {
+        return s;
+      }
+      return { ...s, lat, lng, image: img, imageFocus: focus, gallery };
     });
-  }, [spots, globalSpotMedia, customImages]);
+  }, [spots, globalSpotMedia, globalSpotCoords, customImages]);
 
   // Search-filtered spots (before category filter, so category counts stay accurate)
   const searchMatchedSpots = useMemo(() => {
@@ -509,6 +549,8 @@ export default function App() {
 
   const handleSelectSpot = (spot: Spot | null) => {
     setSelectedSpotId(spot?.id ?? null);
+    setCoordPickMode(false);
+    setDraftCoord(null);
     if (spot) {
       setPickedPoint(null);
       mapRef.current?.flyTo(spot.lat, spot.lng, 16.4);
@@ -584,17 +626,26 @@ export default function App() {
         selectedSpotId={selectedSpotId}
         hoveredSpotId={hoveredSpotId}
         pickedPoint={pickedPoint}
+        coordPickMode={coordPickMode}
+        draftCoord={draftCoord}
         checkedIds={checkedIds}
         selectedWeekday={selectedWeekday}
         basemapId={basemapId}
         initialCenter={defaultCenter}
         onSelectSpot={(s) => {
           setSelectedSpotId(s?.id ?? null);
+          setCoordPickMode(false);
+          setDraftCoord(null);
           if (s) setPickedPoint(null);
         }}
         onMapBlankClick={(pt) => {
           setSelectedSpotId(null);
+          setCoordPickMode(false);
+          setDraftCoord(null);
           setPickedPoint(pt);
+        }}
+        onPickCoord={(pt) => {
+          setDraftCoord(pt);
         }}
         onHoverSpot={setHoveredSpotId}
         onPreviewSpotImage={(spot) => {
@@ -743,6 +794,22 @@ export default function App() {
         />
       )}
 
+      {/* Floating banner when Coordinate Calibration Pick Mode is active */}
+      {coordPickMode && selectedSpot && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-full bg-emerald-600 text-white shadow-xl text-xs font-semibold flex items-center gap-2.5 animate-pill-reveal">
+          <span>
+            📍 正在为「{selectedSpot.nameZh || selectedSpot.nameJa}」选点：点击地图任意位置落点（可切卫星图更清晰）
+          </span>
+          <button
+            type="button"
+            onClick={() => setCoordPickMode(false)}
+            className="px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-[11px] cursor-pointer"
+          >
+            退出选点
+          </button>
+        </div>
+      )}
+
       {/* Spot Detail Floating Card */}
       {selectedSpot && (
         <SpotDetailCard
@@ -752,6 +819,9 @@ export default function App() {
           isChecked={checkedIds.has(selectedSpot.id)}
           isFavorite={favoriteIds.has(selectedSpot.id)}
           isAdmin={isAdmin}
+          hasCoordOverride={Boolean(globalSpotCoords[selectedSpot.id])}
+          coordPickMode={coordPickMode}
+          draftCoord={draftCoord}
           selectedWeekday={selectedWeekday}
           onToggleChecked={toggleChecked}
           onToggleFavorite={toggleFavorite}
@@ -761,13 +831,24 @@ export default function App() {
           onAdminSaveFocus={handleAdminSaveSpotFocus}
           onAdminSetCover={handleAdminSetCover}
           onAdminRemoveImage={handleAdminRemoveImage}
+          onToggleCoordPickMode={setCoordPickMode}
+          onDraftCoordChange={(pt) => {
+            setDraftCoord(pt);
+            if (pt) mapRef.current?.flyTo(pt.lat, pt.lng, 17);
+          }}
+          onAdminSaveCoord={handleAdminSaveSpotCoord}
+          onAdminResetCoord={handleAdminResetSpotCoord}
           onPreviewImage={(spot, index) => {
             if (spot.gallery?.length || spot.image) {
               setLightboxState({ spot, index });
             }
           }}
           onSelectSpot={handleSelectSpot}
-          onClose={() => setSelectedSpotId(null)}
+          onClose={() => {
+            setSelectedSpotId(null);
+            setCoordPickMode(false);
+            setDraftCoord(null);
+          }}
         />
       )}
       {/* Admin Global Spot Media & Collaborator Manager */}

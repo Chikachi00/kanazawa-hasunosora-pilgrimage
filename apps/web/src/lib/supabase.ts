@@ -185,3 +185,46 @@ export async function deleteGlobalSpotMedia(spotId: string): Promise<void> {
     .eq('spot_id', spotId);
   if (error) throw new Error(error.message);
 }
+
+export interface SpotCoordOverride {
+  lat: number;
+  lng: number;
+}
+
+export async function fetchGlobalSpotCoords(): Promise<Record<string, SpotCoordOverride>> {
+  const { data, error } = await supabase
+    .from('spot_coord_overrides')
+    .select('spot_id, lat, lng');
+  if (error || !Array.isArray(data)) return {};
+  const map: Record<string, SpotCoordOverride> = {};
+  for (const row of data) {
+    if (row.spot_id && Number.isFinite(row.lat) && Number.isFinite(row.lng)) {
+      map[row.spot_id] = { lat: Number(row.lat), lng: Number(row.lng) };
+    }
+  }
+  return map;
+}
+
+export async function saveGlobalSpotCoord(
+  spotId: string,
+  lat: number,
+  lng: number,
+  userId: string
+): Promise<void> {
+  const { error } = await supabase.from('spot_coord_overrides').upsert({
+    spot_id: spotId,
+    lat: Number(lat.toFixed(6)),
+    lng: Number(lng.toFixed(6)),
+    updated_by: userId,
+    updated_at: new Date().toISOString()
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteGlobalSpotCoord(spotId: string): Promise<void> {
+  const { error } = await supabase
+    .from('spot_coord_overrides')
+    .delete()
+    .eq('spot_id', spotId);
+  if (error) throw new Error(error.message);
+}

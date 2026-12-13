@@ -17,12 +17,15 @@ interface MapCanvasProps {
   selectedSpotId: string | null;
   hoveredSpotId: string | null;
   pickedPoint: { lat: number; lng: number } | null;
+  coordPickMode?: boolean;
+  draftCoord?: { lat: number; lng: number } | null;
   checkedIds: Set<string>;
   selectedWeekday: WeekdayCode | null;
   basemapId: BasemapId;
   initialCenter: { lat: number; lng: number; zoom: number };
   onSelectSpot: (spot: Spot | null) => void;
   onMapBlankClick: (point: { lat: number; lng: number }) => void;
+  onPickCoord?: (point: { lat: number; lng: number }) => void;
   onHoverSpot: (spotId: string | null) => void;
   onPreviewSpotImage: (spot: Spot) => void;
   onBoundsChange: (bounds: MapBounds) => void;
@@ -35,12 +38,15 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     selectedSpotId,
     hoveredSpotId,
     pickedPoint,
+    coordPickMode = false,
+    draftCoord = null,
     checkedIds,
     selectedWeekday,
     basemapId,
     initialCenter,
     onSelectSpot,
     onMapBlankClick,
+    onPickCoord,
     onHoverSpot,
     onPreviewSpotImage,
     onBoundsChange
@@ -53,6 +59,9 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   const selectedPopupRef = useRef<maplibregl.Popup | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const pickedMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const draftCoordMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const coordPickModeRef = useRef<boolean>(coordPickMode);
+  const onPickCoordRef = useRef(onPickCoord);
   const spotsRef = useRef<Spot[]>(spots);
   const categoriesRef = useRef<CategoryConfig[]>(categories);
   const checkedRef = useRef<Set<string>>(checkedIds);
@@ -60,6 +69,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   const selectedRef = useRef<string | null>(selectedSpotId);
   const hoveredRef = useRef<string | null>(hoveredSpotId);
 
+  coordPickModeRef.current = coordPickMode;
+  onPickCoordRef.current = onPickCoord;
   spotsRef.current = spots;
   categoriesRef.current = categories;
   checkedRef.current = checkedIds;
@@ -296,6 +307,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     map.on('moveend', () => emitBounds(map));
 
     map.on('mouseenter', 'spots-circles', (e) => {
+      if (coordPickModeRef.current) return;
       map.getCanvas().style.cursor = 'pointer';
       const feat = e.features?.[0];
       if (!feat || feat.geometry.type !== 'Point') return;
@@ -312,12 +324,13 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     });
 
     map.on('mouseleave', 'spots-circles', () => {
-      map.getCanvas().style.cursor = '';
+      map.getCanvas().style.cursor = coordPickModeRef.current ? 'crosshair' : '';
       onHoverSpot(null);
       popup.remove();
     });
 
     map.on('click', 'spots-circles', (e) => {
+      if (coordPickModeRef.current) return;
       const feat = e.features?.[0];
       if (!feat) return;
       const id = (feat.properties as { id: string }).id;
@@ -328,6 +341,13 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     });
 
     map.on('click', (e) => {
+      if (coordPickModeRef.current) {
+        onPickCoordRef.current?.({
+          lat: Number(e.lngLat.lat.toFixed(6)),
+          lng: Number(e.lngLat.lng.toFixed(6))
+        });
+        return;
+      }
       const features = map.queryRenderedFeatures(e.point, {
         layers: ['spots-circles']
       });
@@ -341,6 +361,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       popup.remove();
       selectedPopupRef.current?.remove();
       pickedMarkerRef.current?.remove();
+      draftCoordMarkerRef.current?.remove();
       map.remove();
       mapRef.current = null;
     };
@@ -445,6 +466,36 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       pickedMarkerRef.current.setLngLat([pickedPoint.lng, pickedPoint.lat]);
     }
   }, [pickedPoint]);
+
+  // Crosshair cursor during coordinate calibration pick mode
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.getCanvas().style.cursor = coordPickMode ? 'crosshair' : '';
+  }, [coordPickMode]);
+
+  // Render live draft coordinate marker while admin is fine-tuning a spot's position
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!draftCoord) {
+      draftCoordMarkerRef.current?.remove();
+      draftCoordMarkerRef.current = null;
+      return;
+    }
+
+    if (!draftCoordMarkerRef.current) {
+      const el = document.createElement('div');
+      el.className =
+        'w-5 h-5 rounded-full bg-emerald-500 border-2 border-white shadow-xl ring-4 ring-emerald-500/35';
+      draftCoordMarkerRef.current = new maplibregl.Marker({ element: el })
+        .setLngLat([draftCoord.lng, draftCoord.lat])
+        .addTo(map);
+    } else {
+      draftCoordMarkerRef.current.setLngLat([draftCoord.lng, draftCoord.lat]);
+    }
+  }, [draftCoord]);
 
   // Re-sync GeoJSON whenever filters, selection, hover, weekday, or check-ins change
   useEffect(() => {

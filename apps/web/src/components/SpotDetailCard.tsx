@@ -19,10 +19,13 @@ import {
   SlidersHorizontal,
   Star,
   Trash2,
-  Plus
+  Plus,
+  Crosshair,
+  RotateCcw
 } from 'lucide-react';
 import type { CategoryConfig, Spot, SpotMediaItem, WeekdayCode } from '../types';
 import { PLACE_TYPE_META, WEEKDAYS } from '../constants/basemaps';
+import { parseCoordsInput } from '../utils/geo';
 
 interface SpotDetailCardProps {
   spot: Spot;
@@ -31,6 +34,9 @@ interface SpotDetailCardProps {
   isChecked: boolean;
   isFavorite: boolean;
   isAdmin: boolean;
+  hasCoordOverride: boolean;
+  coordPickMode: boolean;
+  draftCoord: { lat: number; lng: number } | null;
   selectedWeekday: WeekdayCode | null;
   onToggleChecked: (spotId: string) => void;
   onToggleFavorite: (spotId: string) => void;
@@ -40,6 +46,10 @@ interface SpotDetailCardProps {
   onAdminSaveFocus: (spotId: string, index: number, focus: string) => Promise<void>;
   onAdminSetCover: (spotId: string, index: number) => Promise<void>;
   onAdminRemoveImage: (spotId: string, index: number) => Promise<void>;
+  onToggleCoordPickMode: (active: boolean) => void;
+  onDraftCoordChange: (coord: { lat: number; lng: number } | null) => void;
+  onAdminSaveCoord: (spotId: string, lat: number, lng: number) => Promise<void>;
+  onAdminResetCoord: (spotId: string) => Promise<void>;
   onPreviewImage: (spot: Spot, index: number) => void;
   onSelectSpot: (spot: Spot) => void;
   onClose: () => void;
@@ -59,6 +69,9 @@ export function SpotDetailCard({
   isChecked,
   isFavorite,
   isAdmin,
+  hasCoordOverride,
+  coordPickMode,
+  draftCoord,
   selectedWeekday,
   onToggleChecked,
   onToggleFavorite,
@@ -68,6 +81,10 @@ export function SpotDetailCard({
   onAdminSaveFocus,
   onAdminSetCover,
   onAdminRemoveImage,
+  onToggleCoordPickMode,
+  onDraftCoordChange,
+  onAdminSaveCoord,
+  onAdminResetCoord,
   onPreviewImage,
   onSelectSpot,
   onClose
@@ -75,6 +92,9 @@ export function SpotDetailCard({
   const [copied, setCopied] = useState(false);
   const [editingImage, setEditingImage] = useState(false);
   const [editingFocus, setEditingFocus] = useState(false);
+  const [editingCoord, setEditingCoord] = useState(false);
+  const [coordInput, setCoordInput] = useState('');
+  const [savingCoord, setSavingCoord] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [savingFocus, setSavingFocus] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -108,8 +128,16 @@ export function SpotDetailCard({
     setImageDraft(isAdmin ? '' : spot.image ?? '');
     setEditingImage(false);
     setEditingFocus(false);
+    setEditingCoord(false);
+    setCoordInput('');
     setUploadMsg(null);
   }, [spot.id, isAdmin, spot.image]);
+
+  useEffect(() => {
+    if (draftCoord) {
+      setCoordInput(`${draftCoord.lat.toFixed(6)}, ${draftCoord.lng.toFixed(6)}`);
+    }
+  }, [draftCoord]);
 
   useEffect(() => {
     const [fx, fy] = parseFocus(activeMedia?.focus);
@@ -577,23 +605,50 @@ export function SpotDetailCard({
           </div>
         )}
 
-        {/* Coordinates & custom thumbnail / focus editors */}
+        {/* Coordinates & custom thumbnail / focus / coord editors */}
         <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
-          <span className="font-mono">
-            WGS-84: {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
+          <span className="font-mono truncate">
+            {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
+            {hasCoordOverride && (
+              <span className="ml-1 text-emerald-600 font-sans font-semibold">· 已校准</span>
+            )}
           </span>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !editingCoord;
+                  setEditingCoord(next);
+                  setEditingFocus(false);
+                  setEditingImage(false);
+                  if (!next) {
+                    onToggleCoordPickMode(false);
+                    onDraftCoordChange(null);
+                  } else {
+                    setCoordInput(`${spot.lat.toFixed(6)}, ${spot.lng.toFixed(6)}`);
+                  }
+                }}
+                className="inline-flex items-center gap-0.5 text-emerald-600 hover:text-emerald-700 font-semibold cursor-pointer"
+              >
+                <Crosshair className="w-3 h-3" />
+                <span>校准坐标</span>
+              </button>
+            )}
             {isAdmin && activeMedia && (
               <button
                 type="button"
                 onClick={() => {
                   setEditingFocus((v) => !v);
                   setEditingImage(false);
+                  setEditingCoord(false);
+                  onToggleCoordPickMode(false);
+                  onDraftCoordChange(null);
                 }}
                 className="inline-flex items-center gap-0.5 text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
               >
                 <SlidersHorizontal className="w-3 h-3" />
-                <span>调整取景</span>
+                <span>取景</span>
               </button>
             )}
             <button
@@ -601,13 +656,125 @@ export function SpotDetailCard({
               onClick={() => {
                 setEditingImage((v) => !v);
                 setEditingFocus(false);
+                setEditingCoord(false);
+                onToggleCoordPickMode(false);
+                onDraftCoordChange(null);
               }}
               className="text-sky-600 hover:text-sky-700 font-medium cursor-pointer"
             >
-              {isAdmin ? '拖图 / 追加图集' : spot.image ? '更换出处图' : '+ 设置出处图'}
+              {isAdmin ? '加图' : spot.image ? '更换出处图' : '+ 设置出处图'}
             </button>
           </div>
         </div>
+
+        {/* Admin / Collaborator Coordinate Fine-Tuning Panel */}
+        {editingCoord && isAdmin && (
+          <div className="space-y-2 bg-emerald-50/75 p-3 rounded-xl border border-emerald-200/80">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-emerald-900">
+                微调点位坐标（全站同步）
+              </span>
+              <button
+                type="button"
+                onClick={() => onToggleCoordPickMode(!coordPickMode)}
+                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                  coordPickMode
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                }`}
+              >
+                <Crosshair className="w-3 h-3" />
+                <span>{coordPickMode ? '点选模式中…' : '在地图上点选落点'}</span>
+              </button>
+            </div>
+
+            <input
+              type="text"
+              value={coordInput}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCoordInput(val);
+                const parsed = parseCoordsInput(val);
+                if (parsed) {
+                  onDraftCoordChange(parsed);
+                }
+              }}
+              placeholder="粘贴谷歌地图经纬度或链接（如 36.57808, 136.64782）"
+              className="w-full h-8 px-2.5 rounded-lg bg-white border border-emerald-200 text-xs font-mono text-slate-800 outline-none focus:border-emerald-500"
+            />
+
+            <div className="text-[10px] text-emerald-700/90 leading-relaxed">
+              支持直接点击地图落点（绿点预览），或从 Google 地图右键复制经纬度 / 粘贴谷歌地图网址自动解析。
+            </div>
+
+            <div className="flex items-center justify-between gap-1.5 pt-0.5">
+              {hasCoordOverride ? (
+                <button
+                  type="button"
+                  disabled={savingCoord}
+                  onClick={async () => {
+                    setSavingCoord(true);
+                    try {
+                      await onAdminResetCoord(spot.id);
+                      setEditingCoord(false);
+                      onToggleCoordPickMode(false);
+                      onDraftCoordChange(null);
+                      flashMsg('已恢复默认坐标');
+                    } finally {
+                      setSavingCoord(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[10px] text-slate-600 font-medium cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>恢复默认</span>
+                </button>
+              ) : (
+                <span />
+              )}
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCoord(false);
+                    onToggleCoordPickMode(false);
+                    onDraftCoordChange(null);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600 cursor-pointer"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  disabled={savingCoord}
+                  onClick={async () => {
+                    const parsed = draftCoord ?? parseCoordsInput(coordInput);
+                    if (!parsed) {
+                      flashMsg('请输入有效经纬度，或在地图上点选位置');
+                      return;
+                    }
+                    setSavingCoord(true);
+                    try {
+                      await onAdminSaveCoord(spot.id, parsed.lat, parsed.lng);
+                      setEditingCoord(false);
+                      onToggleCoordPickMode(false);
+                      onDraftCoordChange(null);
+                      flashMsg('新坐标已全站保存生效！');
+                    } catch (err) {
+                      flashMsg(err instanceof Error ? err.message : '保存坐标失败');
+                    } finally {
+                      setSavingCoord(false);
+                    }
+                  }}
+                  className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer"
+                >
+                  {savingCoord ? '保存中…' : '保存新坐标'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Interactive Thumbnail Crop/Focus Adjuster (live preview in card header!) */}
         {editingFocus && isAdmin && activeMedia && (
