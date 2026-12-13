@@ -75,6 +75,11 @@ export function NearbyPointCard({
                   <img
                     src={spot.image}
                     alt={spot.nameZh || spot.nameJa}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (

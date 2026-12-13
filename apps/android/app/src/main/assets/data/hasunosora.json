@@ -29,7 +29,8 @@
     "description": "W×M 中提到 mcp 在黄金周去吃的鲷鱼烧（2024/5/6），有 Q 版角色标识以及部分日期联动；厨房内部也有很多莲之空相关物件，买了等做的时候可以看看。",
     "hours": "9:00-20:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-station-8ban",
@@ -60,7 +61,8 @@
     "description": "店内透明塑料板上有角色画，不止一张（7 月中确认 3 张）。",
     "hours": "8:30-20:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-station-ongakudo",
@@ -109,7 +111,8 @@
     "description": "莲之空官方合作主力店，位于金沢フォーラス 5F。",
     "hours": "10:00-20:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Kanazawa_Forus.JPG/960px-Kanazawa_Forus.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-station-pancake",
@@ -126,7 +129,8 @@
     "description": "小三角 W×M 中提到去吃的（2024/9/5）。",
     "hours": "平日 11:00-20:00；土日祝 11:00-20:30",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Kanazawa_Forus.JPG/960px-Kanazawa_Forus.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-station-gelatopique",
@@ -143,7 +147,8 @@
     "description": "四格 103 期 24 话第二格可丽饼店。",
     "hours": "10:00-20:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://pique-cafe.com/img/og.png"
   },
   {
     "id": "kz-station-lemonica",
@@ -160,7 +165,8 @@
     "description": "金泽 FORUS 有两家，曾经和莲之空联动过，有联动贴纸。",
     "hours": "1F店 10:00-20:00；6F店 11:00-22:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/LEMONADE_by_Lemonica.png/960px-LEMONADE_by_Lemonica.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "kz-station-aeoncinema",
@@ -227,7 +233,8 @@
     "description": "LLdays 2023 年 4 月号（2/28 发售）mcp 插图所在地（2024/1/1 地震后机厅布局有变动，可能无法拍到相同照片）。",
     "hours": "10:00-22:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-omicho-teraoka",
@@ -284,7 +291,8 @@
     "closedDays": [
       "Tue"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-omicho-koya",
@@ -335,7 +343,8 @@
     "description": "LLdays 2023 年 7 月号中插图。",
     "hours": "10:00-20:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-omicho-market",
@@ -438,7 +447,8 @@
     "closedDays": [
       "Wed"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-omicho-rekireki",
@@ -457,7 +467,8 @@
       "Mon",
       "Tue"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-omicho-higashide",
@@ -476,7 +487,8 @@
       "Wed",
       "Sun"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-omicho-shintori",
@@ -510,7 +522,8 @@
     "description": "るるぶ×LLdays 特别刊中食物推荐部分提到的地方。",
     "hours": "8:00-17:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-omicho-omatsu",
@@ -529,7 +542,8 @@
     "closedDays": [
       "Wed"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-omicho-maki",
@@ -619,7 +633,8 @@
     "description": "石川大观光试听视频 MV 中出现（のど黒・ウニ入りぜいたく握り）。",
     "hours": "8:30-20:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://www.kumatoriyusuke.com/wp-content/uploads/2026/02/%E3%82%AA%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3%E3%82%AB%E3%82%B8%E3%83%8E.jpg"
   },
   {
     "id": "kz-kenroku-oyama",
@@ -650,7 +665,8 @@
     "description": "第一次联动瑠璃乃立牌、第二/三次联动慈立牌所在地；场内有 103/104 期声优签名海报。",
     "hours": "10:00-21:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-kenroku-mariya",
@@ -668,7 +684,8 @@
       "Tue",
       "Wed"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-kenroku-cafedeh",
@@ -684,7 +701,8 @@
     "description": "四格 103 期 24 话第三格花帆吃可丽饼的咖啡店。",
     "hours": "10:00-18:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-kenroku-kanazawaya",
@@ -701,7 +719,8 @@
     "closedDays": [
       "Wed"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-kenroku-castle",
@@ -989,7 +1008,8 @@
     "closedDays": [
       "Tue"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Ishikawa_kanko_bussan.jpg/960px-Ishikawa_kanko_bussan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "kz-kenroku-yuzenkaikan",
@@ -1126,7 +1146,8 @@
     "description": "UR【プチパティシエール】瑠璃乃卡面（冬天 12 月~2 月会亮灯）。",
     "hours": "全天开放",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Korinbo_2012.jpg/960px-Korinbo_2012.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "kz-korinbo-nagamachi",
@@ -1193,7 +1214,8 @@
     "closedDays": [
       "Sun"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://i.ytimg.com/vi/qJcFOa0Eptc/hqdefault.jpg"
   },
   {
     "id": "kz-korinbo-tatemachi",
@@ -1260,7 +1282,8 @@
     "description": "3F 为第一次联动缀理立牌所在地；1F 为 UR【PASSION!!!!!!】藤岛慈卡面所在地（提醒：机厅禁止拍照，请勿在此机厅消费）。",
     "hours": "11:00-20:00",
     "closedDays": [],
-    "status": "no_photo"
+    "status": "no_photo",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Tatemachi_Street.jpg/960px-Tatemachi_Street.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "kz-korinbo-akaneya",
@@ -1281,7 +1304,8 @@
       "Thu",
       "Fri"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://i.ytimg.com/vi/qJcFOa0Eptc/hqdefault.jpg"
   },
   {
     "id": "kz-korinbo-oyoyo",
@@ -1298,7 +1322,8 @@
     "closedDays": [
       "Wed"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://oyoyoshorin.net/wp-content/uploads/2026/07/IMG_1782-773x1024.jpg"
   },
   {
     "id": "kz-ishibiki-kurashi",
@@ -1315,7 +1340,8 @@
     "closedDays": [
       "Mon"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-ishibiki-bonjin",
@@ -1333,7 +1359,8 @@
       "Sun"
     ],
     "reservationRequired": true,
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-ishibiki-library",
@@ -1466,7 +1493,8 @@
     "description": "官方莲之空圣地地图列出的地点（推测为吟子老家原型，据说店内摆有吟子周边）。",
     "hours": "10:00-17:00（不定休）",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-nishi-chayagai",
@@ -1598,7 +1626,8 @@
     "description": "歌留多姬芽卡面；商店区域有莲之空谷子展示。",
     "hours": "10:00-16:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
   },
   {
     "id": "kz-nishi-saigawa",
@@ -1649,7 +1678,8 @@
       "Wed"
     ],
     "reservationRequired": true,
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-higashi-shichido",
@@ -1666,7 +1696,8 @@
     "closedDays": [
       "Wed"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-higashi-chikuonki",
@@ -1683,7 +1714,8 @@
     "closedDays": [
       "Tue"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Kanazawa_Phonograph_Museum_01.jpg/960px-Kanazawa_Phonograph_Museum_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "kz-higashi-yaoyorozu",
@@ -1797,7 +1829,8 @@
     "description": "石川大观光试听视频 MV 中出现（在马路对面横道线处拍店）。",
     "hours": "外观全天可见",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-higashi-tenjinbashi",
@@ -1846,7 +1879,8 @@
     "description": "莲声优们经常提到的乌骨鸡冰淇淋和乌骨鸡长崎蛋糕来源店。",
     "hours": "9:30-17:00（不定休，详查官网）",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-higashi-kazunakashima",
@@ -1991,7 +2025,8 @@
     "closedDays": [
       "Wed"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-higashi-purin",
@@ -2007,7 +2042,8 @@
     "description": "店主好像是瑠璃乃粉丝，店内有些相关装饰。",
     "hours": "10:00-17:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-higashi-yasue",
@@ -2041,7 +2077,8 @@
     "description": "W×M 中梢提到的和菓子店（购买上生菓子需提前预定）及边上的姐妹店豆半（主卖刨冰）。",
     "hours": "经常变动，详查 Google 地图或官方 Instagram",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-utatsu-kosaka",
@@ -2056,7 +2093,8 @@
     "description": "在 2023 年 5 月的 LLLL 介绍 PV 中出现。",
     "hours": "全天开放",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/%E6%B4%A5%E5%B3%B6%E7%A5%9E%E7%A4%BE_%28%E4%B8%8B%E5%91%82%E5%B8%82%E5%B0%8F%E5%9D%82%E7%94%BA%E5%B0%8F%E5%9D%82%E7%94%BA%29.jpg/960px-%E6%B4%A5%E5%B3%B6%E7%A5%9E%E7%A4%BE_%28%E4%B8%8B%E5%91%82%E5%B8%82%E5%B0%8F%E5%9D%82%E7%94%BA%E5%B0%8F%E5%9D%82%E7%94%BA%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "kz-utatsu-saryo",
@@ -2071,7 +2109,8 @@
     "description": "るるぶ×LLdays 特别刊中 chuke 和小阳进行涂漆体验的地方；也可单纯喝咖啡。",
     "hours": "不定休；体验 10:00/13:00/16:00（每次2小时限6人）；咖啡 10:00-18:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg/960px-%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-utatsu-miharashidai",
@@ -2135,7 +2174,8 @@
     "description": "2024/11/2 W×M 中沙耶提到的秋日回忆地点（小时候和姐姐拍照 & 2023 秋与缀理散步）；公交到太陽が丘ニュータウン下车可见。",
     "hours": "全天开放",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Taiyogaoka_Building_1%2C_Hokuriku_University_%28Kanazawa%2C_Ishikawa%29.jpg/960px-Taiyogaoka_Building_1%2C_Hokuriku_University_%28Kanazawa%2C_Ishikawa%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "kz-other-hokuriku-univ",
@@ -2151,7 +2191,8 @@
     "description": "Google 地图需搜索“薬学別館”；莲之空食堂取景地。",
     "hours": "校园区域请注意礼仪",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/%E9%87%91%E6%B2%A2%E6%B8%AF%EF%BC%94.jpg/960px-%E9%87%91%E6%B2%A2%E6%B8%AF%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "kz-other-mameda",
@@ -2166,7 +2207,8 @@
     "description": "LLdays 2023 年 9 月号插图（缀梢参加北国花火大会）；也是实际花火大会举办地。",
     "hours": "全天开放",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Saigawa_Bridge%2C_West_entry_-_2016-04-16T13-16-37JST_0568.jpg/960px-Saigawa_Bridge%2C_West_entry_-_2016-04-16T13-16-37JST_0568.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "kz-other-toan",
@@ -2392,7 +2434,8 @@
     "description": "《夏めきペイン》专辑封面、SR【夏めきペイン】梢、SR【Link to the FUTURE】慈、活动记录 103 期 10 话 part3、103 期 8 月 Fes×Live、LLdays 2024/11 均出现。",
     "hours": "LOVE（海上ひろば）9:00-17:00；风浪大关闭；整修工程至 2026/3/31",
     "closedDays": [],
-    "status": "renovating"
+    "status": "renovating",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Uchinada_Dune.jpg/960px-Uchinada_Dune.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
   },
   {
     "id": "is-tedori",
@@ -2423,7 +2466,8 @@
     "description": "姬芽散步日记《音楽と祝福の宴》中 mcp 三人去的露营场。",
     "hours": "以营地季节开放为准",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Mount_Haku_from_Onanjimine_2011-07-17.jpg/960px-Mount_Haku_from_Onanjimine_2011-07-17.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "noto-aquarium",
@@ -2468,7 +2512,8 @@
     "description": "第二次联动 mcp 立牌所在地；第三次联动集章卡领取地；两次联动买谷点。",
     "hours": "7:00-21:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/%E5%B0%8F%E6%9D%BE%E9%A7%85_%E6%9D%B1%E5%8F%A3_-_panoramio_%281%29.jpg/960px-%E5%B0%8F%E6%9D%BE%E9%A7%85_%E6%9D%B1%E5%8F%A3_-_panoramio_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "komatsu-matsubaya",
@@ -2483,7 +2528,8 @@
     "description": "莲之空×金泽共进联动指定羊羹提供商（比咩くるみ因谐音姬芽受欢迎）；右手边展厅基本全是莲之空内容，被戏称“小松 gamers”。",
     "hours": "周一二四五六 9:00-17:50；周三周日 9:00-16:00（不定休）",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/NDL-DC_1311995-Utagawa_Kunisada-%E6%9D%BE%E8%91%89%E5%B1%8B%E6%96%87%E4%B8%89%E3%83%BB%E6%9D%BE%E8%91%89%E5%B1%8B%E3%81%AE%E6%9D%BE%E5%B1%B1-%E5%AE%89%E6%94%BF4-cmb.jpg/960px-NDL-DC_1311995-Utagawa_Kunisada-%E6%9D%BE%E8%91%89%E5%B1%8B%E6%96%87%E4%B8%89%E3%83%BB%E6%9D%BE%E8%91%89%E5%B1%8B%E3%81%AE%E6%9D%BE%E5%B1%B1-%E5%AE%89%E6%94%BF4-cmb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "komatsu-airport",
@@ -2512,7 +2558,8 @@
     "description": "第二次联动 cb 立牌所在地；第三次联动 dc 立牌所在地。",
     "hours": "9:30-20:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/%E5%8A%A0%E8%B3%80%E6%B8%A9%E6%B3%89%E9%A7%85_-_panoramio.jpg/960px-%E5%8A%A0%E8%B3%80%E6%B8%A9%E6%B3%89%E9%A7%85_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "kaga-yunokuni-tensho",
@@ -2527,7 +2574,8 @@
     "description": "活动记录 103 期 11 话 part2-5（外形/标准客室/大堂/ラウンジゆのはな/大浴场禁拍/白雲厅）；SR【ゆのくにガールズ！】瑠璃乃（大堂）& 藤岛慈（露天仕切汤禁拍）；有 103 期天祥联动立牌。",
     "hours": "旅馆及温泉时间见官网",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Yamashiro_Onsen_260124_12.jpg/960px-Yamashiro_Onsen_260124_12.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "kaga-korogibashi",
@@ -2558,7 +2606,8 @@
     "closedDays": [
       "Thu"
     ],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Yunokuni_no_mori_echizen_no_yakata.jpg/960px-Yunokuni_no_mori_echizen_no_yakata.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "fukui-shinkansen",
@@ -2695,7 +2744,8 @@
     "description": "W×M after 2024/6/8 中来信推荐的沙耶同名温泉。",
     "hours": "9:00-0:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Saya_no_yudokoro.JPG/960px-Saya_no_yudokoro.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "tk-sunshine-aquarium",
@@ -2786,7 +2836,8 @@
     "hours": "11:00-22:00",
     "closedDays": [],
     "reservationRequired": true,
-    "status": "open"
+    "status": "open",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
   },
   {
     "id": "tk-boyoro",
@@ -2848,7 +2899,8 @@
     "description": "W×M 2025/5/29 小铃提到去东京想买超大汽水糖的地方。",
     "hours": "9:00-21:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Underground_path_connecting_for_First_Avenue_Tokyo_Station_.jpg/960px-Underground_path_connecting_for_First_Avenue_Tokyo_Station_.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "tk-satosample",
@@ -2864,7 +2916,8 @@
     "closedDays": [
       "Fri"
     ],
-    "status": "removed"
+    "status": "removed",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
   },
   {
     "id": "tk-ameshin",
@@ -2956,7 +3009,8 @@
     "description": "名为吱吱狸的面馆；店内有一小块莲之空展示区域。",
     "hours": "11:30-15:00, 17:30-0:00",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
   },
   {
     "id": "tk-nyankuru-kamata",
@@ -3306,7 +3360,8 @@
     "description": "莲 2nd 兵库场 MC 中提到的魔法壶布丁。",
     "hours": "各分店不同",
     "closedDays": [],
-    "status": "open"
+    "status": "open",
+    "image": "https://frantz.co.jp/images/ogp.png"
   },
   {
     "id": "jp-nishinippon",

@@ -379,7 +379,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.nameJa)}&center=${spot.lat},${spot.lng}`;
 
     const mediaHtml = spot.image
-      ? `<img src="${spot.image.replace(/"/g, '&quot;')}" alt="" style="width:100%;height:132px;object-fit:cover;display:block;" />`
+      ? `<img src="${spot.image.replace(/"/g, '&quot;')}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" style="width:100%;height:132px;object-fit:cover;display:block;background:${cat?.placeholderColor ?? '#8C706B'};" />`
       : `<div style="width:100%;height:84px;background:${cat?.placeholderColor ?? '#8C706B'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;letter-spacing:0.5px;">${cat?.fullLabel ?? '莲之空巡礼点'}</div>`;
 
     const html = `

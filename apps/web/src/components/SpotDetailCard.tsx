@@ -114,6 +114,10 @@ export function SpotDetailCard({
           <img
             src={spot.image}
             alt={spot.nameZh || spot.nameJa}
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
