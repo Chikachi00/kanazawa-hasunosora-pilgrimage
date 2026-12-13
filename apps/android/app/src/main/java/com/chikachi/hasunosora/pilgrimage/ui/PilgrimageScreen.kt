@@ -176,6 +176,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     val checkedIds by repository.checkedIdsFlow.collectAsState(initial = emptySet())
     val favoriteIds by repository.favoriteIdsFlow.collectAsState(initial = emptySet())
     val nickname by repository.nicknameFlow.collectAsState(initial = "莲之空旅人")
+    val authSession by repository.authSessionFlow.collectAsState(initial = null)
 
     val mapController = remember { MapController() }
 
@@ -1045,11 +1046,40 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         ) {
             ProfileTabScreen(
                 nickname = nickname,
+                authSession = authSession,
                 allSpots = allSpots,
                 categories = categories,
                 checkedIds = checkedIds,
                 favoriteIds = favoriteIds,
                 onUpdateNickname = { name -> scope.launch { repository.updateNickname(name) } },
+                onGoogleLogin = {
+                    val url = repository.supabase.googleLoginUrl()
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                },
+                onEmailMagicLink = { email ->
+                    scope.launch {
+                        val res = repository.supabase.sendEmailMagicLink(email)
+                        val msg = if (res.isSuccess) {
+                            "登录链接已发至 $email，请在邮件中点击打开"
+                        } else {
+                            res.exceptionOrNull()?.message ?: "发送失败"
+                        }
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    }
+                },
+                onSyncNow = {
+                    scope.launch {
+                        val res = repository.syncWithCloud()
+                        val msg = if (res.isSuccess) "云端同步完成！" else "同步失败：${res.exceptionOrNull()?.message}"
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onSignOut = {
+                    scope.launch {
+                        repository.signOut()
+                        Toast.makeText(context, "已退出云端账号", Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onJumpToCategoryOnMap = { catId ->
                     activeCategories = setOf(catId)
                     currentTab = BottomTab.MAP

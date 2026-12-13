@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { MapPin, Calendar, CheckCircle2, ChevronDown, Download } from 'lucide-react';
+import { MapPin, Calendar, CheckCircle2, ChevronDown, Download, User as UserIcon } from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
 import type { RegionConfig, WeekdayCode } from '../types';
 import { WEEKDAYS } from '../constants/basemaps';
 
@@ -9,9 +10,11 @@ interface TopRightToolbarProps {
   selectedWeekday: WeekdayCode | null;
   checkedCount: number;
   totalSpots: number;
+  user: User | null;
   onJumpTo: (lat: number, lng: number, zoom: number, regionId: string) => void;
   onSelectWeekday: (day: WeekdayCode | null) => void;
   onExportCheckins: () => void;
+  onOpenAuth: () => void;
 }
 
 export function TopRightToolbar({
@@ -20,9 +23,11 @@ export function TopRightToolbar({
   selectedWeekday,
   checkedCount,
   totalSpots,
+  user,
   onJumpTo,
   onSelectWeekday,
-  onExportCheckins
+  onExportCheckins,
+  onOpenAuth
 }: TopRightToolbarProps) {
   const [regionMenuOpen, setRegionMenuOpen] = useState(false);
   const [dayMenuOpen, setDayMenuOpen] = useState(false);
@@ -183,6 +188,23 @@ export function TopRightToolbar({
           {checkedCount}/{totalSpots}
         </span>
         <Download className="w-3 h-3 text-slate-400" />
+      </button>
+
+      {/* Account / Cloud Sync Login Button */}
+      <button
+        type="button"
+        onClick={onOpenAuth}
+        title={user ? `已登录：${user.email}` : '登录账号同步巡礼进度'}
+        className={`h-9 px-2.5 rounded-xl backdrop-blur-md shadow-md border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+          user
+            ? 'bg-emerald-50/95 border-emerald-200 text-emerald-800 hover:bg-emerald-50'
+            : 'bg-white/95 border-slate-200/80 text-slate-800 hover:bg-white'
+        }`}
+      >
+        <UserIcon className="w-3.5 h-3.5" />
+        <span className="max-w-[72px] truncate">
+          {user ? (user.user_metadata?.full_name || user.email?.split('@')[0] || '已登录') : '登录'}
+        </span>
       </button>
     </div>
   );

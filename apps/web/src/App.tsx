@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LocateFixed, Layers, Plus, Minus, Compass } from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
 import type {
   CategoryConfig,
   MapBounds,
@@ -15,6 +16,8 @@ import { SpotGridPanel } from './components/SpotGridPanel';
 import { SpotDetailCard } from './components/SpotDetailCard';
 import { TopRightToolbar } from './components/TopRightToolbar';
 import { NearbyPointCard } from './components/NearbyPointCard';
+import { AuthModal } from './components/AuthModal';
+import { supabase } from './lib/supabase';
 import { haversineMeters } from './utils/geo';
 
 const STORAGE_KEY = 'hasunosora_pilgrimage_checkins_v1';
@@ -41,6 +44,10 @@ export default function App() {
   const [basemapId, setBasemapId] = useState<BasemapId>('liberty');
   const [basemapMenuOpen, setBasemapMenuOpen] = useState(false);
   const [gridCollapsed, setGridCollapsed] = useState(false);
+
+  const [user, setUser] = useState<User | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
 
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => {
     try {
@@ -78,6 +85,91 @@ export default function App() {
     return {};
   });
 
+  const pushCloudState = useCallback(
+    async (
+      targetUser: User,
+      nextChecked: Set<string>,
+      nextFavorites: Set<string>,
+      nextImages: Record<string, string>
+    ) => {
+      setSyncStatus('syncing');
+      const { error } = await supabase.from('pilgrimage_user_state').upsert({
+        user_id: targetUser.id,
+        nickname: targetUser.user_metadata?.full_name || targetUser.email?.split('@')[0] || '莲之空旅人',
+        checked_ids: [...nextChecked],
+        favorite_ids: [...nextFavorites],
+        custom_images: nextImages,
+        updated_at: new Date().toISOString()
+      });
+      setSyncStatus(error ? 'error' : 'synced');
+    },
+    []
+  );
+
+  const syncWithCloud = useCallback(
+    async (targetUser: User) => {
+      setSyncStatus('syncing');
+      const { data, error } = await supabase
+        .from('pilgrimage_user_state')
+        .select('checked_ids, favorite_ids, custom_images')
+        .eq('user_id', targetUser.id)
+        .maybeSingle();
+
+      if (error) {
+        setSyncStatus('error');
+        return;
+      }
+
+      const mergedChecked = new Set<string>([
+        ...checkedIds,
+        ...(Array.isArray(data?.checked_ids) ? data.checked_ids : [])
+      ]);
+      const mergedFavorites = new Set<string>([
+        ...favoriteIds,
+        ...(Array.isArray(data?.favorite_ids) ? data.favorite_ids : [])
+      ]);
+      const mergedImages: Record<string, string> = {
+        ...(data?.custom_images && typeof data.custom_images === 'object' ? data.custom_images : {}),
+        ...customImages
+      };
+
+      setCheckedIds(mergedChecked);
+      setFavoriteIds(mergedFavorites);
+      setCustomImages(mergedImages);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...mergedChecked]));
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify([...mergedFavorites]));
+        localStorage.setItem(CUSTOM_IMAGES_KEY, JSON.stringify(mergedImages));
+      } catch {
+        // ignore
+      }
+
+      await pushCloudState(targetUser, mergedChecked, mergedFavorites, mergedImages);
+    },
+    [checkedIds, favoriteIds, customImages, pushCloudState]
+  );
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      const current = data.session?.user ?? null;
+      setUser(current);
+      if (current) syncWithCloud(current);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      if (nextUser) {
+        syncWithCloud(nextUser);
+      } else {
+        setSyncStatus('idle');
+      }
+    });
+
+    return () => sub.subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSetCustomImage = (spotId: string, url: string) => {
     setCustomImages((prev) => {
       const next = { ...prev };
@@ -88,6 +180,7 @@ export default function App() {
       } catch {
         // ignore
       }
+      if (user) pushCloudState(user, checkedIds, favoriteIds, next);
       return next;
     });
   };
@@ -129,6 +222,7 @@ export default function App() {
       } catch {
         // ignore
       }
+      if (user) pushCloudState(user, next, favoriteIds, customImages);
       return next;
     });
   };
@@ -143,6 +237,7 @@ export default function App() {
       } catch {
         // ignore
       }
+      if (user) pushCloudState(user, checkedIds, next, customImages);
       return next;
     });
   };
@@ -378,12 +473,14 @@ export default function App() {
                 selectedWeekday={selectedWeekday}
                 checkedCount={checkedIds.size}
                 totalSpots={spots.length}
+                user={user}
                 onJumpTo={(lat, lng, zoom, regionId) => {
                   setCurrentRegionId(regionId);
                   mapRef.current?.flyTo(lat, lng, zoom);
                 }}
                 onSelectWeekday={setSelectedWeekday}
                 onExportCheckins={handleExportCheckins}
+                onOpenAuth={() => setAuthModalOpen(true)}
               />
             </div>
           )}
@@ -485,6 +582,19 @@ export default function App() {
           onSetCustomImage={handleSetCustomImage}
           onSelectSpot={handleSelectSpot}
           onClose={() => setSelectedSpotId(null)}
+        />
+      )}
+      {/* Auth & Cloud Sync Modal */}
+      {authModalOpen && (
+        <AuthModal
+          user={user}
+          syncStatus={syncStatus}
+          checkedCount={checkedIds.size}
+          favoriteCount={favoriteIds.size}
+          onSyncNow={() => {
+            if (user) syncWithCloud(user);
+          }}
+          onClose={() => setAuthModalOpen(false)}
         />
       )}
     </div>

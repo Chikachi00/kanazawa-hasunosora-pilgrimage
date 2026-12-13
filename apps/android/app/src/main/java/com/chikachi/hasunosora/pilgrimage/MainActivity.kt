@@ -1,23 +1,30 @@
 package com.chikachi.hasunosora.pilgrimage
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.lifecycleScope
 import com.chikachi.hasunosora.pilgrimage.data.PilgrimageRepository
 import com.chikachi.hasunosora.pilgrimage.ui.PilgrimageScreen
+import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 
 class MainActivity : ComponentActivity() {
+    private lateinit var repository: PilgrimageRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MapLibre.getInstance(this)
         enableEdgeToEdge()
 
-        val repository = PilgrimageRepository(applicationContext)
+        repository = PilgrimageRepository(applicationContext)
+        handleDeepLink(intent)
 
         setContent {
             MaterialTheme(
@@ -29,6 +36,25 @@ class MainActivity : ComponentActivity() {
                 )
             ) {
                 PilgrimageScreen(repository = repository)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    private fun handleDeepLink(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme == "hasunosora" && uri.host == "auth-callback") {
+            lifecycleScope.launch {
+                val res = repository.handleAuthCallback(uri)
+                if (res.isSuccess) {
+                    Toast.makeText(this@MainActivity, "登录成功，已与云端同步！", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@MainActivity, "登录失败：${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

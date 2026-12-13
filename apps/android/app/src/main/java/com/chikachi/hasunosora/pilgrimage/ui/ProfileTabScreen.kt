@@ -21,15 +21,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.chikachi.hasunosora.pilgrimage.data.AuthSession
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,17 +55,24 @@ import java.util.Calendar
 @Composable
 fun ProfileTabScreen(
     nickname: String,
+    authSession: AuthSession?,
     allSpots: List<Spot>,
     categories: List<CategoryConfig>,
     checkedIds: Set<String>,
     favoriteIds: Set<String>,
     onUpdateNickname: (String) -> Unit,
+    onGoogleLogin: () -> Unit,
+    onEmailMagicLink: (String) -> Unit,
+    onSyncNow: () -> Unit,
+    onSignOut: () -> Unit,
     onJumpToCategoryOnMap: (String) -> Unit,
     onGoKanazawaMap: () -> Unit,
     onCheckTodayClosedOnMap: (String) -> Unit
 ) {
     var editingName by remember { mutableStateOf(false) }
     var draftName by remember(nickname) { mutableStateOf(nickname) }
+    var showEmailDialog by remember { mutableStateOf(false) }
+    var emailDraft by remember { mutableStateOf("") }
 
     val unlockedCategoriesCount = remember(allSpots, checkedIds, categories) {
         categories.count { cat ->
@@ -167,6 +179,84 @@ fun ProfileTabScreen(
             StatNumberItem(value = checkedIds.size.toString(), label = "打卡")
             StatNumberItem(value = favoriteIds.size.toString(), label = "想去")
             StatNumberItem(value = "$unlockedCategoriesCount/${categories.size}", label = "分类")
+        }
+
+        // Cloud Account Sync Card (Google & Email One-Click Login via Supabase)
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White,
+            shadowElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Cloud,
+                        contentDescription = null,
+                        tint = if (authSession != null) Color(0xFF10B981) else Color(0xFFE11D48),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = if (authSession != null) "云端账号已同步" else "云端同步（Web & Android）",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                }
+
+                if (authSession != null) {
+                    Text(
+                        text = authSession.email.ifBlank { authSession.userId },
+                        fontSize = 12.sp,
+                        color = Color(0xFF64748B)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onSyncNow,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A))
+                        ) {
+                            Text("立即同步", fontSize = 12.sp)
+                        }
+                        OutlinedButton(
+                            onClick = onSignOut,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("退出登录", fontSize = 12.sp, color = Color(0xFFE11D48))
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "登录 Google 或邮箱后，打卡与想去清单将在网页端和手机端自动同步。",
+                        fontSize = 12.sp,
+                        color = Color(0xFF64748B)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onGoogleLogin,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                        ) {
+                            Text("Google 一键登录", fontSize = 12.sp)
+                        }
+                        OutlinedButton(
+                            onClick = { showEmailDialog = true },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("邮箱一键登录", fontSize = 12.sp, color = Color(0xFF0F172A))
+                        }
+                    }
+                }
+            }
         }
 
         // Dual Quick-Tool Cards
@@ -365,6 +455,37 @@ fun ProfileTabScreen(
                 )
             }
         }
+    }
+
+    if (showEmailDialog) {
+        AlertDialog(
+            onDismissRequest = { showEmailDialog = false },
+            title = { Text("邮箱一键登录") },
+            text = {
+                OutlinedTextField(
+                    value = emailDraft,
+                    onValueChange = { emailDraft = it },
+                    singleLine = true,
+                    placeholder = { Text("输入你的邮箱地址") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val trimmed = emailDraft.trim()
+                    if (trimmed.isNotEmpty()) {
+                        onEmailMagicLink(trimmed)
+                        showEmailDialog = false
+                    }
+                }) {
+                    Text("发送登录链接")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEmailDialog = false }) {
+                    Text("取消")
+                }
+            }
+        )
     }
 
     if (editingName) {
