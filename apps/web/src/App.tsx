@@ -57,7 +57,12 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [activeCategories, setActiveCategories] = useState<Set<SourceTagId>>(new Set());
   const [bounds, setBounds] = useState<MapBounds | null>(null);
-  const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
+  const initialSpotParamRef = useRef<string | null>(
+    new URLSearchParams(window.location.search).get('spot')
+  );
+  const [selectedSpotId, setSelectedSpotId] = useState<string | null>(
+    () => initialSpotParamRef.current
+  );
   const [hoveredSpotId, setHoveredSpotId] = useState<string | null>(null);
   const [pickedPoint, setPickedPoint] = useState<{ lat: number; lng: number } | null>(null);
   const [currentRegionId, setCurrentRegionId] = useState('kanazawa');
@@ -407,11 +412,13 @@ export default function App() {
         setCategories(catsData);
         setRegionsFile(regData);
         setCurrentRegionId(regData.defaultRegionId || 'kanazawa');
-        const spotParam = new URLSearchParams(window.location.search).get('spot');
+        const spotParam = initialSpotParamRef.current;
         if (spotParam && Array.isArray(spotsData)) {
           const target = spotsData.find((s: Spot) => s.id === spotParam);
           if (target) {
             setSelectedSpotId(target.id);
+          } else {
+            setSelectedSpotId(null);
           }
         }
       })
@@ -560,9 +567,9 @@ export default function App() {
 
   const defaultCenter = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
-    const spotParam = params.get('spot');
-    if (spotParam && spots.length > 0) {
-      const target = spots.find((s) => s.id === spotParam);
+    const spotParam = initialSpotParamRef.current || params.get('spot');
+    if (spotParam && hydratedSpots.length > 0) {
+      const target = hydratedSpots.find((s) => s.id === spotParam);
       if (target) {
         return { lat: target.lat, lng: target.lng, zoom: 16.4 };
       }
@@ -582,10 +589,11 @@ export default function App() {
     return def
       ? { lat: def.lat, lng: def.lng, zoom: def.zoom }
       : { lat: 36.5685, lng: 136.6531, zoom: 13.8 };
-  }, [regionsFile, spots]);
+  }, [regionsFile, hydratedSpots]);
 
-  // Keep ?spot= in sync with selectedSpotId for effortless link sharing
+  // Keep ?spot= in sync with selectedSpotId (only after initial data load completes)
   useEffect(() => {
+    if (loading) return;
     const url = new URL(window.location.href);
     if (selectedSpotId) {
       url.searchParams.set('spot', selectedSpotId);
@@ -593,7 +601,7 @@ export default function App() {
       url.searchParams.delete('spot');
     }
     window.history.replaceState(null, '', url.pathname + url.search);
-  }, [selectedSpotId]);
+  }, [selectedSpotId, loading]);
 
   const handleSelectSpot = (spot: Spot | null) => {
     setSelectedSpotId(spot?.id ?? null);
