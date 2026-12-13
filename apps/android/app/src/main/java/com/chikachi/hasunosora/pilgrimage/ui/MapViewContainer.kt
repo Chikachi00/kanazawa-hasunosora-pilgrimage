@@ -3,6 +3,7 @@ package com.chikachi.hasunosora.pilgrimage.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,19 +39,20 @@ data class CameraCommand(
 
 class MapController {
     var map: MapLibreMap? = null
+    val cameraTick = mutableLongStateOf(0L)
 
     fun animateTo(lat: Double, lng: Double, zoom: Double) {
         val pos = CameraPosition.Builder()
             .target(LatLng(lat, lng))
             .zoom(zoom)
             .build()
-        map?.animateCamera(CameraUpdateFactory.newCameraPosition(pos), 650)
+        map?.animateCamera(CameraUpdateFactory.newCameraPosition(pos), 380)
     }
 
     fun zoomBy(delta: Double) {
         val m = map ?: return
         val current = m.cameraPosition.zoom
-        m.animateCamera(CameraUpdateFactory.zoomTo((current + delta).coerceIn(4.5, 18.5)), 250)
+        m.animateCamera(CameraUpdateFactory.zoomTo((current + delta).coerceIn(4.5, 18.5)), 220)
     }
 
     fun project(lat: Double, lng: Double): Pair<Float, Float>? {
@@ -210,8 +212,7 @@ fun MapViewContainer(
     initialZoom: Double,
     onSelectSpot: (Spot?) -> Unit,
     onMapBlankClick: (Double, Double) -> Unit,
-    onBoundsChanged: (MapViewportBounds) -> Unit,
-    onCameraTick: () -> Unit = {}
+    onBoundsChanged: (MapViewportBounds) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -293,11 +294,11 @@ fun MapViewContainer(
                             west = region.longitudeWest
                         )
                     )
-                    onCameraTick()
+                    controller.cameraTick.longValue++
                 }
 
                 map.addOnCameraMoveListener {
-                    onCameraTick()
+                    controller.cameraTick.longValue++
                 }
 
                 map.addOnCameraIdleListener {
@@ -310,7 +311,7 @@ fun MapViewContainer(
                             west = region.longitudeWest
                         )
                     )
-                    onCameraTick()
+                    controller.cameraTick.longValue++
                 }
 
                 map.addOnMapClickListener { latLng ->
