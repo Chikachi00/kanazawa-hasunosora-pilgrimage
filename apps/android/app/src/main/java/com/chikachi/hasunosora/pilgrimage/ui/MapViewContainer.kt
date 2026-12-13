@@ -52,6 +52,11 @@ class MapController {
         val current = m.cameraPosition.zoom
         m.animateCamera(CameraUpdateFactory.zoomTo((current + delta).coerceIn(4.5, 18.5)), 250)
     }
+
+    fun project(lat: Double, lng: Double): Pair<Float, Float>? {
+        val pt = map?.projection?.toScreenLocation(LatLng(lat, lng)) ?: return null
+        return pt.x to pt.y
+    }
 }
 
 private const val SOURCE_ID = "hasunosora-spots-source"
@@ -205,7 +210,8 @@ fun MapViewContainer(
     initialZoom: Double,
     onSelectSpot: (Spot?) -> Unit,
     onMapBlankClick: (Double, Double) -> Unit,
-    onBoundsChanged: (MapViewportBounds) -> Unit
+    onBoundsChanged: (MapViewportBounds) -> Unit,
+    onCameraTick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -287,6 +293,11 @@ fun MapViewContainer(
                             west = region.longitudeWest
                         )
                     )
+                    onCameraTick()
+                }
+
+                map.addOnCameraMoveListener {
+                    onCameraTick()
                 }
 
                 map.addOnCameraIdleListener {
@@ -299,6 +310,7 @@ fun MapViewContainer(
                             west = region.longitudeWest
                         )
                     )
+                    onCameraTick()
                 }
 
                 map.addOnMapClickListener { latLng ->

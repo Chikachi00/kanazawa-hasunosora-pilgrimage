@@ -19,6 +19,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -61,6 +63,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
@@ -81,6 +84,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -93,14 +97,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import com.chikachi.hasunosora.pilgrimage.R
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.data.PilgrimageRepository
@@ -262,6 +270,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var basemapType by remember { mutableStateOf(BasemapType.LIBERTY) }
     var sheetExpanded by remember { mutableStateOf(false) }
     var sheetMode by remember { mutableStateOf(0) } // 0 = 探索, 1 = 想去
+    var showMapThumbnails by remember { mutableStateOf(true) }
+    var cameraTick by remember { mutableLongStateOf(0L) }
 
     var showRegionMenu by remember { mutableStateOf(false) }
     var showWeekdayMenu by remember { mutableStateOf(false) }
@@ -336,10 +346,67 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 selectedSpot = null
                 pickedPoint = lat to lng
             },
-            onBoundsChanged = { viewportBounds = it }
+            onBoundsChanged = { viewportBounds = it },
+            onCameraTick = { cameraTick++ }
         )
 
         if (currentTab == BottomTab.MAP) {
+            // Floating Map Thumbnail Cards (Anitabi-style photo pins directly on the map)
+            if (showMapThumbnails && visibleSpots.isNotEmpty()) {
+                val density = LocalDensity.current
+                val cardW = 60.dp
+                val cardH = 42.dp
+                val halfWPx = with(density) { (cardW / 2).toPx() }
+                val cardHPx = with(density) { cardH.toPx() }
+                val gapPx = with(density) { 8.dp.toPx() }
+
+                @Suppress("UNUSED_EXPRESSION")
+                cameraTick
+
+                val mapThumbs = remember(visibleSpots) {
+                    visibleSpots.filter { !it.image.isNullOrBlank() }.take(18)
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    mapThumbs.forEach { spot ->
+                        val screenPos = mapController.project(spot.lat, spot.lng)
+                        if (screenPos != null) {
+                            val cat = categoryMap[spot.sourceTag]
+                            val isSelected = selectedSpot?.id == spot.id
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color.White,
+                                shadowElevation = if (isSelected) 8.dp else 4.dp,
+                                modifier = Modifier
+                                    .offset {
+                                        IntOffset(
+                                            x = (screenPos.first - halfWPx).roundToInt(),
+                                            y = (screenPos.second - cardHPx - gapPx).roundToInt()
+                                        )
+                                    }
+                                    .size(width = cardW, height = cardH)
+                                    .border(
+                                        width = if (isSelected) 2.2.dp else 1.8.dp,
+                                        color = if (isSelected) Color(0xFFE11D48) else Color.White,
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                                    .clickable {
+                                        selectedSpot = spot
+                                        pickedPoint = null
+                                        mapController.animateTo(spot.lat, spot.lng, 16.4)
+                                    }
+                            ) {
+                                RemoteThumbnailImage(
+                                    url = spot.image,
+                                    placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
+                                    maxDim = 240,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             // Top Pill Search Bar + 9 Source Category Circular Badges
             Column(
                 modifier = Modifier
@@ -602,6 +669,32 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.End
             ) {
+                // Map Floating Thumbnail Toggle Button (Pink-tinted when active, matching reference)
+                Surface(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clickable { showMapThumbnails = !showMapThumbnails },
+                    shape = CircleShape,
+                    color = if (showMapThumbnails) Color(0xFFFFF1F2) else Color.White.copy(alpha = 0.96f),
+                    shadowElevation = 5.dp
+                ) {
+                    Box(
+                        modifier = Modifier.border(
+                            width = if (showMapThumbnails) 1.5.dp else 0.dp,
+                            color = if (showMapThumbnails) Color(0xFFFDA4AF) else Color.Transparent,
+                            shape = CircleShape
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PhotoLibrary,
+                            contentDescription = "切换地图缩略图显示",
+                            tint = if (showMapThumbnails) Color(0xFFE11D48) else Color(0xFF475569),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
                 // Basemap Layers Circle
                 Box {
                     Surface(
@@ -898,28 +991,47 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
             } else {
-                // Peekable White Bottom Sheet sitting smoothly above the Floating Pill Nav Bar
+                // Flush Bottom-Docked Peek Sheet (peeks cleanly at bottom by default; swipe up or tap to expand)
                 Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(bottom = 86.dp, start = 10.dp, end = 10.dp),
-                shape = RoundedCornerShape(22.dp),
-                color = Color.White.copy(alpha = 0.97f),
-                shadowElevation = 8.dp
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    // Drag handle indicator
-                    Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .pointerInput(sheetExpanded) {
+                            var dragDelta = 0f
+                            detectVerticalDragGestures(
+                                onDragEnd = {
+                                    if (dragDelta < -36f && !sheetExpanded) {
+                                        sheetExpanded = true
+                                    } else if (dragDelta > 36f && sheetExpanded) {
+                                        sheetExpanded = false
+                                    }
+                                    dragDelta = 0f
+                                },
+                                onVerticalDrag = { _, dragAmount ->
+                                    dragDelta += dragAmount
+                                }
+                            )
+                        },
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    color = Color.White.copy(alpha = 0.98f),
+                    shadowElevation = 12.dp
+                ) {
+                    Column(
                         modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .width(36.dp)
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color(0xFFCBD5E1))
-                    )
-                    Spacer(Modifier.height(8.dp))
+                            .navigationBarsPadding()
+                            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 86.dp)
+                    ) {
+                        // Drag handle indicator
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .width(40.dp)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xFFCBD5E1))
+                                .clickable { sheetExpanded = !sheetExpanded }
+                        )
+                        Spacer(Modifier.height(10.dp))
 
                     // Segmented pill (探索 | 想去) + expand toggle
                     Row(
