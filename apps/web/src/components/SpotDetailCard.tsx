@@ -261,10 +261,10 @@ export function SpotDetailCard({
         );
         if (files.length > 0) runAdminUpload(files);
       }}
-      className={`animate-panel-enter fixed bottom-3 left-3 right-3 sm:left-auto sm:right-14 sm:bottom-5 sm:w-[370px] max-h-[74vh] flex flex-col bg-white/96 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden z-30 transition-all ${
+      className={`hud-popover animate-panel-enter fixed bottom-3 left-3 right-3 sm:left-auto sm:right-14 sm:bottom-5 sm:w-[374px] max-h-[76vh] flex flex-col rounded-2xl overflow-hidden z-30 transition-[border-color,box-shadow] ${
         isDragOver
           ? 'border-2 border-dashed border-rose-500 ring-4 ring-rose-500/20'
-          : 'border border-slate-200/90'
+          : ''
       }`}
     >
       {/* Drag-and-drop & Uploading overlay for Admin */}
@@ -941,7 +941,7 @@ export function SpotDetailCard({
         <button
           type="button"
           onClick={() => onToggleChecked(spot.id)}
-          className={`flex-1 h-9 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+          className={`flex-1 h-9 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border active:scale-[0.98] transition-[background-color,border-color,transform] cursor-pointer ${
             isChecked
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
               : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -964,7 +964,7 @@ export function SpotDetailCard({
           href={googleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex-[1.35] h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+          className="flex-[1.35] h-9 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-[background-color,transform]"
         >
           <ExternalLink className="w-3.5 h-3.5" />
           <span>Google 地图导航</span>

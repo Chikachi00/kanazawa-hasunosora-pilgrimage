@@ -1,4 +1,5 @@
-import { Search, X, ChevronUp, ChevronDown, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Search, X, ChevronUp, ChevronDown, CheckCircle2, AlertTriangle, Images } from 'lucide-react';
 import type { CategoryConfig, Spot, WeekdayCode } from '../types';
 import { PLACE_TYPE_META } from '../constants/basemaps';
 
@@ -32,17 +33,35 @@ export function SpotGridPanel({
   onHoverSpot
 }: SpotGridPanelProps) {
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === '/' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA'
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
     <div className="flex flex-col gap-1.5 w-full sm:w-[276px] pointer-events-auto">
       {/* Floating Anitabi-style search bar */}
-      <div className="relative flex items-center bg-white/96 backdrop-blur-md rounded-lg shadow-md border border-slate-200/80 px-3 h-10">
-        <Search className="w-4 h-4 text-slate-400 shrink-0 mr-2" />
+      <div className="hud-surface relative flex items-center rounded-xl px-3 h-10 transition-shadow focus-within:ring-2 focus-within:ring-rose-500/25">
+        <Search className="w-4 h-4 text-slate-400 shrink-0 mr-2" aria-hidden="true" />
         <input
-          type="text"
+          ref={searchInputRef}
+          type="search"
+          aria-label="搜索巡礼城市、地标、日语名或卡面"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="城市、地标、日语名、卡面..."
+          placeholder="搜索地标、日语名、卡面… (/)"
           className="w-full bg-transparent text-[13px] text-slate-800 placeholder:text-slate-400 outline-none"
         />
         {query && (
@@ -58,7 +77,8 @@ export function SpotGridPanel({
         <button
           type="button"
           onClick={onToggleCollapsed}
-          className="ml-1.5 pl-1.5 border-l border-slate-200 text-slate-500 hover:text-slate-800 flex items-center gap-0.5 text-[11px] font-medium shrink-0 cursor-pointer"
+          aria-expanded={!collapsed}
+          className="tabular-nums ml-1.5 pl-1.5 border-l border-slate-200/80 text-slate-500 hover:text-slate-800 flex items-center gap-0.5 text-[11px] font-semibold shrink-0 cursor-pointer"
           title={collapsed ? '展开视野地标网格' : '收起视野地标网格'}
         >
           <span>{visibleSpots.length}</span>
@@ -94,9 +114,9 @@ export function SpotGridPanel({
                     onClick={() => onSelectSpot(spot)}
                     onMouseEnter={() => onHoverSpot(spot.id)}
                     onMouseLeave={() => onHoverSpot(null)}
-                    className={`group relative aspect-[4/3] rounded-lg overflow-hidden shadow-sm transition-all text-left cursor-pointer border-2 ${
+                    className={`group relative aspect-[4/3] rounded-lg overflow-hidden shadow-sm transition-[border-color,box-shadow] duration-200 text-left cursor-pointer border-2 ${
                       isSelected
-                        ? 'border-rose-500 ring-2 ring-rose-500/30 scale-[1.02] z-10'
+                        ? 'border-rose-500 ring-2 ring-rose-500/35 z-10'
                         : 'border-white/90 hover:border-white hover:shadow-md'
                     }`}
                     style={{
@@ -131,8 +151,17 @@ export function SpotGridPanel({
                       {cat?.short}
                     </span>
 
-                    {/* Top-right status icon (checked / closed) */}
+                    {/* Top-right status icon (gallery count / checked / closed) */}
                     <div className="absolute top-1 right-1 flex items-center gap-0.5">
+                      {spot.gallery && spot.gallery.length > 1 && (
+                        <span
+                          title={`共 ${spot.gallery.length} 张图`}
+                          className="tabular-nums inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-black/60 text-white text-[8px] font-semibold backdrop-blur-xs"
+                        >
+                          <Images className="w-2.5 h-2.5" />
+                          <span>{spot.gallery.length}</span>
+                        </span>
+                      )}
                       {isChecked && (
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 fill-slate-900/70" />
                       )}

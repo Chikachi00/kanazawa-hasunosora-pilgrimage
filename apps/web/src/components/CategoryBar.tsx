@@ -37,12 +37,12 @@ export function CategoryBar({
               aria-label={`${cat.fullLabel}，当前视野 ${count} 处`}
               onClick={() => onToggleCategory(cat.id)}
               title={`${cat.fullLabel}（当前视野 ${count} 处）`}
-              className={`relative shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-bold shadow-sm transition-[transform,opacity,box-shadow] duration-200 cursor-pointer border-2 border-white ${
+              className={`relative shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-bold shadow-sm transition-[transform,opacity,box-shadow] duration-200 ease-out active:scale-95 cursor-pointer border-2 border-white ${
                 isActive
-                  ? 'ring-2 ring-blue-500/90 shadow-md'
+                  ? 'ring-2 ring-blue-500/90 shadow-md -translate-y-0.5'
                   : isDimmed
-                    ? 'opacity-40 grayscale-[35%] hover:opacity-85'
-                    : 'hover:shadow-md'
+                    ? 'opacity-40 grayscale-[35%] hover:opacity-85 hover:-translate-y-0.5'
+                    : 'hover:shadow-md hover:-translate-y-0.5'
               }`}
               style={{
                 backgroundColor: cat.color,
@@ -52,7 +52,7 @@ export function CategoryBar({
             >
               <span className="leading-none select-none">{cat.short}</span>
               <span
-                className="absolute -bottom-0.5 -right-0.5 min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center shadow-sm border border-white/90"
+                className="tabular-nums absolute -bottom-0.5 -right-0.5 min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center shadow-sm border border-white/90"
                 style={{
                   backgroundColor: isActive ? '#2563EB' : count > 0 ? '#0f172a' : '#94a3b8',
                   color: '#ffffff'

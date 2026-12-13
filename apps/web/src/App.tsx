@@ -61,7 +61,26 @@ export default function App() {
   const [selectedWeekday, setSelectedWeekday] = useState<WeekdayCode | null>(null);
   const [basemapId, setBasemapId] = useState<BasemapId>('liberty');
   const [basemapMenuOpen, setBasemapMenuOpen] = useState(false);
+  const basemapMenuRef = useRef<HTMLDivElement | null>(null);
   const [gridCollapsed, setGridCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (!basemapMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (basemapMenuRef.current && !basemapMenuRef.current.contains(e.target as Node)) {
+        setBasemapMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setBasemapMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [basemapMenuOpen]);
 
   const [user, setUser] = useState<User | null>(null);
   const [adminRole, setAdminRole] = useState<AdminRole>(null);
@@ -674,8 +693,8 @@ export default function App() {
           onHoverSpot={setHoveredSpotId}
         />
 
-        {/* Center-top: Horizontal circular source-category badge bar */}
-        <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
+        {/* Center-top: Horizontal circular source-category badge bar + Top-right toolbar */}
+        <div className="flex-1 min-w-0 flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-2">
           <CategoryBar
             categories={categories}
             activeCategories={activeCategories}
@@ -686,7 +705,7 @@ export default function App() {
 
           {/* Top-right: City jump + Closed-day checker + Check-in counter */}
           {regionsFile && (
-            <div className="shrink-0">
+            <div className="shrink-0 self-end sm:self-auto">
               <TopRightToolbar
                 regions={regionsFile.regions}
                 currentRegionId={currentRegionId}
@@ -714,13 +733,21 @@ export default function App() {
       </div>
 
       {/* Bottom-right Map Controls (Locate + Basemap Switcher + Zoom +/-) */}
-      <div className="fixed right-3 bottom-12 z-20 flex flex-col items-end gap-1.5">
+      <div
+        ref={basemapMenuRef}
+        className="fixed right-3 bottom-12 z-20 flex flex-col items-end gap-1.5"
+      >
         {basemapMenuOpen && (
-          <div className="animate-menu-pop mb-1 bg-white/96 backdrop-blur-md rounded-xl shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[136px]">
+          <div
+            role="menu"
+            className="hud-popover animate-menu-pop mb-1 rounded-xl p-1.5 flex flex-col gap-1 min-w-[144px]"
+          >
             {BASEMAPS.map((bm) => (
               <button
                 key={bm.id}
                 type="button"
+                role="menuitemradio"
+                aria-checked={basemapId === bm.id}
                 onClick={() => {
                   setBasemapId(bm.id);
                   setBasemapMenuOpen(false);
@@ -741,7 +768,8 @@ export default function App() {
           type="button"
           onClick={() => mapRef.current?.locateUser()}
           title="定位我的位置"
-          className="w-9 h-9 rounded-xl bg-white/95 hover:bg-white shadow-md border border-slate-200/80 flex items-center justify-center text-slate-700 cursor-pointer"
+          aria-label="定位我的位置"
+          className="hud-surface w-9 h-9 rounded-xl hover:bg-white active:scale-95 transition-[background-color,transform] flex items-center justify-center text-slate-700 cursor-pointer"
         >
           <LocateFixed className="w-4 h-4" />
         </button>
@@ -749,26 +777,35 @@ export default function App() {
         <button
           type="button"
           onClick={() => setBasemapMenuOpen((v) => !v)}
+          aria-haspopup="menu"
+          aria-expanded={basemapMenuOpen}
           title="切换地图底图"
-          className="w-9 h-9 rounded-xl bg-white/95 hover:bg-white shadow-md border border-slate-200/80 flex items-center justify-center text-slate-700 cursor-pointer"
+          aria-label="切换地图底图"
+          className={`w-9 h-9 rounded-xl active:scale-95 transition-[background-color,transform] flex items-center justify-center cursor-pointer ${
+            basemapMenuOpen
+              ? 'bg-rose-600 text-white shadow-md'
+              : 'hud-surface hover:bg-white text-slate-700'
+          }`}
         >
           <Layers className="w-4 h-4" />
         </button>
 
-        <div className="flex flex-col rounded-lg bg-white/95 shadow-md border border-slate-200/80 overflow-hidden">
+        <div className="hud-surface flex flex-col rounded-xl overflow-hidden">
           <button
             type="button"
             onClick={() => mapRef.current?.zoomIn()}
-            title="放大"
-            className="w-8 h-8 hover:bg-slate-100 flex items-center justify-center text-slate-700 border-b border-slate-200/70 cursor-pointer"
+            title="放大地图"
+            aria-label="放大地图"
+            className="w-9 h-9 hover:bg-slate-100/90 active:bg-slate-200/70 flex items-center justify-center text-slate-700 border-b border-slate-200/70 cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={() => mapRef.current?.zoomOut()}
-            title="缩小"
-            className="w-8 h-8 hover:bg-slate-100 flex items-center justify-center text-slate-700 border-b border-slate-200/70 cursor-pointer"
+            title="缩小地图"
+            aria-label="缩小地图"
+            className="w-9 h-9 hover:bg-slate-100/90 active:bg-slate-200/70 flex items-center justify-center text-slate-700 border-b border-slate-200/70 cursor-pointer transition-colors"
           >
             <Minus className="w-4 h-4" />
           </button>
@@ -776,7 +813,8 @@ export default function App() {
             type="button"
             onClick={() => mapRef.current?.resetNorth()}
             title="指北复位"
-            className="w-8 h-8 hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer"
+            aria-label="指北复位"
+            className="w-9 h-9 hover:bg-slate-100/90 active:bg-slate-200/70 flex items-center justify-center text-slate-700 cursor-pointer transition-colors"
           >
             <Compass className="w-4 h-4" />
           </button>

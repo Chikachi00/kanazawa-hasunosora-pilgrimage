@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MapPin, Calendar, CheckCircle2, ChevronDown, Download, User as UserIcon, ImagePlus } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import type { AdminRole, UserProfile } from '../lib/supabase';
@@ -39,6 +39,29 @@ export function TopRightToolbar({
   const isAdmin = adminRole !== null;
   const [regionMenuOpen, setRegionMenuOpen] = useState(false);
   const [dayMenuOpen, setDayMenuOpen] = useState(false);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!regionMenuOpen && !dayMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setRegionMenuOpen(false);
+        setDayMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setRegionMenuOpen(false);
+        setDayMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [regionMenuOpen, dayMenuOpen]);
 
   const currentRegion = regions.find((r) => r.id === currentRegionId) ?? regions[0];
   const currentDayLabel = selectedWeekday
@@ -46,16 +69,18 @@ export function TopRightToolbar({
     : '营业日';
 
   return (
-    <div className="flex items-center gap-1.5 pointer-events-auto">
+    <div ref={toolbarRef} className="flex items-center gap-1.5 pointer-events-auto">
       {/* City / Sub-area quick jump */}
       <div className="relative">
         <button
           type="button"
+          aria-haspopup="menu"
+          aria-expanded={regionMenuOpen}
           onClick={() => {
             setRegionMenuOpen((v) => !v);
             setDayMenuOpen(false);
           }}
-          className="h-9 px-3 rounded-xl bg-white/95 backdrop-blur-md shadow-md border border-slate-200/80 text-xs font-semibold text-slate-800 inline-flex items-center gap-1.5 hover:bg-white cursor-pointer"
+          className="hud-surface h-9 px-3 rounded-xl text-xs font-semibold text-slate-800 inline-flex items-center gap-1.5 hover:bg-white active:scale-[0.98] transition-[background-color,transform] cursor-pointer"
         >
           <MapPin className="w-3.5 h-3.5 text-rose-600" />
           <span>{currentRegion?.name ?? '金泽市'}</span>
@@ -63,7 +88,7 @@ export function TopRightToolbar({
         </button>
 
         {regionMenuOpen && (
-          <div className="animate-menu-pop absolute right-0 mt-1.5 w-64 max-h-[70vh] overflow-y-auto bg-white/98 backdrop-blur-md rounded-xl shadow-xl border border-slate-200 p-2 z-40">
+          <div role="menu" className="hud-popover animate-menu-pop absolute right-0 mt-1.5 w-64 max-h-[70vh] overflow-y-auto rounded-xl p-2 z-40">
             <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               默认区域 · 金泽 9 大片区
             </div>
@@ -132,14 +157,16 @@ export function TopRightToolbar({
       <div className="relative">
         <button
           type="button"
+          aria-haspopup="menu"
+          aria-expanded={dayMenuOpen}
           onClick={() => {
             setDayMenuOpen((v) => !v);
             setRegionMenuOpen(false);
           }}
-          className={`h-9 px-2.5 rounded-xl backdrop-blur-md shadow-md border text-xs font-medium inline-flex items-center gap-1 cursor-pointer ${
+          className={`h-9 px-2.5 rounded-xl text-xs font-medium inline-flex items-center gap-1 active:scale-[0.98] transition-[background-color,transform] cursor-pointer ${
             selectedWeekday
-              ? 'bg-amber-50 border-amber-300 text-amber-800'
-              : 'bg-white/95 border-slate-200/80 text-slate-700 hover:bg-white'
+              ? 'bg-amber-50 border border-amber-300 text-amber-800 shadow-sm'
+              : 'hud-surface text-slate-700 hover:bg-white'
           }`}
           title="查看指定星期几的定休日提醒"
         >
@@ -148,7 +175,7 @@ export function TopRightToolbar({
         </button>
 
         {dayMenuOpen && (
-          <div className="animate-menu-pop absolute right-0 mt-1.5 w-36 bg-white/98 backdrop-blur-md rounded-xl shadow-xl border border-slate-200 p-1.5 z-40">
+          <div role="menu" className="hud-popover animate-menu-pop absolute right-0 mt-1.5 w-36 rounded-xl p-1.5 z-40">
             <button
               type="button"
               onClick={() => {
@@ -189,7 +216,7 @@ export function TopRightToolbar({
         type="button"
         onClick={onExportCheckins}
         title="点击导出打卡进度 JSON"
-        className="hidden md:inline-flex h-9 px-2.5 rounded-xl bg-white/95 backdrop-blur-md shadow-md border border-slate-200/80 text-xs font-medium text-slate-700 items-center gap-1.5 hover:bg-white cursor-pointer"
+        className="hud-surface tabular-nums hidden md:inline-flex h-9 px-2.5 rounded-xl text-xs font-semibold text-slate-700 items-center gap-1.5 hover:bg-white active:scale-[0.98] transition-[background-color,transform] cursor-pointer"
       >
         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
         <span>

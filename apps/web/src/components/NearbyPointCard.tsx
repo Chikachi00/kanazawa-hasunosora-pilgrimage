@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Copy, Check, ExternalLink, Navigation } from 'lucide-react';
 import type { CategoryConfig, Spot } from '../types';
 import { PLACE_TYPE_META } from '../constants/basemaps';
@@ -26,6 +26,14 @@ export function NearbyPointCard({
 }: NearbyPointCardProps) {
   const [copied, setCopied] = useState(false);
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const coordText = `${point.lng.toFixed(6)}, ${point.lat.toFixed(6)}`;
   const googleNavUrl = `https://www.google.com/maps/search/?api=1&query=${point.lat},${point.lng}`;
@@ -99,7 +107,7 @@ export function NearbyPointCard({
 
                 {/* Bottom dark gradient with distance + name */}
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-1.5 pt-3 pb-1">
-                  <div className="text-[10px] font-bold text-amber-300 leading-none">
+                  <div className="tabular-nums text-[10px] font-bold text-amber-300 leading-none">
                     {formatDistance(distanceMeters)}
                   </div>
                   <div className="text-[10px] font-medium text-white truncate mt-0.5 leading-tight">
@@ -113,9 +121,9 @@ export function NearbyPointCard({
       </div>
 
       {/* Coordinates & Action Row */}
-      <div className="p-3 space-y-2.5">
+      <div className="p-3 space-y-2.5 select-text">
         <div className="flex items-center justify-between gap-2">
-          <div className="text-xs font-mono text-slate-600 truncate">{coordText}</div>
+          <div className="tabular-nums text-xs font-mono text-slate-600 truncate">{coordText}</div>
           <button
             type="button"
             onClick={handleCopyCoords}
