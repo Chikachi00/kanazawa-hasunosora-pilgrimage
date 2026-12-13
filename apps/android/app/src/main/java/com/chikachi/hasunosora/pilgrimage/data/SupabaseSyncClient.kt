@@ -49,9 +49,28 @@ private data class OtpRequest(
 )
 
 @Serializable
+data class SpotGalleryItem(
+    val url: String = "",
+    val focus: String? = null
+)
+
+@Serializable
 data class GlobalSpotMediaRow(
     @SerialName("spot_id") val spotId: String,
-    @SerialName("image_url") val imageUrl: String
+    @SerialName("image_url") val imageUrl: String = "",
+    val gallery: List<SpotGalleryItem> = emptyList()
+)
+
+@Serializable
+data class GlobalSpotCoordRow(
+    @SerialName("spot_id") val spotId: String,
+    val lat: Double,
+    val lng: Double
+)
+
+@Serializable
+data class AdminRoleRow(
+    val role: String = "editor"
 )
 
 class SupabaseSyncClient {
@@ -126,10 +145,10 @@ class SupabaseSyncClient {
             }
         }
 
-    suspend fun fetchGlobalSpotMedia(): Result<Map<String, String>> =
+    suspend fun fetchGlobalSpotMedia(): Result<Map<String, List<String>>> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val url = "${SupabaseConfig.URL}/rest/v1/spot_media_overrides?select=spot_id,image_url"
+                val url = "${SupabaseConfig.URL}/rest/v1/spot_media_overrides?select=spot_id,image_url,gallery"
                 val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
@@ -138,7 +157,46 @@ class SupabaseSyncClient {
                 }
                 if (conn.responseCode !in 200..299) return@runCatching emptyMap()
                 val text = conn.inputStream.bufferedReader().readText()
-                json.decodeFromString<List<GlobalSpotMediaRow>>(text).associate { it.spotId to it.imageUrl }
+                json.decodeFromString<List<GlobalSpotMediaRow>>(text).mapNotNull { row ->
+                    val urls = row.gallery.map { it.url }.filter { it.isNotBlank() }
+                        .ifEmpty { listOfNotNull(row.imageUrl.takeIf { it.isNotBlank() }) }
+                    if (urls.isNotEmpty()) row.spotId to urls else null
+                }.toMap()
+            }
+        }
+
+    suspend fun fetchGlobalSpotCoords(): Result<Map<String, Pair<Double, Double>>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val url = "${SupabaseConfig.URL}/rest/v1/spot_coord_overrides?select=spot_id,lat,lng"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                if (conn.responseCode !in 200..299) return@runCatching emptyMap()
+                val text = conn.inputStream.bufferedReader().readText()
+                json.decodeFromString<List<GlobalSpotCoordRow>>(text).associate { it.spotId to (it.lat to it.lng) }
+            }
+        }
+
+    suspend fun fetchAdminRole(accessToken: String, email: String): Result<String?> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                if (email.isBlank()) return@runCatching null
+                val encoded = URLEncoder.encode(email.trim(), "UTF-8")
+                val url = "${SupabaseConfig.URL}/rest/v1/app_admins?email=ilike.$encoded&select=role"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    setRequestProperty("Authorization", "Bearer $accessToken")
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                if (conn.responseCode !in 200..299) return@runCatching null
+                val text = conn.inputStream.bufferedReader().readText()
+                json.decodeFromString<List<AdminRoleRow>>(text).firstOrNull()?.role
             }
         }
 

@@ -21,7 +21,8 @@ import {
   Trash2,
   Plus,
   Crosshair,
-  RotateCcw
+  RotateCcw,
+  Share2
 } from 'lucide-react';
 import type { CategoryConfig, Spot, SpotMediaItem, WeekdayCode } from '../types';
 import { PLACE_TYPE_META, WEEKDAYS } from '../constants/basemaps';
@@ -372,6 +373,23 @@ export function SpotDetailCard({
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
           )}
+          <button
+            type="button"
+            aria-label="复制点位分享链接"
+            title="复制点位直达分享链接"
+            onClick={async () => {
+              const url = `${window.location.origin}${window.location.pathname}?spot=${encodeURIComponent(spot.id)}`;
+              try {
+                await navigator.clipboard.writeText(url);
+                flashMsg('已复制点位直达分享链接！');
+              } catch {
+                flashMsg(url);
+              }
+            }}
+            className="w-7 h-7 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+          </button>
           <button
             type="button"
             aria-pressed={isFavorite}

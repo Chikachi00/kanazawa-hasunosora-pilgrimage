@@ -68,6 +68,7 @@ import java.util.Calendar
 fun ProfileTabScreen(
     profile: LocalProfile,
     authSession: AuthSession?,
+    adminRole: String?,
     allSpots: List<Spot>,
     categories: List<CategoryConfig>,
     checkedIds: Set<String>,
@@ -160,16 +161,37 @@ fun ProfileTabScreen(
                         editingProfile = true
                     }
             ) {
+                val isAdmin = adminRole != null
                 Box(
                     modifier = Modifier
                         .size(64.dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (isAdmin) {
+                                Modifier.border(
+                                    width = 2.5.dp,
+                                    brush = Brush.sweepGradient(
+                                        listOf(
+                                            Color(0xFFE11D48),
+                                            Color(0xFFF59E0B),
+                                            Color(0xFFEC4899),
+                                            Color(0xFF8B5CF6),
+                                            Color(0xFFE11D48)
+                                        )
+                                    ),
+                                    shape = CircleShape
+                                )
+                            } else {
+                                Modifier.border(2.dp, Color.White, CircleShape)
+                            }
+                        )
+                        .padding(if (isAdmin) 2.5.dp else 0.dp)
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
                                 listOf(Color(0xFFE11D48), Color(0xFFFB7185))
                             )
-                        )
-                        .border(2.dp, Color.White, CircleShape),
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     val bmp = avatarBitmap
@@ -223,6 +245,26 @@ fun ProfileTabScreen(
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF0F172A)
                     )
+                    if (adminRole != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFFBE123C), Color(0xFFE11D48), Color(0xFFD97706))
+                                    )
+                                )
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = if (adminRole == "owner") "✦ 开发者" else "✦ 协作者",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
                     Spacer(Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.Default.Edit,

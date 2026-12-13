@@ -20,7 +20,8 @@ data class Spot(
     val closedDays: List<String> = emptyList(),
     val reservationRequired: Boolean = false,
     val status: String = "open",
-    val image: String? = null
+    val image: String? = null,
+    val gallery: List<String> = emptyList()
 )
 
 @Serializable

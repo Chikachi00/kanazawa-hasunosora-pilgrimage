@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -63,6 +64,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -88,6 +90,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -108,7 +112,10 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.URL
 
 // 3-3-3 unit order: CB (花帆/梢/吟子) -> mcp (瑠璃乃/慈/姬芽) -> dc (沙耶香/缀理/小铃)
 private fun categoryAvatarRes(id: String): Int = when (id) {
@@ -190,17 +197,40 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     val scope = rememberCoroutineScope()
 
     val baseSpots = remember { repository.loadSpots() }
-    var globalMediaOverrides by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val authSession by repository.authSessionFlow.collectAsState(initial = null)
+    var globalMediaOverrides by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
+    var globalCoordOverrides by remember { mutableStateOf<Map<String, Pair<Double, Double>>>(emptyMap()) }
+    var adminRole by remember { mutableStateOf<String?>(null) }
+
     LaunchedEffect(Unit) {
         repository.supabase.fetchGlobalSpotMedia().onSuccess { overrides ->
             if (overrides.isNotEmpty()) globalMediaOverrides = overrides
         }
+        repository.supabase.fetchGlobalSpotCoords().onSuccess { coords ->
+            if (coords.isNotEmpty()) globalCoordOverrides = coords
+        }
     }
-    val allSpots = remember(baseSpots, globalMediaOverrides) {
-        if (globalMediaOverrides.isEmpty()) baseSpots
+    LaunchedEffect(authSession?.accessToken, authSession?.email) {
+        val session = authSession
+        adminRole = if (session != null && session.email.isNotBlank()) {
+            repository.supabase.fetchAdminRole(session.accessToken, session.email).getOrNull()
+        } else {
+            null
+        }
+    }
+
+    val allSpots = remember(baseSpots, globalMediaOverrides, globalCoordOverrides) {
+        if (globalMediaOverrides.isEmpty() && globalCoordOverrides.isEmpty()) baseSpots
         else baseSpots.map { s ->
-            val overrideUrl = globalMediaOverrides[s.id]
-            if (overrideUrl != null) s.copy(image = overrideUrl) else s
+            val mediaUrls = globalMediaOverrides[s.id]
+            val coord = globalCoordOverrides[s.id]
+            if (mediaUrls == null && coord == null) s
+            else s.copy(
+                lat = coord?.first ?: s.lat,
+                lng = coord?.second ?: s.lng,
+                image = mediaUrls?.firstOrNull() ?: s.image,
+                gallery = mediaUrls ?: s.gallery
+            )
         }
     }
     val categories = remember { repository.loadCategories() }
@@ -208,7 +238,6 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     val checkedIds by repository.checkedIdsFlow.collectAsState(initial = emptySet())
     val favoriteIds by repository.favoriteIdsFlow.collectAsState(initial = emptySet())
     val profile by repository.profileFlow.collectAsState(initial = LocalProfile())
-    val authSession by repository.authSessionFlow.collectAsState(initial = null)
 
     val mapController = remember { MapController() }
 
@@ -1103,6 +1132,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             ProfileTabScreen(
                 profile = profile,
                 authSession = authSession,
+                adminRole = adminRole,
                 allSpots = allSpots,
                 categories = categories,
                 checkedIds = checkedIds,
@@ -1269,13 +1299,53 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             }
                         }
 
-                        // Heart / Wishlist toggle
-                        IconButton(onClick = { scope.launch { repository.toggleFavorite(detailSpot.id) } }) {
-                            Icon(
-                                imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "收藏想去",
-                                tint = if (isFavorite) Color(0xFFE11D48) else Color(0xFF64748B)
-                            )
+                        // Share + Heart / Wishlist toggle
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = {
+                                val shareUrl = "https://hasunosora.pages.dev/?spot=${detailSpot.id}"
+                                val shareTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
+                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, "$shareTitle - 金泽莲之空圣地巡礼地图\n$shareUrl")
+                                }
+                                context.startActivity(Intent.createChooser(sendIntent, "分享巡礼点位"))
+                            }) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "分享点位链接",
+                                    tint = Color(0xFF64748B)
+                                )
+                            }
+                            IconButton(onClick = { scope.launch { repository.toggleFavorite(detailSpot.id) } }) {
+                                Icon(
+                                    imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                    contentDescription = "收藏想去",
+                                    tint = if (isFavorite) Color(0xFFE11D48) else Color(0xFF64748B)
+                                )
+                            }
+                        }
+                    }
+
+                    // Horizontal Multi-Image Gallery Strip (synced from Web admin gallery)
+                    val galleryUrls = remember(detailSpot.id, detailSpot.gallery, detailSpot.image) {
+                        detailSpot.gallery.ifEmpty { listOfNotNull(detailSpot.image?.takeIf { it.isNotBlank() }) }
+                    }
+                    if (galleryUrls.isNotEmpty()) {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(galleryUrls.size) { idx ->
+                                val imgUrl = galleryUrls[idx]
+                                RemoteSpotImageCard(
+                                    url = imgUrl,
+                                    badgeText = if (galleryUrls.size > 1) "${idx + 1}/${galleryUrls.size}" else null,
+                                    placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
+                                    modifier = Modifier
+                                        .width(if (galleryUrls.size > 1) 268.dp else 320.dp)
+                                        .height(156.dp)
+                                )
+                            }
                         }
                     }
 
@@ -1422,6 +1492,59 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemoteSpotImageCard(
+    url: String,
+    badgeText: String?,
+    placeholderColor: Color,
+    modifier: Modifier = Modifier
+) {
+    var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(url) {
+        bitmap = withContext(Dispatchers.IO) {
+            runCatching {
+                URL(url).openStream().use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(placeholderColor)
+    ) {
+        val bmp = bitmap
+        if (bmp != null) {
+            Image(
+                bitmap = bmp,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        if (badgeText != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.Black.copy(alpha = 0.58f))
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = badgeText,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
             }
         }
     }

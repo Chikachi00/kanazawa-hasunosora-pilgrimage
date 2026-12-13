@@ -403,6 +403,13 @@ export default function App() {
         setCategories(catsData);
         setRegionsFile(regData);
         setCurrentRegionId(regData.defaultRegionId || 'kanazawa');
+        const spotParam = new URLSearchParams(window.location.search).get('spot');
+        if (spotParam && Array.isArray(spotsData)) {
+          const target = spotsData.find((s: Spot) => s.id === spotParam);
+          if (target) {
+            setSelectedSpotId(target.id);
+          }
+        }
       })
       .catch((err) => {
         setLoadError(err instanceof Error ? err.message : '数据加载失败');
@@ -549,6 +556,13 @@ export default function App() {
 
   const defaultCenter = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
+    const spotParam = params.get('spot');
+    if (spotParam && spots.length > 0) {
+      const target = spots.find((s) => s.id === spotParam);
+      if (target) {
+        return { lat: target.lat, lng: target.lng, zoom: 16.4 };
+      }
+    }
     const c = params.get('c');
     const z = params.get('z');
     if (c) {
@@ -564,7 +578,18 @@ export default function App() {
     return def
       ? { lat: def.lat, lng: def.lng, zoom: def.zoom }
       : { lat: 36.5685, lng: 136.6531, zoom: 13.8 };
-  }, [regionsFile]);
+  }, [regionsFile, spots]);
+
+  // Keep ?spot= in sync with selectedSpotId for effortless link sharing
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (selectedSpotId) {
+      url.searchParams.set('spot', selectedSpotId);
+    } else {
+      url.searchParams.delete('spot');
+    }
+    window.history.replaceState(null, '', url.pathname + url.search);
+  }, [selectedSpotId]);
 
   const handleSelectSpot = (spot: Spot | null) => {
     setSelectedSpotId(spot?.id ?? null);
