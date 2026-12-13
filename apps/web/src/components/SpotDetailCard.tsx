@@ -300,7 +300,7 @@ export function SpotDetailCard({
       </div>
 
       {/* Scrollable body */}
-      <div className="p-3.5 overflow-y-auto space-y-3 text-slate-700">
+      <div className="p-3.5 overflow-y-auto space-y-3 text-slate-700 select-text">
         {/* Original Japanese Name + Copy */}
         <div className="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
           <div className="min-w-0">

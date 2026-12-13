@@ -530,7 +530,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative w-full h-full overflow-hidden select-none">
+    <div className="relative w-full h-full overflow-hidden">
       {/* Full-screen MapLibre canvas */}
       <MapCanvas
         ref={mapRef}
