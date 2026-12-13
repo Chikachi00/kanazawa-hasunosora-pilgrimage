@@ -51,18 +51,18 @@ export function SpotGridPanel({
   }, []);
 
   return (
-    <div className="flex flex-col gap-1.5 w-full sm:w-[276px] pointer-events-auto">
-      {/* Floating Anitabi-style search bar */}
-      <div className="hud-surface relative flex items-center rounded-xl px-3 h-10 transition-shadow focus-within:ring-2 focus-within:ring-rose-500/25">
-        <Search className="w-4 h-4 text-slate-400 shrink-0 mr-2" aria-hidden="true" />
+    <div className="flex flex-col gap-2 w-full sm:w-[304px] pointer-events-auto">
+      {/* Crisp Anitabi-style pure white floating search bar */}
+      <div className="relative flex items-center bg-white rounded-[8px] shadow-[0_2px_10px_rgba(15,23,42,0.12)] border border-slate-200/70 px-3 h-10 transition-shadow focus-within:ring-2 focus-within:ring-rose-500/25">
+        <Search className="w-[17px] h-[17px] text-slate-700 shrink-0 mr-2.5" aria-hidden="true" />
         <input
           ref={searchInputRef}
           type="search"
           aria-label="搜索巡礼城市、地标、日语名或卡面"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="搜索地标、日语名、卡面… (/)"
-          className="w-full bg-transparent text-[13px] text-slate-800 placeholder:text-slate-400 outline-none"
+          placeholder="城市、地标、日语名、卡面..."
+          className="w-full bg-transparent text-[13.5px] text-slate-800 placeholder:text-slate-400 outline-none"
         />
         {query && (
           <button
@@ -78,7 +78,7 @@ export function SpotGridPanel({
           type="button"
           onClick={onToggleCollapsed}
           aria-expanded={!collapsed}
-          className="tabular-nums ml-1.5 pl-1.5 border-l border-slate-200/80 text-slate-500 hover:text-slate-800 flex items-center gap-0.5 text-[11px] font-semibold shrink-0 cursor-pointer"
+          className="tabular-nums ml-1.5 pl-2 border-l border-slate-200/80 text-slate-500 hover:text-slate-800 flex items-center gap-0.5 text-[11px] font-semibold shrink-0 cursor-pointer"
           title={collapsed ? '展开视野地标网格' : '收起视野地标网格'}
         >
           <span>{visibleSpots.length}</span>
@@ -86,18 +86,18 @@ export function SpotGridPanel({
         </button>
       </div>
 
-      {/* 3-column viewport-synced thumbnail grid (compact 3x3 Anitabi height) */}
+      {/* 3-column crisp framed thumbnail grid (Anitabi signature aesthetic) */}
       {!collapsed && (
-        <div className="max-h-[212px] sm:max-h-[246px] overflow-y-auto no-scrollbar rounded-lg">
+        <div className="max-h-[228px] sm:max-h-[268px] overflow-y-auto no-scrollbar rounded-[6px]">
           {visibleSpots.length === 0 ? (
-            <div className="bg-white/92 backdrop-blur-md rounded-xl p-4 text-center shadow-md border border-slate-200/70">
+            <div className="bg-white/95 backdrop-blur-md rounded-[8px] p-4 text-center shadow-md border border-slate-200/70">
               <p className="text-xs text-slate-500">当前地图视野内没有匹配的巡礼点</p>
               <p className="text-[11px] text-slate-400 mt-1">
                 当前筛选共 {totalFilteredCount} 处，可缩小地图或从右上角跳转其他城市
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-1">
+            <div className="grid grid-cols-3 gap-1.5">
               {visibleSpots.slice(0, 60).map((spot) => {
                 const cat = categoryMap.get(spot.sourceTag);
                 const place = PLACE_TYPE_META[spot.placeType];
@@ -106,6 +106,7 @@ export function SpotGridPanel({
                 const isClosed = Boolean(
                   selectedWeekday && spot.closedDays?.includes(selectedWeekday)
                 );
+                const frameColor = cat?.placeholderColor ?? cat?.color ?? '#7C5D68';
 
                 return (
                   <button
@@ -114,75 +115,79 @@ export function SpotGridPanel({
                     onClick={() => onSelectSpot(spot)}
                     onMouseEnter={() => onHoverSpot(spot.id)}
                     onMouseLeave={() => onHoverSpot(null)}
-                    className={`group relative aspect-[4/3] rounded-lg overflow-hidden shadow-sm transition-[border-color,box-shadow] duration-200 text-left cursor-pointer border-2 ${
+                    className={`group relative flex flex-col rounded-[6px] overflow-hidden text-left cursor-pointer transition-[box-shadow,transform] duration-150 ${
                       isSelected
-                        ? 'border-rose-500 ring-2 ring-rose-500/35 z-10'
-                        : 'border-white/90 hover:border-white hover:shadow-md'
+                        ? 'ring-2 ring-rose-500 shadow-lg z-10'
+                        : 'shadow-[0_1px_4px_rgba(15,23,42,0.18)] hover:shadow-[0_4px_12px_rgba(15,23,42,0.24)]'
                     }`}
                     style={{
-                      backgroundColor: cat?.placeholderColor ?? '#8C706B'
+                      backgroundColor: frameColor,
+                      border: `2px solid ${isSelected ? '#E11D48' : frameColor}`
                     }}
                   >
-                    {spot.image ? (
-                      <img
-                        src={spot.image}
-                        alt={spot.nameZh || spot.nameJa}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                        style={{ objectPosition: spot.imageFocus || '50% 50%' }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center pb-3 opacity-90">
-                        <span className="text-xl drop-shadow-sm select-none">
-                          {place?.emoji ?? '📍'}
-                        </span>
-                      </div>
-                    )}
+                    {/* Clean unobstructed photo area (zero top-left sticker clutter) */}
+                    <div className="relative w-full aspect-[16/10] overflow-hidden bg-slate-900/15">
+                      {spot.image ? (
+                        <img
+                          src={spot.image}
+                          alt={spot.nameZh || spot.nameJa}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                          style={{ objectPosition: spot.imageFocus || '50% 50%' }}
+                          className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-300 ease-out"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center opacity-90">
+                          <span className="text-lg drop-shadow-sm select-none">
+                            {place?.emoji ?? '📍'}
+                          </span>
+                        </div>
+                      )}
 
-                    {/* Top-left source badge */}
-                    <span
-                      className="absolute top-1 left-1 px-1 py-0.2 rounded text-[9px] font-bold text-white shadow-sm leading-tight"
-                      style={{ backgroundColor: cat?.color ?? '#E11D48' }}
-                    >
-                      {cat?.short}
-                    </span>
-
-                    {/* Top-right status icon (gallery count / checked / closed) */}
-                    <div className="absolute top-1 right-1 flex items-center gap-0.5">
-                      {spot.gallery && spot.gallery.length > 1 && (
-                        <span
-                          title={`共 ${spot.gallery.length} 张图`}
-                          className="tabular-nums inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-black/60 text-white text-[8px] font-semibold backdrop-blur-xs"
-                        >
-                          <Images className="w-2.5 h-2.5" />
-                          <span>{spot.gallery.length}</span>
-                        </span>
-                      )}
-                      {isChecked && (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 fill-slate-900/70" />
-                      )}
-                      {isClosed && (
-                        <span
-                          title="所选日期可能定休"
-                          className="bg-amber-500/95 text-white rounded px-1 text-[8px] font-bold leading-tight"
-                        >
-                          休
-                        </span>
-                      )}
-                      {spot.status && spot.status !== 'open' && !isClosed && (
-                        <AlertTriangle className="w-3 h-3 text-amber-300 drop-shadow" />
+                      {/* Minimal top-right badges only when relevant (multi-photo / checked / closed) */}
+                      {(isChecked ||
+                        isClosed ||
+                        (spot.gallery && spot.gallery.length > 1) ||
+                        (spot.status && spot.status !== 'open')) && (
+                        <div className="absolute top-1 right-1 flex items-center gap-0.5">
+                          {spot.gallery && spot.gallery.length > 1 && (
+                            <span
+                              title={`共 ${spot.gallery.length} 张图`}
+                              className="tabular-nums inline-flex items-center gap-0.5 px-1 py-[1px] rounded-[4px] bg-black/65 text-white text-[8px] font-semibold backdrop-blur-xs"
+                            >
+                              <Images className="w-2.5 h-2.5" />
+                              <span>{spot.gallery.length}</span>
+                            </span>
+                          )}
+                          {isChecked && (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 fill-slate-900/75" />
+                          )}
+                          {isClosed && (
+                            <span
+                              title="所选日期可能定休"
+                              className="bg-amber-500/95 text-white rounded-[3px] px-1 text-[8px] font-bold leading-tight"
+                            >
+                              休
+                            </span>
+                          )}
+                          {spot.status && spot.status !== 'open' && !isClosed && (
+                            <AlertTriangle className="w-3 h-3 text-amber-300 drop-shadow" />
+                          )}
+                        </div>
                       )}
                     </div>
 
-                    {/* Bottom dark gradient title bar (Anitabi signature look) */}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-1.5 pt-3 pb-1">
-                      <div className="text-[10px] font-medium text-white truncate leading-tight">
+                    {/* Solid category-colored bottom caption band (Anitabi crisp look) */}
+                    <div
+                      className="w-full px-1.5 py-[3px] flex items-center justify-between gap-1"
+                      style={{ backgroundColor: frameColor }}
+                    >
+                      <span className="text-[10.5px] font-semibold text-white truncate leading-tight tracking-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.28)]">
                         {spot.nameZh || spot.nameJa}
-                      </div>
+                      </span>
                     </div>
                   </button>
                 );
