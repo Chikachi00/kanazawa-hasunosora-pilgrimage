@@ -106,6 +106,18 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   };
 
   const ensureLayers = (map: maplibregl.Map) => {
+    // Flatten any 3D building extrusion layers so the map stays 100% crisp 2D like Anitabi
+    const styleLayers = map.getStyle()?.layers ?? [];
+    for (const layer of styleLayers) {
+      if (layer.type === 'fill-extrusion') {
+        try {
+          map.setLayoutProperty(layer.id, 'visibility', 'none');
+        } catch {
+          // ignore if style is mid-transition
+        }
+      }
+    }
+
     if (!map.getSource('spots')) {
       map.addSource('spots', {
         type: 'geojson',
@@ -250,6 +262,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       zoom: initialCenter.zoom,
       minZoom: 4.5,
       maxZoom: 18.8,
+      maxPitch: 0,
+      pitchWithRotate: false,
       attributionControl: { compact: true }
     });
 

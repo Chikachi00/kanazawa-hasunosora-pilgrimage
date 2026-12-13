@@ -21,9 +21,9 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillExtrusionLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
-import org.maplibre.android.style.layers.SymbolLayer
-import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
@@ -91,6 +91,13 @@ private fun ensureSpotLayers(
     style: Style,
     featureCollection: FeatureCollection
 ) {
+    // Hide 3D building extrusions to keep a crisp flat 2D map like Anitabi
+    style.layers.forEach { layer ->
+        if (layer is FillExtrusionLayer) {
+            layer.setProperties(PropertyFactory.visibility(Property.NONE))
+        }
+    }
+
     val existingSource = style.getSourceAs<GeoJsonSource>(SOURCE_ID)
     if (existingSource != null) {
         existingSource.setGeoJson(featureCollection)
@@ -253,6 +260,7 @@ fun MapViewContainer(
                 controller.map = map
                 map.uiSettings.isCompassEnabled = false
                 map.uiSettings.isLogoEnabled = false
+                map.uiSettings.isTiltGesturesEnabled = false
 
                 map.cameraPosition = CameraPosition.Builder()
                     .target(LatLng(initialLat, initialLng))
