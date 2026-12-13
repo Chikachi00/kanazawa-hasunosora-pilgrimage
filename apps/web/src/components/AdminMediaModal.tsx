@@ -17,7 +17,7 @@ interface AdminMediaModalProps {
   spots: Spot[];
   categories: CategoryConfig[];
   globalOverrides: Record<string, SpotMediaOverride>;
-  onUploadFile: (spotId: string, file: File) => Promise<void>;
+  onUploadFiles: (spotId: string, files: File[]) => Promise<void>;
   onSaveUrl: (spotId: string, url: string) => Promise<void>;
   onResetOverride: (spotId: string) => Promise<void>;
   onJumpToSpot: (spot: Spot) => void;
@@ -28,7 +28,7 @@ export function AdminMediaModal({
   spots,
   categories,
   globalOverrides,
-  onUploadFile,
+  onUploadFiles,
   onSaveUrl,
   onResetOverride,
   onJumpToSpot,
@@ -62,13 +62,20 @@ export function AdminMediaModal({
     });
   }, [spots, globalOverrides, filterMode, categoryFilter, query]);
 
-  const handleFileChange = async (spotId: string, file: File | undefined) => {
-    if (!file) return;
+  const handleFilesChange = async (spotId: string, files: File[]) => {
+    const valid = files.filter((f) => f.type.startsWith('image/'));
+    if (valid.length === 0) return;
     setBusySpotId(spotId);
     setFeedback(null);
     try {
-      await onUploadFile(spotId, file);
-      setFeedback({ type: 'ok', text: '图片已上传至云端图床并对全站生效！' });
+      await onUploadFiles(spotId, valid);
+      setFeedback({
+        type: 'ok',
+        text:
+          valid.length > 1
+            ? `已批量上传 ${valid.length} 张图片并追加至全站图集！`
+            : '图片已上传至云端图床并对全站生效！'
+      });
     } catch (err) {
       setFeedback({
         type: 'err',
@@ -132,7 +139,7 @@ export function AdminMediaModal({
             <div>
               <h2 className="text-sm font-bold text-slate-900">管理员 · 全站巡礼图库管理</h2>
               <p className="text-[11px] text-slate-500">
-                支持直接从桌面拖拽图片到任意点位行松手上传，立即对所有 Web 与 Android 用户生效
+                支持从桌面一次拖拽单张或多张图片到任意点位行追加进图集，立即对全站生效
               </p>
             </div>
           </div>
@@ -231,7 +238,9 @@ export function AdminMediaModal({
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
           {filtered.map((spot) => {
             const cat = categoryMap.get(spot.sourceTag);
-            const hasOverride = Boolean(globalOverrides[spot.id]);
+            const override = globalOverrides[spot.id];
+            const hasOverride = Boolean(override);
+            const galleryCount = override?.gallery?.length ?? 0;
             const isBusy = busySpotId === spot.id;
             const isDragOver = dragOverSpotId === spot.id;
             const isEditingUrl = editingUrlId === spot.id;
@@ -252,10 +261,10 @@ export function AdminMediaModal({
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragOverSpotId(null);
-                  const file = Array.from(e.dataTransfer.files).find((f) =>
+                  const files = Array.from(e.dataTransfer.files).filter((f) =>
                     f.type.startsWith('image/')
                   );
-                  if (file) handleFileChange(spot.id, file);
+                  if (files.length > 0) handleFilesChange(spot.id, files);
                 }}
                 className={`relative flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl transition-all ${
                   isDragOver
@@ -291,7 +300,7 @@ export function AdminMediaModal({
                   </span>
                   {hasOverride && (
                     <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-[9px] font-bold text-white">
-                      全站图
+                      {galleryCount > 1 ? `${galleryCount} 张图` : '全站图'}
                     </span>
                   )}
                 </div>
@@ -352,15 +361,16 @@ export function AdminMediaModal({
                     ) : (
                       <Upload className="w-3.5 h-3.5" />
                     )}
-                    <span>本地传图</span>
+                    <span>{hasOverride ? '追加传图' : '本地传图'}</span>
                     <input
                       type="file"
+                      multiple
                       accept="image/jpeg,image/png,image/webp,image/gif"
                       className="hidden"
                       onChange={(e) => {
-                        const file = e.target.files?.[0];
+                        const files = Array.from(e.target.files ?? []);
                         e.target.value = '';
-                        handleFileChange(spot.id, file);
+                        handleFilesChange(spot.id, files);
                       }}
                     />
                   </label>

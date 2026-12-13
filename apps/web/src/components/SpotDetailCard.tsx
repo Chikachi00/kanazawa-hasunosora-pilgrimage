@@ -10,14 +10,18 @@ import {
   Circle,
   AlertTriangle,
   MapPin,
+  ChevronLeft,
   ChevronRight,
   Heart,
   Upload,
   Loader2,
   Maximize2,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Star,
+  Trash2,
+  Plus
 } from 'lucide-react';
-import type { CategoryConfig, Spot, WeekdayCode } from '../types';
+import type { CategoryConfig, Spot, SpotMediaItem, WeekdayCode } from '../types';
 import { PLACE_TYPE_META, WEEKDAYS } from '../constants/basemaps';
 
 interface SpotDetailCardProps {
@@ -31,9 +35,12 @@ interface SpotDetailCardProps {
   onToggleChecked: (spotId: string) => void;
   onToggleFavorite: (spotId: string) => void;
   onSetCustomImage: (spotId: string, url: string) => void;
-  onAdminUploadImage: (spotId: string, file: File) => Promise<void>;
-  onAdminSaveFocus: (spotId: string, imageUrl: string, focus: string) => Promise<void>;
-  onPreviewImage: (spot: Spot) => void;
+  onAdminUploadImages: (spotId: string, files: File[]) => Promise<void>;
+  onAdminAddImageUrl: (spotId: string, url: string) => Promise<void>;
+  onAdminSaveFocus: (spotId: string, index: number, focus: string) => Promise<void>;
+  onAdminSetCover: (spotId: string, index: number) => Promise<void>;
+  onAdminRemoveImage: (spotId: string, index: number) => Promise<void>;
+  onPreviewImage: (spot: Spot, index: number) => void;
   onSelectSpot: (spot: Spot) => void;
   onClose: () => void;
 }
@@ -56,8 +63,11 @@ export function SpotDetailCard({
   onToggleChecked,
   onToggleFavorite,
   onSetCustomImage,
-  onAdminUploadImage,
+  onAdminUploadImages,
+  onAdminAddImageUrl,
   onAdminSaveFocus,
+  onAdminSetCover,
+  onAdminRemoveImage,
   onPreviewImage,
   onSelectSpot,
   onClose
@@ -69,8 +79,19 @@ export function SpotDetailCard({
   const [savingFocus, setSavingFocus] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
-  const [imageDraft, setImageDraft] = useState(spot.image ?? '');
+  const [imageDraft, setImageDraft] = useState('');
+  const [activeIdx, setActiveIdx] = useState(0);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const gallery: SpotMediaItem[] =
+    spot.gallery && spot.gallery.length > 0
+      ? spot.gallery
+      : spot.image
+        ? [{ url: spot.image, focus: spot.imageFocus || '50% 50%' }]
+        : [];
+  const hasAdminGallery = Boolean(spot.gallery && spot.gallery.length > 0);
+  const safeIdx = gallery.length > 0 ? Math.min(activeIdx, gallery.length - 1) : 0;
+  const activeMedia = gallery[safeIdx];
 
   const parseFocus = (f?: string): [number, number] => {
     const parts = (f || '50% 50%').replace(/%/g, '').trim().split(/\s+/).map(Number);
@@ -79,30 +100,50 @@ export function SpotDetailCard({
     return [x, y];
   };
 
-  const [focusX, setFocusX] = useState<number>(() => parseFocus(spot.imageFocus)[0]);
-  const [focusY, setFocusY] = useState<number>(() => parseFocus(spot.imageFocus)[1]);
+  const [focusX, setFocusX] = useState<number>(() => parseFocus(activeMedia?.focus)[0]);
+  const [focusY, setFocusY] = useState<number>(() => parseFocus(activeMedia?.focus)[1]);
 
   useEffect(() => {
-    setImageDraft(spot.image ?? '');
-    const [fx, fy] = parseFocus(spot.imageFocus);
-    setFocusX(fx);
-    setFocusY(fy);
+    setActiveIdx(0);
+    setImageDraft(isAdmin ? '' : spot.image ?? '');
     setEditingImage(false);
     setEditingFocus(false);
     setUploadMsg(null);
-  }, [spot.id, spot.image, spot.imageFocus]);
+  }, [spot.id, isAdmin, spot.image]);
 
-  const liveFocusCss = editingFocus ? `${focusX}% ${focusY}%` : spot.imageFocus || '50% 50%';
+  useEffect(() => {
+    const [fx, fy] = parseFocus(activeMedia?.focus);
+    setFocusX(fx);
+    setFocusY(fy);
+  }, [spot.id, safeIdx, activeMedia?.focus]);
 
-  const runAdminUpload = async (file: File) => {
+  const liveFocusCss = editingFocus
+    ? `${focusX}% ${focusY}%`
+    : activeMedia?.focus || '50% 50%';
+
+  const flashMsg = (msg: string) => {
+    setUploadMsg(msg);
+    setTimeout(() => setUploadMsg(null), 2400);
+  };
+
+  const runAdminUpload = async (files: File[]) => {
     if (!isAdmin) return;
+    const valid = files.filter((f) => f.type.startsWith('image/'));
+    if (valid.length === 0) return;
     setUploading(true);
     setUploadMsg(null);
+    const prevCount = hasAdminGallery ? gallery.length : 0;
     try {
-      await onAdminUploadImage(spot.id, file);
+      await onAdminUploadImages(spot.id, valid);
       setEditingImage(false);
-      setUploadMsg('已上传为全站出处图！');
-      setTimeout(() => setUploadMsg(null), 2200);
+      setActiveIdx(prevCount);
+      flashMsg(
+        valid.length > 1
+          ? `已追加 ${valid.length} 张图片到全站图集！`
+          : prevCount > 0
+            ? '已追加新图片到全站图集！'
+            : '已上传为全站出处图！'
+      );
     } catch (err) {
       setUploadMsg(err instanceof Error ? err.message : '上传失败');
     } finally {
@@ -119,15 +160,16 @@ export function SpotDetailCard({
       if (!isAdmin) return;
       const items = e.clipboardData?.items;
       if (!items) return;
+      const files: File[] = [];
       for (const item of items) {
         if (item.type.startsWith('image/')) {
           const file = item.getAsFile();
-          if (file) {
-            e.preventDefault();
-            runAdminUpload(file);
-            break;
-          }
+          if (file) files.push(file);
         }
+      }
+      if (files.length > 0) {
+        e.preventDefault();
+        runAdminUpload(files);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -137,7 +179,7 @@ export function SpotDetailCard({
       window.removeEventListener('paste', onPaste);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spot.id, onClose, isAdmin]);
+  }, [spot.id, onClose, isAdmin, gallery.length, hasAdminGallery]);
 
   const placeMeta = PLACE_TYPE_META[spot.placeType];
   const children = allSpots.filter((s) => s.parentId === spot.id);
@@ -186,10 +228,10 @@ export function SpotDetailCard({
         if (!isAdmin) return;
         e.preventDefault();
         setIsDragOver(false);
-        const file = Array.from(e.dataTransfer.files).find((f) =>
+        const files = Array.from(e.dataTransfer.files).filter((f) =>
           f.type.startsWith('image/')
         );
-        if (file) runAdminUpload(file);
+        if (files.length > 0) runAdminUpload(files);
       }}
       className={`animate-panel-enter fixed bottom-3 left-3 right-3 sm:left-auto sm:right-14 sm:bottom-5 sm:w-[370px] max-h-[74vh] flex flex-col bg-white/96 backdrop-blur-md rounded-2xl shadow-xl overflow-hidden z-30 transition-all ${
         isDragOver
@@ -208,8 +250,8 @@ export function SpotDetailCard({
           ) : (
             <>
               <Upload className="w-7 h-7 text-rose-600" />
-              <div className="text-xs font-bold">松开鼠标，直接上传为该点位全站出处图</div>
-              <div className="text-[11px] text-rose-500">支持 JPG / PNG / WebP，也支持 Ctrl+V 粘贴截图</div>
+              <div className="text-xs font-bold">松开鼠标，添加到该点位全站图集</div>
+              <div className="text-[11px] text-rose-500">支持一次拖入多张图片，也支持 Ctrl+V 粘贴截图</div>
             </>
           )}
         </div>
@@ -217,17 +259,17 @@ export function SpotDetailCard({
       {/* Header banner or image (click to open full-screen lightbox) */}
       <div
         onClick={() => {
-          if (spot.image) onPreviewImage(spot);
+          if (activeMedia) onPreviewImage(spot, safeIdx);
         }}
-        title={spot.image ? '点击查看完整原图' : undefined}
-        className={`relative h-32 shrink-0 flex items-end p-3.5 ${spot.image ? 'cursor-zoom-in' : ''}`}
+        title={activeMedia ? '点击查看完整原图' : undefined}
+        className={`relative h-36 shrink-0 flex items-end p-3.5 ${activeMedia ? 'cursor-zoom-in' : ''}`}
         style={{
           backgroundColor: category?.placeholderColor ?? '#7C5D68'
         }}
       >
-        {spot.image && (
+        {activeMedia && (
           <img
-            src={spot.image}
+            src={activeMedia.url}
             alt={spot.nameZh || spot.nameJa}
             referrerPolicy="no-referrer"
             onError={(e) => {
@@ -238,6 +280,34 @@ export function SpotDetailCard({
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15" />
+
+        {/* Gallery prev/next arrows when multiple images exist */}
+        {gallery.length > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="上一张图"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveIdx((i) => (i - 1 + gallery.length) % gallery.length);
+              }}
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="下一张图"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveIdx((i) => (i + 1) % gallery.length);
+              }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </>
+        )}
 
         {/* Top badges */}
         <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
@@ -258,12 +328,17 @@ export function SpotDetailCard({
           className="absolute top-2.5 right-2.5 flex items-center gap-1.5"
           onClick={(e) => e.stopPropagation()}
         >
-          {spot.image && (
+          {gallery.length > 1 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-black/50 text-white text-[10px] font-mono backdrop-blur-xs">
+              {safeIdx + 1}/{gallery.length}
+            </span>
+          )}
+          {activeMedia && (
             <button
               type="button"
               aria-label="查看完整原图"
               title="查看完整原图"
-              onClick={() => onPreviewImage(spot)}
+              onClick={() => onPreviewImage(spot, safeIdx)}
               className="w-7 h-7 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center transition-colors cursor-pointer"
             >
               <Maximize2 className="w-3.5 h-3.5" />
@@ -298,6 +373,96 @@ export function SpotDetailCard({
           </h2>
         </div>
       </div>
+
+      {/* Multi-image Thumbnail Strip (visible when >1 images, or always for admin to add/manage) */}
+      {(gallery.length > 1 || isAdmin) && (
+        <div className="px-3 py-2 bg-slate-50/95 border-b border-slate-200/70 shrink-0 space-y-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {gallery.map((item, i) => (
+              <button
+                key={`${item.url}-${i}`}
+                type="button"
+                onClick={() => setActiveIdx(i)}
+                className={`relative shrink-0 w-12 h-9 rounded-md overflow-hidden border-2 cursor-pointer transition-all ${
+                  i === safeIdx
+                    ? 'border-rose-500 ring-2 ring-rose-500/20'
+                    : 'border-slate-200 opacity-70 hover:opacity-100'
+                }`}
+              >
+                <img
+                  src={item.url}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  style={{ objectPosition: item.focus || '50% 50%' }}
+                  className="w-full h-full object-cover"
+                />
+                {i === 0 && gallery.length > 1 && (
+                  <span className="absolute bottom-0 inset-x-0 bg-black/65 text-[8px] text-white text-center leading-tight">
+                    封面
+                  </span>
+                )}
+              </button>
+            ))}
+
+            {isAdmin && (
+              <label
+                title="追加一张或多张图片"
+                className={`shrink-0 w-12 h-9 rounded-md border border-dashed border-rose-300 bg-rose-50/70 hover:bg-rose-100/70 text-rose-600 flex flex-col items-center justify-center cursor-pointer transition-colors ${
+                  uploading ? 'opacity-50 pointer-events-none' : ''
+                }`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span className="text-[8px] font-semibold leading-none mt-0.5">加图</span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    e.target.value = '';
+                    if (files.length > 0) runAdminUpload(files);
+                  }}
+                />
+              </label>
+            )}
+          </div>
+
+          {isAdmin && hasAdminGallery && (
+            <div className="flex items-center justify-between text-[10px] text-slate-500">
+              <span>共 {gallery.length} 张全站图（第 {safeIdx + 1} 张）</span>
+              <div className="flex items-center gap-2">
+                {safeIdx > 0 && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await onAdminSetCover(spot.id, safeIdx);
+                      setActiveIdx(0);
+                      flashMsg('已设为该点位封面图！');
+                    }}
+                    className="inline-flex items-center gap-0.5 text-amber-600 hover:text-amber-700 font-semibold cursor-pointer"
+                  >
+                    <Star className="w-3 h-3" />
+                    <span>设为封面</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await onAdminRemoveImage(spot.id, safeIdx);
+                    setActiveIdx((i) => Math.max(0, i - 1));
+                    flashMsg('已从图集删除该图片');
+                  }}
+                  className="inline-flex items-center gap-0.5 text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>删此图</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Scrollable body */}
       <div className="p-3.5 overflow-y-auto space-y-3 text-slate-700 select-text">
@@ -418,7 +583,7 @@ export function SpotDetailCard({
             WGS-84: {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
           </span>
           <div className="flex items-center gap-2.5">
-            {isAdmin && spot.image && (
+            {isAdmin && activeMedia && (
               <button
                 type="button"
                 onClick={() => {
@@ -439,16 +604,18 @@ export function SpotDetailCard({
               }}
               className="text-sky-600 hover:text-sky-700 font-medium cursor-pointer"
             >
-              {isAdmin ? '拖图 / 更换全站图' : spot.image ? '更换出处图' : '+ 设置出处图'}
+              {isAdmin ? '拖图 / 追加图集' : spot.image ? '更换出处图' : '+ 设置出处图'}
             </button>
           </div>
         </div>
 
         {/* Interactive Thumbnail Crop/Focus Adjuster (live preview in card header!) */}
-        {editingFocus && isAdmin && spot.image && (
+        {editingFocus && isAdmin && activeMedia && (
           <div className="space-y-2.5 bg-rose-50/70 p-3 rounded-xl border border-rose-200/80">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-rose-800">调整缩略图截取位置（实时预览上方封图）</span>
+              <span className="text-[11px] font-bold text-rose-800">
+                调整第 {safeIdx + 1} 张图的截取位置（实时预览上方）
+              </span>
               <span className="text-[10px] font-mono text-rose-600">{focusX}% {focusY}%</span>
             </div>
 
@@ -512,13 +679,12 @@ export function SpotDetailCard({
                 type="button"
                 disabled={savingFocus}
                 onClick={async () => {
-                  if (!spot.image) return;
+                  if (!activeMedia) return;
                   setSavingFocus(true);
                   try {
-                    await onAdminSaveFocus(spot.id, spot.image, `${focusX}% ${focusY}%`);
+                    await onAdminSaveFocus(spot.id, safeIdx, `${focusX}% ${focusY}%`);
                     setEditingFocus(false);
-                    setUploadMsg('缩略图取景位置已全站保存！');
-                    setTimeout(() => setUploadMsg(null), 2000);
+                    flashMsg('缩略图取景位置已全站保存！');
                   } finally {
                     setSavingFocus(false);
                   }
@@ -551,19 +717,20 @@ export function SpotDetailCard({
                   ) : (
                     <Upload className="w-3.5 h-3.5" />
                   )}
-                  <span>拖拽图片到本卡片，或点击选择本地图片</span>
+                  <span>拖拽单张或多张图片到本卡片，或点击批量选择</span>
                 </span>
                 <span className="text-[10px] font-normal text-rose-500">
-                  也支持直接 Ctrl+V 粘贴剪贴板截图（全站生效）
+                  也支持 Ctrl+V 粘贴截图追加至该点位图集（全站生效）
                 </span>
                 <input
                   type="file"
+                  multiple
                   accept="image/jpeg,image/png,image/webp,image/gif"
                   className="hidden"
                   onChange={(e) => {
-                    const file = e.target.files?.[0];
+                    const files = Array.from(e.target.files ?? []);
                     e.target.value = '';
-                    if (file) runAdminUpload(file);
+                    if (files.length > 0) runAdminUpload(files);
                   }}
                 />
               </label>
@@ -573,18 +740,29 @@ export function SpotDetailCard({
                 type="url"
                 value={imageDraft}
                 onChange={(e) => setImageDraft(e.target.value)}
-                placeholder={isAdmin ? '或粘贴全站出处图 URL…' : '粘贴卡面/准备莲剧集截图 URL…'}
+                placeholder={isAdmin ? '或粘贴新图片 URL（追加到图集）…' : '粘贴卡面/准备莲剧集截图 URL…'}
                 className="flex-1 bg-white text-xs px-2 py-1 rounded-lg border border-slate-200 outline-none"
               />
               <button
                 type="button"
-                onClick={() => {
-                  onSetCustomImage(spot.id, imageDraft.trim());
-                  setEditingImage(false);
+                onClick={async () => {
+                  const trimmed = imageDraft.trim();
+                  if (!trimmed) return;
+                  if (isAdmin) {
+                    const prevCount = hasAdminGallery ? gallery.length : 0;
+                    await onAdminAddImageUrl(spot.id, trimmed);
+                    setImageDraft('');
+                    setEditingImage(false);
+                    setActiveIdx(prevCount);
+                    flashMsg('已追加图片链接到全站图集！');
+                  } else {
+                    onSetCustomImage(spot.id, trimmed);
+                    setEditingImage(false);
+                  }
                 }}
                 className="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-semibold cursor-pointer"
               >
-                保存
+                {isAdmin ? '追加' : '保存'}
               </button>
             </div>
           </div>

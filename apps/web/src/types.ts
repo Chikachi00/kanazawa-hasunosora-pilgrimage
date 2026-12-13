@@ -31,6 +31,12 @@ export type SpotStatus =
 
 export type WeekdayCode = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
 
+export interface SpotMediaItem {
+  url: string;
+  focus?: string;
+  caption?: string;
+}
+
 export interface Spot {
   id: string;
   nameJa: string;
@@ -50,6 +56,7 @@ export interface Spot {
   status?: SpotStatus;
   image?: string;
   imageFocus?: string;
+  gallery?: SpotMediaItem[];
   anitabiId?: string;
 }
 

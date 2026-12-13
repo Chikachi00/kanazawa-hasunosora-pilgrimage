@@ -7,6 +7,7 @@ import type {
   RegionsFile,
   SourceTagId,
   Spot,
+  SpotMediaItem,
   WeekdayCode
 } from './types';
 import { BASEMAPS, type BasemapId } from './constants/basemaps';
@@ -23,7 +24,7 @@ import {
   checkIsAdmin,
   deleteGlobalSpotMedia,
   fetchGlobalSpotMedia,
-  saveGlobalSpotMedia,
+  saveGlobalSpotGallery,
   supabase,
   uploadSpotImageFile,
   type SpotMediaOverride,
@@ -61,7 +62,7 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [adminMediaOpen, setAdminMediaOpen] = useState(false);
-  const [lightboxSpot, setLightboxSpot] = useState<Spot | null>(null);
+  const [lightboxState, setLightboxState] = useState<{ spot: Spot; index: number } | null>(null);
   const [globalSpotMedia, setGlobalSpotMedia] = useState<Record<string, SpotMediaOverride>>({});
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [profile, setProfile] = useState<UserProfile>(() => {
@@ -237,34 +238,73 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleAdminUploadSpotFile = async (spotId: string, file: File) => {
+  const applyGalleryUpdate = async (spotId: string, nextGallery: SpotMediaItem[]) => {
+    if (!user || !isAdmin) throw new Error('仅管理员可操作全站图库');
+    await saveGlobalSpotGallery(spotId, nextGallery, user.id);
+    setGlobalSpotMedia((prev) => {
+      const next = { ...prev };
+      if (nextGallery.length === 0) {
+        delete next[spotId];
+      } else {
+        next[spotId] = {
+          url: nextGallery[0].url,
+          focus: nextGallery[0].focus || '50% 25%',
+          gallery: nextGallery
+        };
+      }
+      return next;
+    });
+  };
+
+  const handleAdminUploadSpotFiles = async (spotId: string, files: File[]) => {
     if (!user || !isAdmin) throw new Error('仅管理员可上传全站图片');
-    const publicUrl = await uploadSpotImageFile(spotId, file);
-    const prevFocus = globalSpotMedia[spotId]?.focus || '50% 25%';
-    await saveGlobalSpotMedia(spotId, publicUrl, user.id, prevFocus);
-    setGlobalSpotMedia((prev) => ({
-      ...prev,
-      [spotId]: { url: publicUrl, focus: prevFocus }
-    }));
+    const valid = files.filter((f) => f.type.startsWith('image/'));
+    if (valid.length === 0) return;
+    const urls = await Promise.all(valid.map((f) => uploadSpotImageFile(spotId, f)));
+    const existing = globalSpotMedia[spotId]?.gallery ?? [];
+    const appended: SpotMediaItem[] = urls.map((url) => ({ url, focus: '50% 25%' }));
+    await applyGalleryUpdate(spotId, [...existing, ...appended]);
   };
 
-  const handleAdminSaveSpotUrl = async (spotId: string, url: string) => {
+  const handleAdminAddSpotUrl = async (spotId: string, url: string) => {
     if (!user || !isAdmin) throw new Error('仅管理员可保存全站图片');
-    const prevFocus = globalSpotMedia[spotId]?.focus || '50% 25%';
-    await saveGlobalSpotMedia(spotId, url, user.id, prevFocus);
-    setGlobalSpotMedia((prev) => ({
-      ...prev,
-      [spotId]: { url, focus: prevFocus }
-    }));
+    const trimmed = url.trim();
+    if (!trimmed) return;
+    const existing = globalSpotMedia[spotId]?.gallery ?? [];
+    await applyGalleryUpdate(spotId, [...existing, { url: trimmed, focus: '50% 25%' }]);
   };
 
-  const handleAdminSaveSpotFocus = async (spotId: string, imageUrl: string, focus: string) => {
+  const handleAdminSaveSpotFocus = async (spotId: string, index: number, focus: string) => {
     if (!user || !isAdmin) throw new Error('仅管理员可保存取景位置');
-    await saveGlobalSpotMedia(spotId, imageUrl, user.id, focus);
-    setGlobalSpotMedia((prev) => ({
-      ...prev,
-      [spotId]: { url: imageUrl, focus }
-    }));
+    const existing = globalSpotMedia[spotId]?.gallery;
+    const baseSpot = spots.find((s) => s.id === spotId);
+    const list: SpotMediaItem[] =
+      existing && existing.length > 0
+        ? existing.map((item) => ({ ...item }))
+        : baseSpot?.image
+          ? [{ url: baseSpot.image, focus: baseSpot.imageFocus || '50% 50%' }]
+          : [];
+    if (!list[index]) return;
+    list[index] = { ...list[index], focus };
+    await applyGalleryUpdate(spotId, list);
+  };
+
+  const handleAdminSetCover = async (spotId: string, index: number) => {
+    if (!user || !isAdmin) throw new Error('仅管理员可调整封面');
+    const existing = globalSpotMedia[spotId]?.gallery;
+    if (!existing || index <= 0 || index >= existing.length) return;
+    const next = [...existing];
+    const [picked] = next.splice(index, 1);
+    next.unshift(picked);
+    await applyGalleryUpdate(spotId, next);
+  };
+
+  const handleAdminRemoveImage = async (spotId: string, index: number) => {
+    if (!user || !isAdmin) throw new Error('仅管理员可删除图片');
+    const existing = globalSpotMedia[spotId]?.gallery;
+    if (!existing || index < 0 || index >= existing.length) return;
+    const next = existing.filter((_, i) => i !== index);
+    await applyGalleryUpdate(spotId, next);
   };
 
   const handleAdminResetSpotMedia = async (spotId: string) => {
@@ -279,7 +319,7 @@ export default function App() {
 
   const handleSetCustomImage = (spotId: string, url: string) => {
     if (isAdmin && user && url) {
-      handleAdminSaveSpotUrl(spotId, url).catch(() => {});
+      handleAdminAddSpotUrl(spotId, url).catch(() => {});
       return;
     }
     setCustomImages((prev) => {
@@ -370,8 +410,9 @@ export default function App() {
       const globalItem = globalSpotMedia[s.id];
       const img = customImages[s.id] || globalItem?.url || s.image;
       const focus = globalItem?.focus || s.imageFocus;
-      if (img === s.image && focus === s.imageFocus) return s;
-      return { ...s, image: img, imageFocus: focus };
+      const gallery = globalItem?.gallery;
+      if (img === s.image && focus === s.imageFocus && !gallery) return s;
+      return { ...s, image: img, imageFocus: focus, gallery };
     });
   }, [spots, globalSpotMedia, customImages]);
 
@@ -553,7 +594,9 @@ export default function App() {
         }}
         onHoverSpot={setHoveredSpotId}
         onPreviewSpotImage={(spot) => {
-          if (spot.image) setLightboxSpot(spot);
+          if (spot.gallery?.length || spot.image) {
+            setLightboxState({ spot, index: 0 });
+          }
         }}
         onBoundsChange={setBounds}
       />
@@ -706,10 +749,15 @@ export default function App() {
           onToggleChecked={toggleChecked}
           onToggleFavorite={toggleFavorite}
           onSetCustomImage={handleSetCustomImage}
-          onAdminUploadImage={handleAdminUploadSpotFile}
+          onAdminUploadImages={handleAdminUploadSpotFiles}
+          onAdminAddImageUrl={handleAdminAddSpotUrl}
           onAdminSaveFocus={handleAdminSaveSpotFocus}
-          onPreviewImage={(spot) => {
-            if (spot.image) setLightboxSpot(spot);
+          onAdminSetCover={handleAdminSetCover}
+          onAdminRemoveImage={handleAdminRemoveImage}
+          onPreviewImage={(spot, index) => {
+            if (spot.gallery?.length || spot.image) {
+              setLightboxState({ spot, index });
+            }
           }}
           onSelectSpot={handleSelectSpot}
           onClose={() => setSelectedSpotId(null)}
@@ -721,8 +769,8 @@ export default function App() {
           spots={hydratedSpots}
           categories={categories}
           globalOverrides={globalSpotMedia}
-          onUploadFile={handleAdminUploadSpotFile}
-          onSaveUrl={handleAdminSaveSpotUrl}
+          onUploadFiles={handleAdminUploadSpotFiles}
+          onSaveUrl={handleAdminAddSpotUrl}
           onResetOverride={handleAdminResetSpotMedia}
           onJumpToSpot={(spot) => handleSelectSpot(spot)}
           onClose={() => setAdminMediaOpen(false)}
@@ -730,12 +778,24 @@ export default function App() {
       )}
 
       {/* Full-Screen Uncropped Image Lightbox */}
-      {lightboxSpot?.image && (
+      {lightboxState && (
         <ImageLightbox
-          src={lightboxSpot.image}
-          title={lightboxSpot.nameZh || lightboxSpot.nameJa}
-          subtitle={lightboxSpot.description}
-          onClose={() => setLightboxSpot(null)}
+          images={
+            lightboxState.spot.gallery && lightboxState.spot.gallery.length > 0
+              ? lightboxState.spot.gallery
+              : lightboxState.spot.image
+                ? [
+                    {
+                      url: lightboxState.spot.image,
+                      focus: lightboxState.spot.imageFocus || '50% 50%'
+                    }
+                  ]
+                : []
+          }
+          initialIndex={lightboxState.index}
+          title={lightboxState.spot.nameZh || lightboxState.spot.nameJa}
+          subtitle={lightboxState.spot.description}
+          onClose={() => setLightboxState(null)}
         />
       )}
 

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import type { SpotMediaItem } from '../types';
 
 export const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL || 'https://mfgwzqitwjhbdvpxvrfp.supabase.co';
@@ -44,19 +45,31 @@ export async function checkIsAdmin(email?: string | null): Promise<boolean> {
 export interface SpotMediaOverride {
   url: string;
   focus: string;
+  gallery: SpotMediaItem[];
 }
 
 export async function fetchGlobalSpotMedia(): Promise<Record<string, SpotMediaOverride>> {
   const { data, error } = await supabase
     .from('spot_media_overrides')
-    .select('spot_id, image_url, image_focus');
+    .select('spot_id, image_url, image_focus, gallery');
   if (error || !Array.isArray(data)) return {};
   const map: Record<string, SpotMediaOverride> = {};
   for (const row of data) {
-    if (row.spot_id && row.image_url) {
+    if (!row.spot_id) continue;
+    const rawGallery = Array.isArray(row.gallery)
+      ? (row.gallery as SpotMediaItem[]).filter((g) => Boolean(g?.url))
+      : [];
+    const gallery: SpotMediaItem[] =
+      rawGallery.length > 0
+        ? rawGallery
+        : row.image_url
+          ? [{ url: row.image_url, focus: row.image_focus || '50% 50%' }]
+          : [];
+    if (gallery.length > 0) {
       map[row.spot_id] = {
-        url: row.image_url,
-        focus: row.image_focus || '50% 50%'
+        url: gallery[0].url,
+        focus: gallery[0].focus || row.image_focus || '50% 50%',
+        gallery
       };
     }
   }
@@ -66,7 +79,8 @@ export async function fetchGlobalSpotMedia(): Promise<Record<string, SpotMediaOv
 export async function uploadSpotImageFile(spotId: string, file: File): Promise<string> {
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
   const safeSpotId = spotId.replace(/[^a-zA-Z0-9_-]/g, '_');
-  const filePath = `${safeSpotId}-${Date.now()}.${ext || 'jpg'}`;
+  const rand = Math.random().toString(36).slice(2, 7);
+  const filePath = `${safeSpotId}-${Date.now()}-${rand}.${ext || 'jpg'}`;
 
   const { error: uploadError } = await supabase.storage
     .from('spot-images')
@@ -83,20 +97,34 @@ export async function uploadSpotImageFile(spotId: string, file: File): Promise<s
   return data.publicUrl;
 }
 
-export async function saveGlobalSpotMedia(
+export async function saveGlobalSpotGallery(
   spotId: string,
-  imageUrl: string,
-  userId: string,
-  imageFocus = '50% 50%'
+  gallery: SpotMediaItem[],
+  userId: string
 ): Promise<void> {
+  if (gallery.length === 0) {
+    await deleteGlobalSpotMedia(spotId);
+    return;
+  }
+  const cover = gallery[0];
   const { error } = await supabase.from('spot_media_overrides').upsert({
     spot_id: spotId,
-    image_url: imageUrl,
-    image_focus: imageFocus,
+    image_url: cover.url,
+    image_focus: cover.focus || '50% 25%',
+    gallery,
     updated_by: userId,
     updated_at: new Date().toISOString()
   });
   if (error) throw new Error(error.message);
+}
+
+export async function saveGlobalSpotMedia(
+  spotId: string,
+  imageUrl: string,
+  userId: string,
+  imageFocus = '50% 25%'
+): Promise<void> {
+  await saveGlobalSpotGallery(spotId, [{ url: imageUrl, focus: imageFocus }], userId);
 }
 
 export async function deleteGlobalSpotMedia(spotId: string): Promise<void> {
