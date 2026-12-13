@@ -20,6 +20,8 @@ import { NearbyPointCard } from './components/NearbyPointCard';
 import { AuthModal } from './components/AuthModal';
 import { AdminMediaModal } from './components/AdminMediaModal';
 import { ImageLightbox } from './components/ImageLightbox';
+import { SettingsModal } from './components/SettingsModal';
+import { useI18n } from './i18n/LocaleContext';
 import {
   deleteGlobalSpotCoord,
   deleteGlobalSpotMedia,
@@ -43,6 +45,7 @@ const CUSTOM_IMAGES_KEY = 'hasunosora_pilgrimage_custom_images_v1';
 const PROFILE_KEY = 'hasunosora_pilgrimage_profile_v1';
 
 export default function App() {
+  const { t, switching } = useI18n();
   const mapRef = useRef<MapCanvasHandle | null>(null);
 
   const [spots, setSpots] = useState<Spot[]>([]);
@@ -87,6 +90,7 @@ export default function App() {
   const isAdmin = adminRole !== null;
   const isOwner = adminRole === 'owner';
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [adminMediaOpen, setAdminMediaOpen] = useState(false);
   const [adminModalTab, setAdminModalTab] = useState<'media' | 'team'>('media');
   const [lightboxState, setLightboxState] = useState<{ spot: Spot; index: number } | null>(null);
@@ -701,7 +705,11 @@ export default function App() {
       />
 
       {/* Top Floating HUD (Anitabi 1:1 layout) */}
-      <div className="pointer-events-none fixed top-3 left-3 right-3 z-20 flex flex-col sm:flex-row sm:items-start gap-2">
+      <div
+        className={`pointer-events-none fixed top-3 left-3 right-3 z-20 flex flex-col sm:flex-row sm:items-start gap-2 transition-opacity duration-150 ${
+          switching ? 'opacity-85' : 'opacity-100'
+        }`}
+      >
         {/* Left column: Search bar + 3-column viewport-synced thumbnail grid */}
         <SpotGridPanel
           query={query}
@@ -746,6 +754,7 @@ export default function App() {
                 }}
                 onSelectWeekday={setSelectedWeekday}
                 onExportCheckins={handleExportCheckins}
+                onOpenSettings={() => setSettingsOpen(true)}
                 onOpenAuth={() => setAuthModalOpen(true)}
                 onOpenAdminMedia={() => {
                   setAdminModalTab('media');
@@ -783,7 +792,7 @@ export default function App() {
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                {bm.label}
+                {t.basemaps[bm.id]}
               </button>
             ))}
           </div>
@@ -792,8 +801,8 @@ export default function App() {
         <button
           type="button"
           onClick={() => mapRef.current?.locateUser()}
-          title="定位我的位置"
-          aria-label="定位我的位置"
+          title={t.locateMe}
+          aria-label={t.locateMe}
           className="hud-surface w-9 h-9 rounded-xl hover:bg-white active:scale-95 transition-[background-color,transform] flex items-center justify-center text-slate-700 cursor-pointer"
         >
           <LocateFixed className="w-4 h-4" />
@@ -804,8 +813,8 @@ export default function App() {
           onClick={() => setBasemapMenuOpen((v) => !v)}
           aria-haspopup="menu"
           aria-expanded={basemapMenuOpen}
-          title="切换地图底图"
-          aria-label="切换地图底图"
+          title={t.switchBasemap}
+          aria-label={t.switchBasemap}
           className={`w-9 h-9 rounded-xl active:scale-95 transition-[background-color,transform] flex items-center justify-center cursor-pointer ${
             basemapMenuOpen
               ? 'bg-rose-600 text-white shadow-md'
@@ -819,8 +828,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => mapRef.current?.zoomIn()}
-            title="放大地图"
-            aria-label="放大地图"
+            title={t.zoomIn}
+            aria-label={t.zoomIn}
             className="w-9 h-9 hover:bg-slate-100/90 active:bg-slate-200/70 flex items-center justify-center text-slate-700 border-b border-slate-200/70 cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" />
@@ -828,8 +837,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => mapRef.current?.zoomOut()}
-            title="缩小地图"
-            aria-label="缩小地图"
+            title={t.zoomOut}
+            aria-label={t.zoomOut}
             className="w-9 h-9 hover:bg-slate-100/90 active:bg-slate-200/70 flex items-center justify-center text-slate-700 border-b border-slate-200/70 cursor-pointer transition-colors"
           >
             <Minus className="w-4 h-4" />
@@ -837,8 +846,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => mapRef.current?.resetNorth()}
-            title="指北复位"
-            aria-label="指北复位"
+            title={t.resetNorth}
+            aria-label={t.resetNorth}
             className="w-9 h-9 hover:bg-slate-100/90 active:bg-slate-200/70 flex items-center justify-center text-slate-700 cursor-pointer transition-colors"
           >
             <Compass className="w-4 h-4" />
@@ -949,6 +958,16 @@ export default function App() {
           title={lightboxState.spot.nameZh || lightboxState.spot.nameJa}
           subtitle={lightboxState.spot.description}
           onClose={() => setLightboxState(null)}
+        />
+      )}
+
+      {/* Settings & Language Modal */}
+      {settingsOpen && (
+        <SettingsModal
+          basemapId={basemapId}
+          onSelectBasemap={setBasemapId}
+          onExportCheckins={handleExportCheckins}
+          onClose={() => setSettingsOpen(false)}
         />
       )}
 

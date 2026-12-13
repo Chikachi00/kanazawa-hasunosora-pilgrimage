@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Search, X, ChevronUp, ChevronDown, CheckCircle2, AlertTriangle, Images } from 'lucide-react';
 import type { CategoryConfig, Spot, WeekdayCode } from '../types';
 import { PLACE_TYPE_META } from '../constants/basemaps';
+import { useI18n } from '../i18n/LocaleContext';
+import { getSpotTitle } from '../i18n/translations';
 
 interface SpotGridPanelProps {
   query: string;
@@ -32,6 +34,7 @@ export function SpotGridPanel({
   onSelectSpot,
   onHoverSpot
 }: SpotGridPanelProps) {
+  const { locale, t } = useI18n();
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -58,10 +61,10 @@ export function SpotGridPanel({
         <input
           ref={searchInputRef}
           type="search"
-          aria-label="搜索巡礼城市、地标、日语名或卡面"
+          aria-label={t.searchAria}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="城市、地标、日语名、卡面..."
+          placeholder={t.searchPlaceholder}
           className="w-full bg-transparent text-[13.5px] text-slate-800 placeholder:text-slate-400 outline-none"
         />
         {query && (
@@ -69,7 +72,7 @@ export function SpotGridPanel({
             type="button"
             onClick={() => onQueryChange('')}
             className="p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
-            aria-label="清空搜索"
+            aria-label={t.clearSearch}
           >
             <X className="w-4 h-4" />
           </button>
@@ -79,7 +82,7 @@ export function SpotGridPanel({
           onClick={onToggleCollapsed}
           aria-expanded={!collapsed}
           className="tabular-nums ml-1.5 pl-2 border-l border-slate-200/80 text-slate-500 hover:text-slate-800 flex items-center gap-0.5 text-[11px] font-semibold shrink-0 cursor-pointer"
-          title={collapsed ? '展开视野地标网格' : '收起视野地标网格'}
+          title={collapsed ? t.expandGrid : t.collapseGrid}
         >
           <span>{visibleSpots.length}</span>
           {collapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
@@ -91,9 +94,9 @@ export function SpotGridPanel({
         <div className="max-h-[228px] sm:max-h-[268px] overflow-y-auto no-scrollbar rounded-[6px]">
           {visibleSpots.length === 0 ? (
             <div className="bg-white/95 backdrop-blur-md rounded-[8px] p-4 text-center shadow-md border border-slate-200/70">
-              <p className="text-xs text-slate-500">当前地图视野内没有匹配的巡礼点</p>
+              <p className="text-xs text-slate-500">{t.noSpotsInView}</p>
               <p className="text-[11px] text-slate-400 mt-1">
-                当前筛选共 {totalFilteredCount} 处，可缩小地图或从右上角跳转其他城市
+                {t.noSpotsHint(totalFilteredCount)}
               </p>
             </div>
           ) : (
@@ -195,7 +198,7 @@ export function SpotGridPanel({
                         }`}
                         style={{ color: captionTextColor }}
                       >
-                        {spot.nameZh || spot.nameJa}
+                        {getSpotTitle(spot, locale)}
                       </span>
                     </div>
                   </button>

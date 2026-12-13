@@ -238,6 +238,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     val checkedIds by repository.checkedIdsFlow.collectAsState(initial = emptySet())
     val favoriteIds by repository.favoriteIdsFlow.collectAsState(initial = emptySet())
     val profile by repository.profileFlow.collectAsState(initial = LocalProfile())
+    val localePref by repository.localePrefFlow.collectAsState(initial = "auto")
+    val strings = remember(localePref) { resolveAppStrings(localePref) }
 
     val mapController = remember { MapController() }
 
@@ -446,7 +448,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         Box(modifier = Modifier.weight(1f)) {
                             if (searchQuery.isEmpty()) {
                                 Text(
-                                    text = "搜索莲之空地标、日语名、卡面…",
+                                    text = strings.searchPlaceholder,
                                     fontSize = 13.sp,
                                     color = Color(0xFF94A3B8),
                                     maxLines = 1,
@@ -508,7 +510,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = "✕ 清除",
+                                        text = strings.clearFilter,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White
@@ -559,7 +561,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         .border(1.dp, catColor.copy(alpha = 0.45f), CircleShape)
                                 )
                                 Text(
-                                    text = cat.label,
+                                    text = strings.categoryLabels[cat.id] ?: cat.label,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF1E293B).copy(alpha = if (isDimmed) 0.65f else 1f),
@@ -1133,10 +1135,15 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 profile = profile,
                 authSession = authSession,
                 adminRole = adminRole,
+                localePref = localePref,
+                strings = strings,
                 allSpots = allSpots,
                 categories = categories,
                 checkedIds = checkedIds,
                 favoriteIds = favoriteIds,
+                onChangeLocale = { next ->
+                    scope.launch { repository.setLocalePref(next) }
+                },
                 onSaveProfile = { name, handle, avatar ->
                     scope.launch { repository.updateProfile(name, handle, avatar) }
                 },
@@ -1228,7 +1235,11 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 modifier = Modifier.size(21.dp)
                             )
                             Text(
-                                text = tab.label,
+                                text = when (tab) {
+                                    BottomTab.MAP -> strings.tabMap
+                                    BottomTab.FAVORITES -> strings.tabFavorites
+                                    BottomTab.PROFILE -> strings.tabProfile
+                                },
                                 fontSize = 10.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (selected) Color(0xFFE11D48) else Color(0xFF64748B)
@@ -1368,7 +1379,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("日语原名", fontSize = 10.sp, color = Color(0xFF94A3B8))
+                                Text(strings.originalJaName, fontSize = 10.sp, color = Color(0xFF94A3B8))
                                 Text(
                                     text = detailSpot.nameJa,
                                     fontSize = 13.sp,
@@ -1473,7 +1484,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text(if (isChecked) "已打卡" else "标记打卡")
+                            Text(if (isChecked) strings.checkedIn else strings.markCheckIn)
                         }
 
                         Button(
@@ -1488,7 +1499,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text("Google 地图导航")
+                            Text(strings.googleMapsNav)
                         }
                     }
                 }

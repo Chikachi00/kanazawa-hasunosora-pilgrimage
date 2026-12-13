@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { CategoryConfig, SourceTagId } from '../types';
+import { useI18n } from '../i18n/LocaleContext';
 
 interface CategoryBarProps {
   categories: CategoryConfig[];
@@ -39,6 +40,7 @@ export function CategoryBar({
   onToggleCategory,
   onResetCategories
 }: CategoryBarProps) {
+  const { t } = useI18n();
   const [hoveredCat, setHoveredCat] = useState<CategoryConfig | null>(null);
   const hasFilter = activeCategories.size > 0;
 
@@ -55,13 +57,14 @@ export function CategoryBar({
           const count = viewportCounts[cat.id] ?? 0;
           const isDimmed = hasFilter && !isActive;
           const meta = CATEGORY_META[cat.id];
+          const tr = t.categories[cat.id];
 
           return (
             <button
               key={cat.id}
               type="button"
               aria-pressed={isActive}
-              aria-label={`${cat.fullLabel}，当前视野 ${count} 处`}
+              aria-label={`${tr.fullLabel} ${t.spotsCount(count)}`}
               onClick={() => onToggleCategory(cat.id)}
               className={`shrink-0 h-9 pl-1 pr-2 rounded-full backdrop-blur-md flex items-center gap-1.5 cursor-pointer active:scale-95 transition-[transform,opacity,border-color,box-shadow] duration-200 ${
                 isActive
@@ -78,10 +81,10 @@ export function CategoryBar({
                 className="w-7 h-7 rounded-full overflow-hidden shrink-0 bg-white border"
                 style={{ borderColor: `${cat.color}66` }}
               >
-                <img src={meta.src} alt={meta.member} className="w-full h-full object-cover" />
+                <img src={meta.src} alt={tr.member} className="w-full h-full object-cover" />
               </span>
               <span className="text-xs font-bold text-slate-800 whitespace-nowrap">
-                {cat.label}
+                {tr.label}
               </span>
               <span
                 className="tabular-nums min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center"
@@ -104,6 +107,7 @@ export function CategoryBar({
           const count = viewportCounts[cat.id] ?? 0;
           const isDimmed = hasFilter && !isActive;
           const meta = CATEGORY_META[cat.id];
+          const tr = t.categories[cat.id];
 
           if (isActive) {
             return (
@@ -111,7 +115,7 @@ export function CategoryBar({
                 key={cat.id}
                 type="button"
                 aria-pressed={true}
-                aria-label={`取消筛选 ${cat.fullLabel}，当前视野 ${count} 处`}
+                aria-label={`${tr.fullLabel} ${t.spotsCount(count)}`}
                 onClick={() => onToggleCategory(cat.id)}
                 onMouseEnter={() => setHoveredCat(cat)}
                 onMouseLeave={() => setHoveredCat((prev) => (prev?.id === cat.id ? null : prev))}
@@ -122,17 +126,17 @@ export function CategoryBar({
                 }}
               >
                 <span className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-white border border-slate-100 shadow-xs">
-                  <img src={meta.src} alt={meta.member} className="w-full h-full object-cover" />
+                  <img src={meta.src} alt={tr.member} className="w-full h-full object-cover" />
                 </span>
                 <span className="flex flex-col items-start leading-tight text-left">
                   <span className="text-xs font-bold text-slate-900 whitespace-nowrap">
-                    {cat.label}
+                    {tr.label}
                   </span>
                   <span
                     className="tabular-nums text-[10px] font-semibold whitespace-nowrap"
                     style={{ color: getReadableOnWhite(cat) }}
                   >
-                    {meta.member} · {count} 处
+                    {tr.member} · {t.spotsCount(count)}
                   </span>
                 </span>
               </button>
@@ -144,7 +148,7 @@ export function CategoryBar({
               key={cat.id}
               type="button"
               aria-pressed={false}
-              aria-label={`${cat.fullLabel}，当前视野 ${count} 处`}
+              aria-label={`${tr.fullLabel} ${t.spotsCount(count)}`}
               onClick={() => onToggleCategory(cat.id)}
               onMouseEnter={() => setHoveredCat(cat)}
               onMouseLeave={() => setHoveredCat((prev) => (prev?.id === cat.id ? null : prev))}
@@ -158,7 +162,7 @@ export function CategoryBar({
                   className="block w-full h-full rounded-full overflow-hidden border-2 bg-white shadow-sm group-hover:shadow-md transition-shadow"
                   style={{ borderColor: cat.color }}
                 >
-                  <img src={meta.src} alt={meta.member} className="w-full h-full object-cover" />
+                  <img src={meta.src} alt={tr.member} className="w-full h-full object-cover" />
                 </span>
                 <span
                   className="tabular-nums absolute -top-1 -right-1 min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center shadow-xs border border-white"
@@ -176,7 +180,7 @@ export function CategoryBar({
                 className="-mt-1.5 relative z-10 px-1.5 py-[1px] rounded-full bg-white/95 backdrop-blur-sm border shadow-xs text-[10px] font-bold text-slate-800 leading-tight whitespace-nowrap select-none"
                 style={{ borderColor: `${cat.color}66` }}
               >
-                {meta.plate}
+                {tr.plate}
               </span>
             </button>
           );
@@ -192,7 +196,7 @@ export function CategoryBar({
               onClick={onResetCategories}
               className="animate-pill-reveal px-3 py-0.5 rounded-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-[11px] font-semibold shadow-sm transition-[background-color,transform] cursor-pointer"
             >
-              ✕ 清除筛选
+              {t.clearFilter}
             </button>
           )}
           {hoveredCat && (
@@ -202,7 +206,7 @@ export function CategoryBar({
                 style={{ backgroundColor: hoveredCat.color }}
               />
               <span>
-                {hoveredCat.fullLabel} · {viewportCounts[hoveredCat.id] ?? 0} 处
+                {t.categories[hoveredCat.id].fullLabel} · {t.spotsCount(viewportCounts[hoveredCat.id] ?? 0)}
               </span>
             </span>
           )}

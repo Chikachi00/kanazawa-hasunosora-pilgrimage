@@ -43,6 +43,7 @@ class PilgrimageRepository(private val context: Context) {
     private val accessTokenKey = stringPreferencesKey("sb_access_token")
     private val userIdKey = stringPreferencesKey("sb_user_id")
     private val userEmailKey = stringPreferencesKey("sb_user_email")
+    private val localePrefKey = stringPreferencesKey("app_locale_pref")
 
     fun loadSpots(): List<Spot> {
         val raw = context.assets.open("data/hasunosora.json").bufferedReader().use { it.readText() }
@@ -77,6 +78,16 @@ class PilgrimageRepository(private val context: Context) {
             handle = prefs[handleKey] ?: "",
             avatarUrl = prefs[avatarUrlKey] ?: prefs[googleAvatarKey] ?: ""
         )
+    }
+
+    val localePrefFlow: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[localePrefKey] ?: "auto"
+    }
+
+    suspend fun setLocalePref(pref: String) {
+        context.dataStore.edit { prefs ->
+            prefs[localePrefKey] = pref
+        }
     }
 
     val authSessionFlow: Flow<AuthSession?> = context.dataStore.data.map { prefs ->

@@ -25,8 +25,10 @@ import {
   Share2
 } from 'lucide-react';
 import type { CategoryConfig, Spot, SpotMediaItem, WeekdayCode } from '../types';
-import { PLACE_TYPE_META, WEEKDAYS } from '../constants/basemaps';
+import { PLACE_TYPE_META } from '../constants/basemaps';
 import { parseCoordsInput } from '../utils/geo';
+import { useI18n } from '../i18n/LocaleContext';
+import { getSpotTitle } from '../i18n/translations';
 
 interface SpotDetailCardProps {
   spot: Spot;
@@ -90,6 +92,7 @@ export function SpotDetailCard({
   onSelectSpot,
   onClose
 }: SpotDetailCardProps) {
+  const { locale, t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [editingImage, setEditingImage] = useState(false);
   const [editingFocus, setEditingFocus] = useState(false);
@@ -219,9 +222,7 @@ export function SpotDetailCard({
 
   const closedDaysLabel =
     spot.closedDays && spot.closedDays.length > 0
-      ? spot.closedDays
-          .map((d) => WEEKDAYS.find((w) => w.code === d)?.label ?? d)
-          .join('、') + '定休'
+      ? spot.closedDays.map((d) => t.weekdays[d] ?? d).join('、') + t.closedSuffix
       : null;
 
   const googleMapsUrl = spot.googleQuery
@@ -381,7 +382,7 @@ export function SpotDetailCard({
               const url = `${window.location.origin}${window.location.pathname}?spot=${encodeURIComponent(spot.id)}`;
               try {
                 await navigator.clipboard.writeText(url);
-                flashMsg('已复制点位直达分享链接！');
+                flashMsg(t.shareCopied);
               } catch {
                 flashMsg(url);
               }
@@ -415,7 +416,7 @@ export function SpotDetailCard({
         {/* Title */}
         <div className="relative z-10 w-full pr-6">
           <h2 className="text-base font-bold text-white leading-snug line-clamp-2">
-            {spot.nameZh || spot.nameJa}
+            {getSpotTitle(spot, locale)}
           </h2>
         </div>
       </div>
@@ -515,7 +516,7 @@ export function SpotDetailCard({
         {/* Original Japanese Name + Copy */}
         <div className="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
           <div className="min-w-0">
-            <div className="text-[10px] text-slate-400">日语原名（用于检索）</div>
+            <div className="text-[10px] text-slate-400">{t.originalJaName}</div>
             <div className="text-xs font-semibold text-slate-800 truncate">{spot.nameJa}</div>
           </div>
           <button
@@ -526,12 +527,12 @@ export function SpotDetailCard({
             {copied ? (
               <>
                 <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="text-emerald-600">已复制</span>
+                <span className="text-emerald-600">{t.copied}</span>
               </>
             ) : (
               <>
                 <Copy className="w-3.5 h-3.5" />
-                <span>复制</span>
+                <span>{t.copy}</span>
               </>
             )}
           </button>
@@ -546,7 +547,8 @@ export function SpotDetailCard({
           >
             <span className="flex items-center gap-1.5 truncate">
               <MapPin className="w-3.5 h-3.5 shrink-0" />
-              位于：{parentSpot.nameZh || parentSpot.nameJa}
+              {t.locatedIn}
+              {getSpotTitle(parentSpot, locale)}
             </span>
             <ChevronRight className="w-3.5 h-3.5 shrink-0" />
           </button>
@@ -558,13 +560,13 @@ export function SpotDetailCard({
             {isClosedSelectedDay && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-100 text-red-700 border border-red-200">
                 <CalendarOff className="w-3 h-3" />
-                所选日期可能定休
+                {t.closedSelectedDay}
               </span>
             )}
             {spot.reservationRequired && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-100 text-orange-800 border border-orange-200">
                 <AlertTriangle className="w-3 h-3" />
-                需提前预约
+                {t.reservationRequired}
               </span>
             )}
             {spot.status && spot.status !== 'open' && STATUS_LABELS[spot.status] && (
@@ -572,7 +574,7 @@ export function SpotDetailCard({
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${STATUS_LABELS[spot.status].tone}`}
               >
                 <AlertTriangle className="w-3 h-3" />
-                {STATUS_LABELS[spot.status].text}
+                {t.statusLabels[spot.status] || STATUS_LABELS[spot.status].text}
               </span>
             )}
           </div>
@@ -603,7 +605,7 @@ export function SpotDetailCard({
         {children.length > 0 && (
           <div className="space-y-1.5">
             <div className="text-[11px] font-semibold text-slate-500">
-              包含子点位（{children.length}）
+              {t.childSpots(children.length)}
             </div>
             <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
               {children.map((child) => (
@@ -628,7 +630,7 @@ export function SpotDetailCard({
           <span className="font-mono truncate">
             {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
             {hasCoordOverride && (
-              <span className="ml-1 text-emerald-600 font-sans font-semibold">· 已校准</span>
+              <span className="ml-1 text-emerald-600 font-sans font-semibold">{t.calibratedTag}</span>
             )}
           </span>
           <div className="flex items-center gap-2 shrink-0">
@@ -650,7 +652,7 @@ export function SpotDetailCard({
                 className="inline-flex items-center gap-0.5 text-emerald-600 hover:text-emerald-700 font-semibold cursor-pointer"
               >
                 <Crosshair className="w-3 h-3" />
-                <span>校准坐标</span>
+                <span>{t.calibrateCoord}</span>
               </button>
             )}
             {isAdmin && activeMedia && (
@@ -666,7 +668,7 @@ export function SpotDetailCard({
                 className="inline-flex items-center gap-0.5 text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
               >
                 <SlidersHorizontal className="w-3 h-3" />
-                <span>取景</span>
+                <span>{t.framing}</span>
               </button>
             )}
             <button
@@ -680,7 +682,7 @@ export function SpotDetailCard({
               }}
               className="text-sky-600 hover:text-sky-700 font-medium cursor-pointer"
             >
-              {isAdmin ? '加图' : spot.image ? '更换出处图' : '+ 设置出处图'}
+              {isAdmin ? t.addPhoto : spot.image ? t.addPhoto : `+ ${t.addPhoto}`}
             </button>
           </div>
         </div>
@@ -968,12 +970,12 @@ export function SpotDetailCard({
           {isChecked ? (
             <>
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>已打卡</span>
+              <span>{t.checkedIn}</span>
             </>
           ) : (
             <>
               <Circle className="w-4 h-4 text-slate-400" />
-              <span>标记打卡</span>
+              <span>{t.markCheckIn}</span>
             </>
           )}
         </button>
@@ -985,7 +987,7 @@ export function SpotDetailCard({
           className="flex-[1.35] h-9 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-[background-color,transform]"
         >
           <ExternalLink className="w-3.5 h-3.5" />
-          <span>Google 地图导航</span>
+          <span>{t.googleMapsNav}</span>
         </a>
       </div>
     </div>

@@ -69,10 +69,13 @@ fun ProfileTabScreen(
     profile: LocalProfile,
     authSession: AuthSession?,
     adminRole: String?,
+    localePref: String,
+    strings: AppStrings,
     allSpots: List<Spot>,
     categories: List<CategoryConfig>,
     checkedIds: Set<String>,
     favoriteIds: Set<String>,
+    onChangeLocale: (String) -> Unit,
     onSaveProfile: (nickname: String, handle: String, avatarUrl: String) -> Unit,
     onGoogleLogin: () -> Unit,
     onEmailMagicLink: (String) -> Unit,
@@ -289,9 +292,9 @@ fun ProfileTabScreen(
                 .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(26.dp)
         ) {
-            StatNumberItem(value = checkedIds.size.toString(), label = "打卡")
-            StatNumberItem(value = favoriteIds.size.toString(), label = "想去")
-            StatNumberItem(value = "$unlockedCategoriesCount/${categories.size}", label = "分类")
+            StatNumberItem(value = checkedIds.size.toString(), label = strings.statChecked)
+            StatNumberItem(value = favoriteIds.size.toString(), label = strings.statFavorites)
+            StatNumberItem(value = "$unlockedCategoriesCount/${categories.size}", label = strings.statCategories)
         }
 
         // Cloud Account Sync Card (Google & Email One-Click Login via Supabase)
@@ -449,8 +452,8 @@ fun ProfileTabScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("分类打卡进度", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-                        Text("点击任意分类可在地图筛选对应点位", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                        Text(strings.categoryProgressTitle, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                        Text(strings.categoryProgressHint, fontSize = 11.sp, color = Color(0xFF94A3B8))
                     }
                     Text(
                         text = "${(totalProgress * 100).toInt()}%",
@@ -545,6 +548,96 @@ fun ProfileTabScreen(
                             tint = Color(0xFFCBD5E1),
                             modifier = Modifier.size(16.dp)
                         )
+                    }
+                }
+            }
+        }
+
+        // Language Settings Card (Auto / 中文 / 日本語 / English / 한국어)
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White,
+            shadowElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column {
+                    Text(strings.languageTitle, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                    Spacer(Modifier.height(2.dp))
+                    Text(strings.languageHint, fontSize = 11.sp, color = Color(0xFF94A3B8))
+                }
+                val langOptions = listOf(
+                    "auto" to strings.followSystem,
+                    "zh" to "中文",
+                    "ja" to "日本語",
+                    "en" to "English",
+                    "ko" to "한국어"
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    langOptions.take(3).forEach { (code, label) ->
+                        val active = localePref == code
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) Color(0xFFFFF1F2) else Color(0xFFF8FAFC),
+                            modifier = Modifier
+                                .weight(1f)
+                                .border(
+                                    width = if (active) 1.5.dp else 1.dp,
+                                    color = if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable { onChangeLocale(code) }
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (active) Color(0xFFBE123C) else Color(0xFF334155)
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    langOptions.drop(3).forEach { (code, label) ->
+                        val active = localePref == code
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) Color(0xFFFFF1F2) else Color(0xFFF8FAFC),
+                            modifier = Modifier
+                                .weight(1f)
+                                .border(
+                                    width = if (active) 1.5.dp else 1.dp,
+                                    color = if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable { onChangeLocale(code) }
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (active) Color(0xFFBE123C) else Color(0xFF334155)
+                                )
+                            }
+                        }
                     }
                 }
             }

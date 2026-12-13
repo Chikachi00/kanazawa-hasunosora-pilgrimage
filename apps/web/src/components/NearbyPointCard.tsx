@@ -3,6 +3,8 @@ import { X, Copy, Check, ExternalLink, Navigation } from 'lucide-react';
 import type { CategoryConfig, Spot } from '../types';
 import { PLACE_TYPE_META } from '../constants/basemaps';
 import { formatDistance } from '../utils/geo';
+import { useI18n } from '../i18n/LocaleContext';
+import { getSpotTitle } from '../i18n/translations';
 
 export interface NearbySpotItem {
   spot: Spot;
@@ -24,6 +26,7 @@ export function NearbyPointCard({
   onJumpToSpot,
   onClose
 }: NearbyPointCardProps) {
+  const { locale, t } = useI18n();
   const [copied, setCopied] = useState(false);
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
@@ -111,7 +114,7 @@ export function NearbyPointCard({
                     {formatDistance(distanceMeters)}
                   </div>
                   <div className="text-[10px] font-medium text-white truncate mt-0.5 leading-tight">
-                    {spot.nameZh || spot.nameJa}
+                    {getSpotTitle(spot, locale)}
                   </div>
                 </div>
               </button>
@@ -132,12 +135,12 @@ export function NearbyPointCard({
             {copied ? (
               <>
                 <Check className="w-3 h-3 text-emerald-600" />
-                <span className="text-emerald-600">已复制</span>
+                <span className="text-emerald-600">{t.copied}</span>
               </>
             ) : (
               <>
                 <Copy className="w-3 h-3" />
-                <span>复制坐标</span>
+                <span>{t.copyCoords}</span>
               </>
             )}
           </button>
@@ -151,7 +154,7 @@ export function NearbyPointCard({
               className="flex-1 h-9 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <Navigation className="w-3.5 h-3.5" />
-              <span>最近点（{formatDistance(nearest.distanceMeters)}）</span>
+              <span>{t.nearestSpot(formatDistance(nearest.distanceMeters))}</span>
             </button>
           )}
 
@@ -162,7 +165,7 @@ export function NearbyPointCard({
             className="flex-1 h-9 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5 text-rose-600" />
-            <span>使用谷歌导航</span>
+            <span>{t.useGoogleNav}</span>
           </a>
         </div>
       </div>
