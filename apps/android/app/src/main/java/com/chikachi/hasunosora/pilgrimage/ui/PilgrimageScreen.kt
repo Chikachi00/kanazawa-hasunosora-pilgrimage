@@ -14,6 +14,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,12 +89,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chikachi.hasunosora.pilgrimage.R
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.data.PilgrimageRepository
 import com.chikachi.hasunosora.pilgrimage.model.MapViewportBounds
@@ -105,6 +109,18 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.launch
+
+private fun categoryAvatarRes(id: String): Int = when (id) {
+    "activity" -> R.drawable.avatar_tsuzuri
+    "prep" -> R.drawable.avatar_kaho
+    "card" -> R.drawable.avatar_kozue
+    "art" -> R.drawable.avatar_sayaka
+    "video" -> R.drawable.avatar_ginko
+    "wxm" -> R.drawable.avatar_rurino
+    "seiyuu" -> R.drawable.avatar_kosuzu
+    "collab" -> R.drawable.avatar_hime
+    else -> R.drawable.avatar_megumi
+}
 
 private fun haversineMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
     val r = 6371000.0
@@ -442,28 +458,33 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
 
-                // Horizontal Circular Source-Category Badge Bar (9 categories)
+                // Horizontal Hasunosora Chibi Avatar + Label + Count Pill Bar (Mobile-native style)
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 2.dp)
                 ) {
-                    item {
-                        val isAll = activeCategories.isEmpty()
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(if (isAll) Color(0xFF0F172A) else Color.White.copy(alpha = 0.95f))
-                                .border(2.dp, Color.White, CircleShape)
-                                .clickable { activeCategories = emptySet() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "全部",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isAll) Color.White else Color(0xFF475569)
-                            )
+                    if (activeCategories.isNotEmpty()) {
+                        item(key = "__clear__") {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color(0xFFE11D48),
+                                shadowElevation = 3.dp,
+                                modifier = Modifier
+                                    .height(36.dp)
+                                    .clickable { activeCategories = emptySet() }
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "✕ 清除",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -472,50 +493,63 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         val isDimmed = activeCategories.isNotEmpty() && !isSelected
                         val count = viewportCounts[cat.id] ?: 0
                         val catColor = parseHexColor(cat.color)
+                        val catBgColor = parseHexColor(cat.bgColor)
 
-                        Box(
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color.White.copy(alpha = if (isDimmed) 0.72f else 0.96f),
+                            shadowElevation = if (isSelected) 5.dp else 2.dp,
                             modifier = Modifier
-                                .size(42.dp)
+                                .height(36.dp)
+                                .border(
+                                    width = if (isSelected) 1.8.dp else 1.dp,
+                                    color = if (isSelected) catColor else Color(0xFFE2E8F0),
+                                    shape = RoundedCornerShape(50)
+                                )
                                 .clickable {
                                     activeCategories = if (isSelected) {
                                         activeCategories - cat.id
                                     } else {
                                         activeCategories + cat.id
                                     }
-                                },
-                            contentAlignment = Alignment.Center
+                                }
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .background(catColor.copy(alpha = if (isDimmed) 0.42f else 1f))
-                                    .border(2.dp, Color.White, CircleShape),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(start = 4.dp, end = 8.dp)
                             ) {
-                                Text(
-                                    text = cat.short,
-                                    fontSize = if (cat.short.length > 1) 9.sp else 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                Image(
+                                    painter = painterResource(id = categoryAvatarRes(cat.id)),
+                                    contentDescription = cat.label,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .border(1.dp, catColor.copy(alpha = 0.45f), CircleShape)
                                 )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (count > 0) Color(0xFF0F172A) else Color(0xFF94A3B8))
-                                    .border(1.dp, Color.White, RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 4.dp, vertical = 1.dp)
-                            ) {
                                 Text(
-                                    text = count.toString(),
-                                    fontSize = 9.sp,
+                                    text = cat.label,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    lineHeight = 10.sp
+                                    color = Color(0xFF1E293B).copy(alpha = if (isDimmed) 0.65f else 1f),
+                                    maxLines = 1
                                 )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (isSelected) catColor else catBgColor)
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = count.toString(),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isSelected) Color.White else catColor,
+                                        lineHeight = 12.sp
+                                    )
+                                }
                             }
                         }
                     }
