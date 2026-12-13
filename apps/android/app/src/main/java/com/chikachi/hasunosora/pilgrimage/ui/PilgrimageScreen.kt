@@ -51,6 +51,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
@@ -108,6 +110,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlin.math.roundToInt
 import com.chikachi.hasunosora.pilgrimage.R
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
@@ -275,6 +279,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var showRegionMenu by remember { mutableStateOf(false) }
     var showWeekdayMenu by remember { mutableStateOf(false) }
     var showBasemapMenu by remember { mutableStateOf(false) }
+    var lightboxImages by remember { mutableStateOf<List<String>>(emptyList()) }
+    var lightboxIndex by remember { mutableStateOf(0) }
+    var lightboxTitle by remember { mutableStateOf("") }
 
     val categoryMap = remember(categories) { categories.associateBy { it.id } }
 
@@ -753,20 +760,23 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         .width(108.dp)
                                         .height(74.dp)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(parseHexColor(cat?.placeholderColor ?: "#8C706B"))
                                         .clickable {
                                             pickedPoint = null
                                             selectedSpot = spot
-                                            mapController.animateTo(spot.lat, spot.lng, 16.4)
                                         }
                                 ) {
-                                    Text(
-                                        text = placeEmoji,
-                                        fontSize = 19.sp,
-                                        modifier = Modifier
-                                            .align(Alignment.Center)
-                                            .padding(bottom = 14.dp)
-                                    )
+                                    RemoteThumbnailImage(
+                                        url = spot.image,
+                                        placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
+                                        maxDim = 360,
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        Text(
+                                            text = placeEmoji,
+                                            fontSize = 19.sp,
+                                            modifier = Modifier.padding(bottom = 14.dp)
+                                        )
+                                    }
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.TopStart)
@@ -1340,11 +1350,16 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 val imgUrl = galleryUrls[idx]
                                 RemoteSpotImageCard(
                                     url = imgUrl,
-                                    badgeText = if (galleryUrls.size > 1) "${idx + 1}/${galleryUrls.size}" else null,
+                                    badgeText = if (galleryUrls.size > 1) "${idx + 1}/${galleryUrls.size}" else "点图看原图",
                                     placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
+                                    onClick = {
+                                        lightboxImages = galleryUrls
+                                        lightboxIndex = idx
+                                        lightboxTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
+                                    },
                                     modifier = Modifier
                                         .width(if (galleryUrls.size > 1) 268.dp else 320.dp)
-                                        .height(156.dp)
+                                        .height(176.dp)
                                 )
                             }
                         }
@@ -1785,6 +1800,123 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 }
             }
         }
+        // Full-Screen Uncropped HD Original Image Lightbox
+        if (lightboxImages.isNotEmpty()) {
+            val safeIdx = lightboxIndex.coerceIn(0, lightboxImages.lastIndex)
+            val currentUrl = lightboxImages[safeIdx]
+            Dialog(
+                onDismissRequest = { lightboxImages = emptyList() },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.94f))
+                        .clickable { lightboxImages = emptyList() }
+                ) {
+                    // Uncropped HD original image
+                    RemoteThumbnailImage(
+                        url = currentUrl,
+                        placeholderColor = Color.Transparent,
+                        maxDim = 2048,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(vertical = 72.dp, horizontal = 8.dp)
+                    )
+
+                    // Top bar (title + counter + close)
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = lightboxTitle,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (lightboxImages.size > 1) {
+                                Text(
+                                    text = "${safeIdx + 1} / ${lightboxImages.size}",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFFCBD5E1)
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.18f),
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clickable { lightboxImages = emptyList() }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "关闭大图",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Prev / Next buttons when multiple photos exist
+                    if (lightboxImages.size > 1) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.2f),
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .padding(start = 12.dp)
+                                .size(42.dp)
+                                .clickable {
+                                    lightboxIndex = (safeIdx - 1 + lightboxImages.size) % lightboxImages.size
+                                }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.ChevronLeft,
+                                    contentDescription = "上一张",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.2f),
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 12.dp)
+                                .size(42.dp)
+                                .clickable {
+                                    lightboxIndex = (safeIdx + 1) % lightboxImages.size
+                                }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = "下一张",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1840,7 +1972,7 @@ private fun MapThumbnailOverlay(
                     RemoteThumbnailImage(
                         url = spot.image,
                         placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
-                        maxDim = 200,
+                        maxDim = 360,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -1854,16 +1986,18 @@ private fun RemoteSpotImageCard(
     url: String,
     badgeText: String?,
     placeholderColor: Color,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
+            .clickable { onClick() }
     ) {
         RemoteThumbnailImage(
             url = url,
             placeholderColor = placeholderColor,
-            maxDim = 900,
+            maxDim = 1400,
             modifier = Modifier.fillMaxSize()
         )
         if (badgeText != null) {

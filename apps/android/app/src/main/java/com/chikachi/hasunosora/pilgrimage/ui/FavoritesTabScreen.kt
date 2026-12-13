@@ -104,10 +104,18 @@ fun FavoritesTabScreen(
                 }
                 DropdownMenu(
                     expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false }
+                    onDismissRequest = { menuOpen = false },
+                    containerColor = Color.White,
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     DropdownMenuItem(
-                        text = { Text("去金泽地图探索") },
+                        text = {
+                            Text(
+                                "去金泽地图探索",
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF0F172A)
+                            )
+                        },
                         onClick = {
                             menuOpen = false
                             onGoExploreMap()

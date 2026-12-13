@@ -666,29 +666,43 @@ fun ProfileTabScreen(
     if (showEmailDialog) {
         AlertDialog(
             onDismissRequest = { showEmailDialog = false },
-            title = { Text("邮箱一键登录") },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(24.dp),
+            title = {
+                Text(
+                    "邮箱一键登录",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A)
+                )
+            },
             text = {
                 OutlinedTextField(
                     value = emailDraft,
                     onValueChange = { emailDraft = it },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     placeholder = { Text("输入你的邮箱地址") }
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val trimmed = emailDraft.trim()
-                    if (trimmed.isNotEmpty()) {
-                        onEmailMagicLink(trimmed)
-                        showEmailDialog = false
-                    }
-                }) {
-                    Text("发送登录链接")
+                Button(
+                    onClick = {
+                        val trimmed = emailDraft.trim()
+                        if (trimmed.isNotEmpty()) {
+                            onEmailMagicLink(trimmed)
+                            showEmailDialog = false
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                ) {
+                    Text("发送登录链接", color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showEmailDialog = false }) {
-                    Text("取消")
+                    Text("取消", color = Color(0xFF64748B))
                 }
             }
         )
@@ -697,19 +711,30 @@ fun ProfileTabScreen(
     if (editingProfile) {
         AlertDialog(
             onDismissRequest = { editingProfile = false },
-            title = { Text("编辑个人资料") },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(24.dp),
+            title = {
+                Text(
+                    "编辑个人资料",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A)
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = draftName,
                         onValueChange = { draftName = it },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         label = { Text("昵称") }
                     )
                     OutlinedTextField(
                         value = draftHandle,
                         onValueChange = { draftHandle = it },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         label = { Text("个人 ID") },
                         prefix = { Text("@") }
                     )
@@ -717,27 +742,32 @@ fun ProfileTabScreen(
                         value = draftAvatar,
                         onValueChange = { draftAvatar = it },
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         label = { Text("头像链接（留空用谷歌默认）") }
                     )
                     val gUrl = authSession?.googleAvatarUrl ?: ""
                     if (gUrl.isNotBlank() && draftAvatar != gUrl) {
                         TextButton(onClick = { draftAvatar = gUrl }) {
-                            Text("恢复谷歌默认头像", fontSize = 12.sp)
+                            Text("恢复谷歌默认头像", fontSize = 12.sp, color = Color(0xFFE11D48))
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    onSaveProfile(draftName, draftHandle, draftAvatar.ifBlank { authSession?.googleAvatarUrl ?: "" })
-                    editingProfile = false
-                }) {
-                    Text("保存")
+                Button(
+                    onClick = {
+                        onSaveProfile(draftName, draftHandle, draftAvatar.ifBlank { authSession?.googleAvatarUrl ?: "" })
+                        editingProfile = false
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                ) {
+                    Text("保存", color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { editingProfile = false }) {
-                    Text("取消")
+                    Text("取消", color = Color(0xFF64748B))
                 }
             }
         )

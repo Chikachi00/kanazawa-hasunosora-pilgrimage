@@ -24,18 +24,28 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object RemoteImageCache {
-    private val cache = object : LruCache<String, ImageBitmap>(120) {}
+    private val thumbCache = object : LruCache<String, ImageBitmap>(120) {}
+    private val hdCache = object : LruCache<String, ImageBitmap>(24) {}
 
-    fun get(url: String): ImageBitmap? = cache.get(url)
+    fun get(url: String, maxDim: Int): ImageBitmap? {
+        return if (maxDim > 600) hdCache.get("$url@$maxDim") else thumbCache.get("$url@$maxDim")
+    }
 
-    suspend fun load(url: String, maxDim: Int = 720): ImageBitmap? {
-        cache.get(url)?.let { return it }
+    fun getAnyCached(url: String): ImageBitmap? {
+        return hdCache.get("$url@2048")
+            ?: hdCache.get("$url@1400")
+            ?: thumbCache.get("$url@480")
+            ?: thumbCache.get("$url@360")
+    }
+
+    suspend fun load(url: String, maxDim: Int = 480): ImageBitmap? {
+        get(url, maxDim)?.let { return it }
         return withContext(Dispatchers.IO) {
             runCatching {
                 val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     instanceFollowRedirects = true
                     connectTimeout = 8000
-                    readTimeout = 10000
+                    readTimeout = 12000
                     setRequestProperty("User-Agent", "HasunosoraPilgrimage/1.0 (Android)")
                 }
                 val bytes = conn.inputStream.use { it.readBytes() }
@@ -45,13 +55,14 @@ object RemoteImageCache {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                 var sample = 1
-                while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+                while (bounds.outWidth / (sample * 2) >= maxDim || bounds.outHeight / (sample * 2) >= maxDim) {
                     sample *= 2
                 }
                 val opts = BitmapFactory.Options().apply { inSampleSize = sample }
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
                 if (bmp != null) {
-                    cache.put(url, bmp)
+                    if (maxDim > 600) hdCache.put("$url@$maxDim", bmp)
+                    else thumbCache.put("$url@$maxDim", bmp)
                 }
                 bmp
             }.getOrNull()
@@ -65,19 +76,32 @@ fun RemoteThumbnailImage(
     placeholderColor: Color,
     modifier: Modifier = Modifier,
     maxDim: Int = 480,
+    contentScale: ContentScale = ContentScale.Crop,
     fallback: @Composable () -> Unit = {}
 ) {
-    var bitmap by remember(url) {
-        mutableStateOf(if (!url.isNullOrBlank()) RemoteImageCache.get(url) else null)
+    var bitmap by remember(url, maxDim) {
+        mutableStateOf(
+            if (!url.isNullOrBlank()) {
+                RemoteImageCache.get(url, maxDim) ?: RemoteImageCache.getAnyCached(url)
+            } else {
+                null
+            }
+        )
     }
 
-    LaunchedEffect(url) {
+    LaunchedEffect(url, maxDim) {
         if (url.isNullOrBlank()) {
             bitmap = null
             return@LaunchedEffect
         }
-        if (bitmap == null) {
-            bitmap = RemoteImageCache.load(url, maxDim)
+        val exact = RemoteImageCache.get(url, maxDim)
+        if (exact != null) {
+            bitmap = exact
+        } else {
+            val loaded = RemoteImageCache.load(url, maxDim)
+            if (loaded != null) {
+                bitmap = loaded
+            }
         }
     }
 
@@ -90,7 +114,7 @@ fun RemoteThumbnailImage(
             Image(
                 bitmap = bmp,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                contentScale = contentScale,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
