@@ -1,5 +1,7 @@
 # 金泽莲之空圣地巡礼地图 (Kanazawa Hasunosora Pilgrimage)
 
+> 在线体验（Cloudflare Workers）：https://kanazawa-hasunosora-pilgrimage.linyiwei20040710.workers.dev/
+
 面向《Love Live! 莲之空女学院学园偶像俱乐部》的圣地巡礼地图，提供 **Web 在线版（React + MapLibre GL JS）** 与 **Kotlin 原生 Android App（Jetpack Compose + MapLibre Native Android）** 双端，默认锁定**金泽市**，支持一键跳转日本全国其他巡礼城市。
 
 ## 核心特性
