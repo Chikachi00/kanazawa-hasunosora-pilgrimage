@@ -4,9 +4,9 @@
     "short": "活",
     "label": "活动记录",
     "fullLabel": "活动记录 & Fes×Live",
-    "color": "#E11D48",
-    "bgColor": "#FFE4E6",
-    "placeholderColor": "#9F5D6E",
+    "color": "#F8B500",
+    "bgColor": "#FEF3C7",
+    "placeholderColor": "#C98F00",
     "order": 1
   },
   {
@@ -14,9 +14,9 @@
     "short": "准",
     "label": "准备莲",
     "fullLabel": "准备莲 (せーはす)",
-    "color": "#EA580C",
-    "bgColor": "#FFEDD5",
-    "placeholderColor": "#A87051",
+    "color": "#52B27E",
+    "bgColor": "#DCFCE7",
+    "placeholderColor": "#458F68",
     "order": 2
   },
   {
@@ -24,9 +24,9 @@
     "short": "卡",
     "label": "卡面",
     "fullLabel": "UR / SR 卡面取景地",
-    "color": "#7C3AED",
-    "bgColor": "#EDE9FE",
-    "placeholderColor": "#756199",
+    "color": "#5CB4C0",
+    "bgColor": "#CFFAFE",
+    "placeholderColor": "#4A8F99",
     "order": 3
   },
   {
@@ -34,9 +34,9 @@
     "short": "画",
     "label": "插画漫画",
     "fullLabel": "flower / 四格 / LLdays / 封面海报",
-    "color": "#0284C7",
-    "bgColor": "#E0F2FE",
-    "placeholderColor": "#537C94",
+    "color": "#E7609E",
+    "bgColor": "#FCE7F3",
+    "placeholderColor": "#B84D7E",
     "order": 4
   },
   {
@@ -44,9 +44,9 @@
     "short": "视",
     "label": "PV / MV",
     "fullLabel": "各类 PV、MV 与宣传映像",
-    "color": "#0D9488",
-    "bgColor": "#CCFBF1",
-    "placeholderColor": "#4D8580",
+    "color": "#9A90A2",
+    "bgColor": "#F3F0F5",
+    "placeholderColor": "#7E7487",
     "order": 5
   },
   {
@@ -54,9 +54,9 @@
     "short": "W×M",
     "label": "With×Meets",
     "fullLabel": "With×Meets 直播提及",
-    "color": "#DB2777",
-    "bgColor": "#FCE7F3",
-    "placeholderColor": "#9C5B7A",
+    "color": "#8E7AE0",
+    "bgColor": "#EDE9FE",
+    "placeholderColor": "#7160B5",
     "order": 6
   },
   {
@@ -64,9 +64,9 @@
     "short": "声",
     "label": "声优探店",
     "fullLabel": "声优探店与推文打卡",
-    "color": "#D97706",
-    "bgColor": "#FEF3C7",
-    "placeholderColor": "#9E7E4D",
+    "color": "#5383C3",
+    "bgColor": "#DBEAFE",
+    "placeholderColor": "#456DA3",
     "order": 7
   },
   {
@@ -74,9 +74,9 @@
     "short": "联",
     "label": "联动场地",
     "fullLabel": "石川县联动立牌与印章等",
-    "color": "#2563EB",
-    "bgColor": "#DBEAFE",
-    "placeholderColor": "#5771A3",
+    "color": "#BA2636",
+    "bgColor": "#FFE4E6",
+    "placeholderColor": "#9C2C38",
     "order": 8
   },
   {
@@ -84,9 +84,9 @@
     "short": "他",
     "label": "其他圣地",
     "fullLabel": "Live 场馆 / 自发圣地 / 杂志",
-    "color": "#475569",
-    "bgColor": "#F1F5F9",
-    "placeholderColor": "#6B7482",
+    "color": "#D9A726",
+    "bgColor": "#FEF9C3",
+    "placeholderColor": "#B08720",
     "order": 9
   }
 ]
