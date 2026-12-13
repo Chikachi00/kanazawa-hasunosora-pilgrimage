@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MapPin, Calendar, CheckCircle2, ChevronDown, Download, User as UserIcon, ImagePlus } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import type { UserProfile } from '../lib/supabase';
+import type { AdminRole, UserProfile } from '../lib/supabase';
 import type { RegionConfig, WeekdayCode } from '../types';
 import { WEEKDAYS } from '../constants/basemaps';
 
@@ -13,7 +13,7 @@ interface TopRightToolbarProps {
   totalSpots: number;
   user: User | null;
   profile: UserProfile;
-  isAdmin: boolean;
+  adminRole: AdminRole;
   onJumpTo: (lat: number, lng: number, zoom: number, regionId: string) => void;
   onSelectWeekday: (day: WeekdayCode | null) => void;
   onExportCheckins: () => void;
@@ -29,13 +29,14 @@ export function TopRightToolbar({
   totalSpots,
   user,
   profile,
-  isAdmin,
+  adminRole,
   onJumpTo,
   onSelectWeekday,
   onExportCheckins,
   onOpenAuth,
   onOpenAdminMedia
 }: TopRightToolbarProps) {
+  const isAdmin = adminRole !== null;
   const [regionMenuOpen, setRegionMenuOpen] = useState(false);
   const [dayMenuOpen, setDayMenuOpen] = useState(false);
 
@@ -246,7 +247,7 @@ export function TopRightToolbar({
         </span>
         {user && isAdmin && (
           <span className="dev-badge-pill hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider text-white leading-none shadow-xs">
-            DEV
+            {adminRole === 'owner' ? 'DEV' : '协作者'}
           </span>
         )}
       </button>

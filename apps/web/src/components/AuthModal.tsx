@@ -1,31 +1,35 @@
 import { useEffect, useState } from 'react';
-import { X, Mail, LogOut, Cloud, CheckCircle2, Loader2, RotateCcw, Save, Code2, Sparkles } from 'lucide-react';
+import { X, Mail, LogOut, Cloud, CheckCircle2, Loader2, RotateCcw, Save, Code2, Sparkles, Users } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { supabase, type UserProfile } from '../lib/supabase';
+import { supabase, type AdminRole, type UserProfile } from '../lib/supabase';
 
 interface AuthModalProps {
   user: User | null;
   profile: UserProfile;
-  isAdmin: boolean;
+  adminRole: AdminRole;
   syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
   checkedCount: number;
   favoriteCount: number;
   onSaveProfile: (next: UserProfile) => void;
   onSyncNow: () => void;
+  onOpenTeamManager: () => void;
   onClose: () => void;
 }
 
 export function AuthModal({
   user,
   profile,
-  isAdmin,
+  adminRole,
   syncStatus,
   checkedCount,
   favoriteCount,
   onSaveProfile,
   onSyncNow,
+  onOpenTeamManager,
   onClose
 }: AuthModalProps) {
+  const isAdmin = adminRole !== null;
+  const isOwner = adminRole === 'owner';
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
@@ -178,7 +182,7 @@ export function AuthModal({
                       {isAdmin && (
                         <span className="dev-badge-pill inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs shrink-0">
                           <Sparkles className="w-2.5 h-2.5" />
-                          <span>开发者</span>
+                          <span>{isOwner ? '开发者' : '协作者'}</span>
                         </span>
                       )}
                     </div>
@@ -199,11 +203,27 @@ export function AuthModal({
 
                 {isAdmin && (
                   <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/80 border border-rose-200/60 text-[10px] text-rose-700 font-medium">
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1 min-w-0">
                       <Code2 className="w-3 h-3 text-rose-600 shrink-0" />
-                      <span>核心开发者权限 · 已解锁全站图库与多图管理</span>
+                      <span className="truncate">
+                        {isOwner ? '主开发者 · 全站图库与成员管理' : '协作者权限 · 已解锁全站图库管理'}
+                      </span>
                     </span>
-                    <span className="font-mono text-[9px] text-amber-600 font-bold shrink-0">ADMIN</span>
+                    {isOwner ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenTeamManager();
+                        }}
+                        className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-semibold cursor-pointer transition-colors"
+                      >
+                        <Users className="w-2.5 h-2.5" />
+                        <span>管理协作者</span>
+                      </button>
+                    ) : (
+                      <span className="font-mono text-[9px] text-amber-600 font-bold shrink-0">EDITOR</span>
+                    )}
                   </div>
                 )}
               </div>

@@ -21,12 +21,13 @@ import { AuthModal } from './components/AuthModal';
 import { AdminMediaModal } from './components/AdminMediaModal';
 import { ImageLightbox } from './components/ImageLightbox';
 import {
-  checkIsAdmin,
   deleteGlobalSpotMedia,
+  fetchAdminRole,
   fetchGlobalSpotMedia,
   saveGlobalSpotGallery,
   supabase,
   uploadSpotImageFile,
+  type AdminRole,
   type SpotMediaOverride,
   type UserProfile
 } from './lib/supabase';
@@ -59,9 +60,12 @@ export default function App() {
   const [gridCollapsed, setGridCollapsed] = useState(false);
 
   const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminRole, setAdminRole] = useState<AdminRole>(null);
+  const isAdmin = adminRole !== null;
+  const isOwner = adminRole === 'owner';
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [adminMediaOpen, setAdminMediaOpen] = useState(false);
+  const [adminModalTab, setAdminModalTab] = useState<'media' | 'team'>('media');
   const [lightboxState, setLightboxState] = useState<{ spot: Spot; index: number } | null>(null);
   const [globalSpotMedia, setGlobalSpotMedia] = useState<Record<string, SpotMediaOverride>>({});
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
@@ -219,14 +223,14 @@ export default function App() {
     supabase.auth.getSession().then(({ data }) => {
       const current = data.session?.user ?? null;
       setUser(current);
-      checkIsAdmin(current?.email).then(setIsAdmin).catch(() => setIsAdmin(false));
+      fetchAdminRole(current?.email).then(setAdminRole).catch(() => setAdminRole(null));
       if (current) syncWithCloud(current);
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
-      checkIsAdmin(nextUser?.email).then(setIsAdmin).catch(() => setIsAdmin(false));
+      fetchAdminRole(nextUser?.email).then(setAdminRole).catch(() => setAdminRole(null));
       if (nextUser) {
         syncWithCloud(nextUser);
       } else {
@@ -640,7 +644,7 @@ export default function App() {
                 totalSpots={spots.length}
                 user={user}
                 profile={profile}
-                isAdmin={isAdmin}
+                adminRole={adminRole}
                 onJumpTo={(lat, lng, zoom, regionId) => {
                   setCurrentRegionId(regionId);
                   mapRef.current?.flyTo(lat, lng, zoom);
@@ -648,7 +652,10 @@ export default function App() {
                 onSelectWeekday={setSelectedWeekday}
                 onExportCheckins={handleExportCheckins}
                 onOpenAuth={() => setAuthModalOpen(true)}
-                onOpenAdminMedia={() => setAdminMediaOpen(true)}
+                onOpenAdminMedia={() => {
+                  setAdminModalTab('media');
+                  setAdminMediaOpen(true);
+                }}
               />
             </div>
           )}
@@ -763,12 +770,14 @@ export default function App() {
           onClose={() => setSelectedSpotId(null)}
         />
       )}
-      {/* Admin Global Spot Media Manager */}
+      {/* Admin Global Spot Media & Collaborator Manager */}
       {adminMediaOpen && isAdmin && (
         <AdminMediaModal
           spots={hydratedSpots}
           categories={categories}
           globalOverrides={globalSpotMedia}
+          isOwner={isOwner}
+          initialTab={adminModalTab}
           onUploadFiles={handleAdminUploadSpotFiles}
           onSaveUrl={handleAdminAddSpotUrl}
           onResetOverride={handleAdminResetSpotMedia}
@@ -804,13 +813,17 @@ export default function App() {
         <AuthModal
           user={user}
           profile={profile}
-          isAdmin={isAdmin}
+          adminRole={adminRole}
           syncStatus={syncStatus}
           checkedCount={checkedIds.size}
           favoriteCount={favoriteIds.size}
           onSaveProfile={handleSaveProfile}
           onSyncNow={() => {
             if (user) syncWithCloud(user);
+          }}
+          onOpenTeamManager={() => {
+            setAdminModalTab('team');
+            setAdminMediaOpen(true);
           }}
           onClose={() => setAuthModalOpen(false)}
         />

@@ -32,14 +32,65 @@ export interface UserProfile {
   avatarUrl: string;
 }
 
-export async function checkIsAdmin(email?: string | null): Promise<boolean> {
-  if (!email) return false;
+export type AdminRole = 'owner' | 'editor' | null;
+
+export interface AdminMember {
+  email: string;
+  role: 'owner' | 'editor';
+  note: string;
+  created_at: string;
+}
+
+export async function fetchAdminRole(email?: string | null): Promise<AdminRole> {
+  if (!email) return null;
   const { data, error } = await supabase
     .from('app_admins')
-    .select('email')
+    .select('role')
     .ilike('email', email)
     .maybeSingle();
-  return !error && Boolean(data?.email);
+  if (error || !data?.role) return null;
+  return data.role === 'owner' ? 'owner' : 'editor';
+}
+
+export async function checkIsAdmin(email?: string | null): Promise<boolean> {
+  const role = await fetchAdminRole(email);
+  return role !== null;
+}
+
+export async function listAdminMembers(): Promise<AdminMember[]> {
+  const { data, error } = await supabase
+    .from('app_admins')
+    .select('email, role, note, created_at')
+    .order('role', { ascending: false })
+    .order('created_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as AdminMember[];
+}
+
+export async function addCollaborator(email: string, note = ''): Promise<AdminMember> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !normalized.includes('@')) {
+    throw new Error('请输入有效的邮箱地址');
+  }
+  const { data, error } = await supabase
+    .from('app_admins')
+    .insert({ email: normalized, role: 'editor', note: note.trim() })
+    .select('email, role, note, created_at')
+    .single();
+  if (error) {
+    if (error.code === '23505') throw new Error('该邮箱已经在管理员/协作者名单中');
+    throw new Error(error.message);
+  }
+  return data as AdminMember;
+}
+
+export async function removeCollaborator(email: string): Promise<void> {
+  const { error } = await supabase
+    .from('app_admins')
+    .delete()
+    .eq('email', email)
+    .eq('role', 'editor');
+  if (error) throw new Error(error.message);
 }
 
 export interface SpotMediaOverride {
