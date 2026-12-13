@@ -8,6 +8,7 @@
     "geocode": "node scripts/geocode.mjs",
     "sync:assets": "node scripts/sync-assets.mjs",
     "dev:web": "npm run sync:assets && npm --prefix apps/web run dev",
-    "build:web": "npm run sync:assets && npm --prefix apps/web run build"
+    "build:web": "npm run sync:assets && npm --prefix apps/web run build",
+    "deploy:cf": "npm run build:web && npx wrangler deploy"
   }
 }

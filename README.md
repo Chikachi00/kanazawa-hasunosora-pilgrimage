@@ -35,6 +35,11 @@ npm run dev:web
 npm run build:web
 ```
 
+### Cloudflare Workers 在线部署（推荐）
+1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Workers & Pages** → **Create** → **Import a repository**，选择 `Chikachi00/kanazawa-hasunosora-pilgrimage`。
+2. 构建命令填：`npm --prefix apps/web ci && npm run build:web`（仓库根目录的 `wrangler.jsonc` 会自动指定 `./apps/web/dist` 为静态资源目录）。
+3. 之后每次推送到 `main` 分支都会自动部署上线；也可在本地执行 `npm run deploy:cf` 直接发布。
+
 ### 2. Kotlin 原生 Android 端
 1. 先同步最新数据到 Android `assets/`：
    ```bash
