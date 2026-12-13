@@ -1,13 +1,13 @@
 # 金泽莲之空圣地巡礼地图 · Kanazawa Hasunosora Pilgrimage
 
-[![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Workers-F38020?logo=cloudflare&logoColor=white)](https://kanazawa-hasunosora-pilgrimage.linyiwei20040710.workers.dev/)
+[![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
 [![Android](https://img.shields.io/badge/Android-Kotlin%20%2B%20Compose-7F52FF?logo=kotlin&logoColor=white)](./apps/android)
 [![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
 [![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
 面向《Love Live! 莲之空女学院学园偶像俱乐部》的跨端圣地巡礼地图，提供 **Web 在线版** 与 **Kotlin 原生 Android App** 双端，共用同一份结构化巡礼数据库与 Supabase 云端同步后端。默认视角锁定**金泽市**，覆盖日本全国 **202** 处莲之空巡礼点位。
 
-- **在线体验（Web）**：https://kanazawa-hasunosora-pilgrimage.linyiwei20040710.workers.dev/
+- **在线体验（Web）**：https://hasunosora.pages.dev/
 - **Android APK**：前往仓库 [Actions](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/actions) 页面下载最新自动构建的 Debug APK
 
 ---
@@ -32,7 +32,7 @@
 
 ### 4. 管理员全站图库管理后台（Supabase Storage）
 - 白名单管理员登录后自动解锁右上角 **`图库管理`** 入口与详情卡内上传区。
-- 支持桌面**直接拖拽图片到详情卡或列表行松手上传**，以及 **`Ctrl+V` 直接粘贴剪贴板截图**。
+- 支持单个点位**多图图集**管理（一次拖入多张图片 / `Ctrl+V` 追加 / 设为封面 / 删除单图 / 单图独立取景位置调整 + 全屏左右切图灯箱）。
 - 内置**无损缩略图取景调节器**（上下/左右滑块 + 人像偏上/居中/偏下预设），调整后全站 Web 与 Android 端免发版即时生效，同时保留 100% 完整原图供灯箱查看。
 
 ### 5. Kotlin 原生 Android 客户端
