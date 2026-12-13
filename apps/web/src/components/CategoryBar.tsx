@@ -9,16 +9,17 @@ interface CategoryBarProps {
   onResetCategories: () => void;
 }
 
+// 3-3-3 unit order: CB (花帆/梢/吟子) -> mcp (瑠璃乃/慈/姬芽) -> dc (沙耶香/缀理/小铃)
 const CATEGORY_META: Record<SourceTagId, { src: string; member: string; plate: string }> = {
-  activity: { src: './avatars/tsuzuri.png', member: '缀理', plate: '活动' },
-  prep: { src: './avatars/kaho.png', member: '花帆', plate: '准备莲' },
-  card: { src: './avatars/kozue.png', member: '梢', plate: '卡面' },
-  art: { src: './avatars/sayaka.png', member: '沙耶香', plate: '插画' },
-  video: { src: './avatars/ginko.png', member: '吟子', plate: 'PV' },
-  wxm: { src: './avatars/rurino.png', member: '瑠璃乃', plate: 'W×M' },
-  seiyuu: { src: './avatars/kosuzu.png', member: '小铃', plate: '声优' },
-  collab: { src: './avatars/hime.png', member: '姬芽', plate: '联动' },
-  other: { src: './avatars/megumi.png', member: '慈', plate: '其他' }
+  activity: { src: './avatars/kaho.png', member: '花帆', plate: '活动' },
+  prep: { src: './avatars/kozue.png', member: '梢', plate: '准备莲' },
+  card: { src: './avatars/ginko.png', member: '吟子', plate: '卡面' },
+  art: { src: './avatars/rurino.png', member: '瑠璃乃', plate: '插画' },
+  video: { src: './avatars/megumi.png', member: '慈', plate: 'PV' },
+  wxm: { src: './avatars/hime.png', member: '姬芽', plate: 'W×M' },
+  seiyuu: { src: './avatars/sayaka.png', member: '沙耶香', plate: '声优' },
+  collab: { src: './avatars/tsuzuri.png', member: '缀理', plate: '联动' },
+  other: { src: './avatars/kosuzu.png', member: '小铃', plate: '其他' }
 };
 
 export function CategoryBar({

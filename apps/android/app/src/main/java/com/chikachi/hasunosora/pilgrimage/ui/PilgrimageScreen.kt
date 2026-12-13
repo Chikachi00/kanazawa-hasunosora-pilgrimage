@@ -110,16 +110,17 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.launch
 
+// 3-3-3 unit order: CB (花帆/梢/吟子) -> mcp (瑠璃乃/慈/姬芽) -> dc (沙耶香/缀理/小铃)
 private fun categoryAvatarRes(id: String): Int = when (id) {
-    "activity" -> R.drawable.avatar_tsuzuri
-    "prep" -> R.drawable.avatar_kaho
-    "card" -> R.drawable.avatar_kozue
-    "art" -> R.drawable.avatar_sayaka
-    "video" -> R.drawable.avatar_ginko
-    "wxm" -> R.drawable.avatar_rurino
-    "seiyuu" -> R.drawable.avatar_kosuzu
-    "collab" -> R.drawable.avatar_hime
-    else -> R.drawable.avatar_megumi
+    "activity" -> R.drawable.avatar_kaho
+    "prep" -> R.drawable.avatar_kozue
+    "card" -> R.drawable.avatar_ginko
+    "art" -> R.drawable.avatar_rurino
+    "video" -> R.drawable.avatar_megumi
+    "wxm" -> R.drawable.avatar_hime
+    "seiyuu" -> R.drawable.avatar_sayaka
+    "collab" -> R.drawable.avatar_tsuzuri
+    else -> R.drawable.avatar_kosuzu
 }
 
 private fun haversineMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
