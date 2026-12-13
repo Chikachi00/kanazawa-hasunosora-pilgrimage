@@ -804,6 +804,7 @@ export default function App() {
         <AuthModal
           user={user}
           profile={profile}
+          isAdmin={isAdmin}
           syncStatus={syncStatus}
           checkedCount={checkedIds.size}
           favoriteCount={favoriteIds.size}

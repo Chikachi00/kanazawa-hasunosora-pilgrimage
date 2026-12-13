@@ -214,26 +214,41 @@ export function TopRightToolbar({
       <button
         type="button"
         onClick={onOpenAuth}
-        title={user ? `已登录：${profile.nickname || user.email}` : '登录账号同步巡礼进度'}
-        className={`h-9 pl-1.5 pr-2.5 rounded-xl backdrop-blur-md shadow-md border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+        title={
           user
-            ? 'bg-white/95 border-emerald-200 text-slate-800 hover:bg-white'
-            : 'bg-white/95 border-slate-200/80 text-slate-800 hover:bg-white pl-2.5'
+            ? `${isAdmin ? '[开发者] ' : ''}已登录：${profile.nickname || user.email}`
+            : '登录账号同步巡礼进度'
+        }
+        className={`h-9 pl-1.5 pr-2.5 rounded-xl backdrop-blur-md shadow-md border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+          user && isAdmin
+            ? 'bg-gradient-to-r from-white/98 to-rose-50/95 border-rose-200/90 text-slate-800 hover:bg-white'
+            : user
+              ? 'bg-white/95 border-emerald-200 text-slate-800 hover:bg-white'
+              : 'bg-white/95 border-slate-200/80 text-slate-800 hover:bg-white pl-2.5'
         }`}
       >
         {user && profile.avatarUrl ? (
-          <img
-            src={profile.avatarUrl}
-            alt="头像"
-            referrerPolicy="no-referrer"
-            className="w-6 h-6 rounded-full object-cover border border-slate-200"
-          />
+          <span className={isAdmin ? 'dev-avatar-ring inline-flex shrink-0' : 'inline-flex shrink-0'}>
+            <img
+              src={profile.avatarUrl}
+              alt="头像"
+              referrerPolicy="no-referrer"
+              className={`w-6 h-6 rounded-full object-cover ${
+                isAdmin ? 'ring-1 ring-white' : 'border border-slate-200'
+              }`}
+            />
+          </span>
         ) : (
           <UserIcon className="w-3.5 h-3.5" />
         )}
         <span className="max-w-[78px] truncate">
           {user ? (profile.nickname || user.email?.split('@')[0] || '已登录') : '登录'}
         </span>
+        {user && isAdmin && (
+          <span className="dev-badge-pill hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider text-white leading-none shadow-xs">
+            DEV
+          </span>
+        )}
       </button>
     </div>
   );

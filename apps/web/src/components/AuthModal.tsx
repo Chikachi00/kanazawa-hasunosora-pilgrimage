@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { X, Mail, LogOut, Cloud, CheckCircle2, Loader2, RotateCcw, Save } from 'lucide-react';
+import { X, Mail, LogOut, Cloud, CheckCircle2, Loader2, RotateCcw, Save, Code2, Sparkles } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { supabase, type UserProfile } from '../lib/supabase';
 
 interface AuthModalProps {
   user: User | null;
   profile: UserProfile;
+  isAdmin: boolean;
   syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
   checkedCount: number;
   favoriteCount: number;
@@ -17,6 +18,7 @@ interface AuthModalProps {
 export function AuthModal({
   user,
   profile,
+  isAdmin,
   syncStatus,
   checkedCount,
   favoriteCount,
@@ -131,39 +133,79 @@ export function AuthModal({
           {user ? (
             <form onSubmit={handleSaveProfileForm} className="space-y-3.5">
               {/* Avatar Preview + Email + Sync Status */}
-              <div className="flex items-center gap-3.5 bg-slate-50 rounded-xl p-3 border border-slate-200/70">
-                <div className="w-14 h-14 rounded-full overflow-hidden shrink-0 bg-gradient-to-br from-rose-500 to-pink-400 flex items-center justify-center text-white font-bold text-xl border-2 border-white shadow-sm">
-                  {previewAvatar ? (
-                    <img
-                      src={previewAvatar}
-                      alt="头像"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span>蓮</span>
-                  )}
+              <div
+                className={`rounded-xl p-3 border space-y-2.5 ${
+                  isAdmin
+                    ? 'bg-gradient-to-br from-rose-50/90 via-white to-amber-50/70 border-rose-200/80'
+                    : 'bg-slate-50 border-slate-200/70'
+                }`}
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="relative shrink-0">
+                    <div className={isAdmin ? 'dev-avatar-ring' : ''}>
+                      <div
+                        className={`w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-rose-500 to-pink-400 flex items-center justify-center text-white font-bold text-xl border-2 border-white shadow-sm`}
+                      >
+                        {previewAvatar ? (
+                          <img
+                            src={previewAvatar}
+                            alt="头像"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span>蓮</span>
+                        )}
+                      </div>
+                    </div>
+                    {isAdmin && (
+                      <span
+                        title="开发者认证"
+                        className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-gradient-to-br from-rose-600 to-amber-500 text-white border-2 border-white shadow-sm flex items-center justify-center"
+                      >
+                        <Code2 className="w-2.5 h-2.5" />
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-sm font-bold text-slate-900 truncate">
+                        {nicknameDraft || '莲之空旅人'}
+                      </span>
+                      {isAdmin && (
+                        <span className="dev-badge-pill inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs shrink-0">
+                          <Sparkles className="w-2.5 h-2.5" />
+                          <span>开发者</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {handleDraft ? `@${handleDraft}` : user.email}
+                    </div>
+                    <div className="flex items-center gap-2 pt-1 text-[11px]">
+                      <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {syncStatus === 'syncing' ? '同步中…' : '已云端同步'}
+                      </span>
+                      <span className="text-slate-400">
+                        · 打卡 {checkedCount} · 想去 {favoriteCount}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-bold text-slate-900 truncate">
-                    {nicknameDraft || '莲之空旅人'}
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate">
-                    {handleDraft ? `@${handleDraft}` : user.email}
-                  </div>
-                  <div className="flex items-center gap-2 pt-1 text-[11px]">
-                    <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      {syncStatus === 'syncing' ? '同步中…' : '已云端同步'}
+
+                {isAdmin && (
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/80 border border-rose-200/60 text-[10px] text-rose-700 font-medium">
+                    <span className="inline-flex items-center gap-1">
+                      <Code2 className="w-3 h-3 text-rose-600 shrink-0" />
+                      <span>核心开发者权限 · 已解锁全站图库与多图管理</span>
                     </span>
-                    <span className="text-slate-400">
-                      · 打卡 {checkedCount} · 想去 {favoriteCount}
-                    </span>
+                    <span className="font-mono text-[9px] text-amber-600 font-bold shrink-0">ADMIN</span>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Nickname */}
