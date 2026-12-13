@@ -4,7 +4,6 @@ import {
   Search,
   Upload,
   Link as LinkIcon,
-  RotateCcw,
   MapPin,
   Loader2,
   CheckCircle2,
@@ -32,7 +31,6 @@ interface AdminMediaModalProps {
   initialTab?: 'media' | 'team';
   onUploadFiles: (spotId: string, files: File[]) => Promise<void>;
   onSaveUrl: (spotId: string, url: string) => Promise<void>;
-  onResetOverride: (spotId: string) => Promise<void>;
   onJumpToSpot: (spot: Spot) => void;
   onClose: () => void;
 }
@@ -45,7 +43,6 @@ export function AdminMediaModal({
   initialTab = 'media',
   onUploadFiles,
   onSaveUrl,
-  onResetOverride,
   onJumpToSpot,
   onClose
 }: AdminMediaModalProps) {
@@ -177,22 +174,6 @@ export function AdminMediaModal({
       setFeedback({
         type: 'err',
         text: err instanceof Error ? err.message : '保存失败'
-      });
-    } finally {
-      setBusySpotId(null);
-    }
-  };
-
-  const handleReset = async (spotId: string) => {
-    setBusySpotId(spotId);
-    setFeedback(null);
-    try {
-      await onResetOverride(spotId);
-      setFeedback({ type: 'ok', text: '已恢复默认缩略图' });
-    } catch (err) {
-      setFeedback({
-        type: 'err',
-        text: err instanceof Error ? err.message : '恢复失败'
       });
     } finally {
       setBusySpotId(null);
@@ -632,18 +613,6 @@ export function AdminMediaModal({
                     <LinkIcon className="w-3 h-3" />
                     <span>图链</span>
                   </button>
-
-                  {hasOverride && (
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => handleReset(spot.id)}
-                      title="恢复默认缩略图"
-                      className="h-8 w-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                    </button>
-                  )}
                 </div>
               </div>
             );

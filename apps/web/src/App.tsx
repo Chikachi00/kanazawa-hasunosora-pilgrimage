@@ -24,7 +24,6 @@ import { SettingsModal } from './components/SettingsModal';
 import { useI18n } from './i18n/LocaleContext';
 import {
   deleteGlobalSpotCoord,
-  deleteGlobalSpotMedia,
   fetchAdminRole,
   fetchGlobalSpotCoords,
   fetchGlobalSpotMedia,
@@ -345,16 +344,6 @@ export default function App() {
     if (!existing || index < 0 || index >= existing.length) return;
     const next = existing.filter((_, i) => i !== index);
     await applyGalleryUpdate(spotId, next);
-  };
-
-  const handleAdminResetSpotMedia = async (spotId: string) => {
-    if (!user || !isAdmin) throw new Error('仅管理员可操作');
-    await deleteGlobalSpotMedia(spotId);
-    setGlobalSpotMedia((prev) => {
-      const next = { ...prev };
-      delete next[spotId];
-      return next;
-    });
   };
 
   const handleAdminSaveSpotCoord = async (spotId: string, lat: number, lng: number) => {
@@ -953,7 +942,6 @@ export default function App() {
           initialTab={adminModalTab}
           onUploadFiles={handleAdminUploadSpotFiles}
           onSaveUrl={handleAdminAddSpotUrl}
-          onResetOverride={handleAdminResetSpotMedia}
           onJumpToSpot={(spot) => handleSelectSpot(spot)}
           onClose={() => setAdminMediaOpen(false)}
         />

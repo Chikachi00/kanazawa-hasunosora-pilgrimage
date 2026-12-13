@@ -499,18 +499,20 @@ export function SpotDetailCard({
                     <span>设为封面</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await onAdminRemoveImage(spot.id, safeIdx);
-                    setActiveIdx((i) => Math.max(0, i - 1));
-                    flashMsg('已从图集删除该图片');
-                  }}
-                  className="inline-flex items-center gap-0.5 text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
-                >
-                  <Trash2 className="w-3 h-3" />
-                  <span>删此图</span>
-                </button>
+                {gallery.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await onAdminRemoveImage(spot.id, safeIdx);
+                      setActiveIdx((i) => Math.max(0, i - 1));
+                      flashMsg('已从图集删除该图片');
+                    }}
+                    className="inline-flex items-center gap-0.5 text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>删此图</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
