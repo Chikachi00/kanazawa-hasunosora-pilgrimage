@@ -15,10 +15,12 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +57,7 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -202,7 +205,7 @@ private fun copyToClipboard(context: Context, text: String) {
     Toast.makeText(context, "已复制：$text", Toast.LENGTH_SHORT).show()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun PilgrimageScreen(repository: PilgrimageRepository) {
     val context = LocalContext.current
@@ -1357,6 +1360,22 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         lightboxIndex = idx
                                         lightboxTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
                                     },
+                                    onLongClick = {
+                                        Toast.makeText(context, "正在保存高清原图…", Toast.LENGTH_SHORT).show()
+                                        scope.launch {
+                                            val res = RemoteImageCache.saveOriginalToGallery(
+                                                context = context,
+                                                url = imgUrl,
+                                                titleHint = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
+                                            )
+                                            val msg = if (res.isSuccess) {
+                                                "已保存高清原图到相册 (Pictures/Hasunosora)"
+                                            } else {
+                                                "保存失败：${res.exceptionOrNull()?.message}"
+                                            }
+                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
                                     modifier = Modifier
                                         .width(if (galleryUrls.size > 1) 268.dp else 320.dp)
                                         .height(176.dp)
@@ -1814,7 +1833,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         .background(Color.Black.copy(alpha = 0.94f))
                         .clickable { lightboxImages = emptyList() }
                 ) {
-                    // Uncropped HD original image
+                    // Uncropped HD original image (long-press to save to Gallery)
                     RemoteThumbnailImage(
                         url = currentUrl,
                         placeholderColor = Color.Transparent,
@@ -1823,9 +1842,28 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(vertical = 72.dp, horizontal = 8.dp)
+                            .combinedClickable(
+                                onClick = { lightboxImages = emptyList() },
+                                onLongClick = {
+                                    Toast.makeText(context, "正在保存高清原图…", Toast.LENGTH_SHORT).show()
+                                    scope.launch {
+                                        val res = RemoteImageCache.saveOriginalToGallery(
+                                            context = context,
+                                            url = currentUrl,
+                                            titleHint = lightboxTitle
+                                        )
+                                        val msg = if (res.isSuccess) {
+                                            "已保存高清原图到相册 (Pictures/Hasunosora)"
+                                        } else {
+                                            "保存失败：${res.exceptionOrNull()?.message}"
+                                        }
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            )
                     )
 
-                    // Top bar (title + counter + close)
+                    // Top bar (title + counter + save + close)
                     Row(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -1852,23 +1890,70 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 )
                             }
                         }
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.18f),
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clickable { lightboxImages = emptyList() }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "关闭大图",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.18f),
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clickable {
+                                        Toast.makeText(context, "正在保存高清原图…", Toast.LENGTH_SHORT).show()
+                                        scope.launch {
+                                            val res = RemoteImageCache.saveOriginalToGallery(
+                                                context = context,
+                                                url = currentUrl,
+                                                titleHint = lightboxTitle
+                                            )
+                                            val msg = if (res.isSuccess) {
+                                                "已保存高清原图到相册 (Pictures/Hasunosora)"
+                                            } else {
+                                                "保存失败：${res.exceptionOrNull()?.message}"
+                                            }
+                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Download,
+                                        contentDescription = "保存高清原图",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.18f),
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clickable { lightboxImages = emptyList() }
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "关闭大图",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     }
+
+                    // Bottom hint for long-press save
+                    Text(
+                        text = "长按图片或点击右上角下载按钮保存高清原图",
+                        fontSize = 11.sp,
+                        color = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = 22.dp)
+                    )
 
                     // Prev / Next buttons when multiple photos exist
                     if (lightboxImages.size > 1) {
@@ -1981,18 +2066,23 @@ private fun MapThumbnailOverlay(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RemoteSpotImageCard(
     url: String,
     badgeText: String?,
     placeholderColor: Color,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .clickable { onClick() }
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
     ) {
         RemoteThumbnailImage(
             url = url,

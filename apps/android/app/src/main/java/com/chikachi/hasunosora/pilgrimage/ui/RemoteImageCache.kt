@@ -1,6 +1,11 @@
 package com.chikachi.hasunosora.pilgrimage.ui
 
+import android.content.ContentValues
+import android.content.Context
 import android.graphics.BitmapFactory
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -66,6 +71,55 @@ object RemoteImageCache {
                 }
                 bmp
             }.getOrNull()
+        }
+    }
+
+    suspend fun saveOriginalToGallery(
+        context: Context,
+        url: String,
+        titleHint: String
+    ): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 10000
+                readTimeout = 15000
+                setRequestProperty("User-Agent", "HasunosoraPilgrimage/1.0 (Android)")
+            }
+            val contentType = (conn.contentType ?: "").lowercase()
+            val bytes = conn.inputStream.use { it.readBytes() }
+            conn.disconnect()
+            if (bytes.isEmpty()) error("图片内容为空")
+
+            val (ext, mime) = when {
+                contentType.contains("png") || url.lowercase().endsWith(".png") -> "png" to "image/png"
+                contentType.contains("webp") || url.lowercase().endsWith(".webp") -> "webp" to "image/webp"
+                else -> "jpg" to "image/jpeg"
+            }
+            val safeName = titleHint.replace(Regex("[^\\p{L}\\p{N}_-]"), "_").take(36).ifBlank { "hasunosora" }
+            val fileName = "${safeName}_${System.currentTimeMillis()}.$ext"
+
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                put(MediaStore.Images.Media.MIME_TYPE, mime)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Hasunosora")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+            }
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: error("无法写入系统相册")
+            resolver.openOutputStream(uri)?.use { out ->
+                out.write(bytes)
+            } ?: error("无法打开相册输出流")
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            }
+            fileName
         }
     }
 }
