@@ -48,6 +48,12 @@ private data class OtpRequest(
     @SerialName("create_user") val createUser: Boolean = true
 )
 
+@Serializable
+data class GlobalSpotMediaRow(
+    @SerialName("spot_id") val spotId: String,
+    @SerialName("image_url") val imageUrl: String
+)
+
 class SupabaseSyncClient {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -117,6 +123,22 @@ class SupabaseSyncClient {
                 if (conn.responseCode !in 200..299) error("拉取云端数据失败 (${conn.responseCode})")
                 val text = conn.inputStream.bufferedReader().readText()
                 json.decodeFromString<List<CloudPilgrimageState>>(text).firstOrNull()
+            }
+        }
+
+    suspend fun fetchGlobalSpotMedia(): Result<Map<String, String>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val url = "${SupabaseConfig.URL}/rest/v1/spot_media_overrides?select=spot_id,image_url"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                if (conn.responseCode !in 200..299) return@runCatching emptyMap()
+                val text = conn.inputStream.bufferedReader().readText()
+                json.decodeFromString<List<GlobalSpotMediaRow>>(text).associate { it.spotId to it.imageUrl }
             }
         }
 

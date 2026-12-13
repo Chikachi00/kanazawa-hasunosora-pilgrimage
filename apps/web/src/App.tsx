@@ -17,7 +17,16 @@ import { SpotDetailCard } from './components/SpotDetailCard';
 import { TopRightToolbar } from './components/TopRightToolbar';
 import { NearbyPointCard } from './components/NearbyPointCard';
 import { AuthModal } from './components/AuthModal';
-import { supabase, type UserProfile } from './lib/supabase';
+import { AdminMediaModal } from './components/AdminMediaModal';
+import {
+  checkIsAdmin,
+  deleteGlobalSpotMedia,
+  fetchGlobalSpotMedia,
+  saveGlobalSpotMedia,
+  supabase,
+  uploadSpotImageFile,
+  type UserProfile
+} from './lib/supabase';
 import { haversineMeters } from './utils/geo';
 
 const STORAGE_KEY = 'hasunosora_pilgrimage_checkins_v1';
@@ -47,7 +56,10 @@ export default function App() {
   const [gridCollapsed, setGridCollapsed] = useState(false);
 
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [adminMediaOpen, setAdminMediaOpen] = useState(false);
+  const [globalSpotMedia, setGlobalSpotMedia] = useState<Record<string, string>>({});
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [profile, setProfile] = useState<UserProfile>(() => {
     try {
@@ -197,15 +209,20 @@ export default function App() {
   };
 
   useEffect(() => {
+    // Load global admin-uploaded spot thumbnails for all visitors
+    fetchGlobalSpotMedia().then(setGlobalSpotMedia).catch(() => {});
+
     supabase.auth.getSession().then(({ data }) => {
       const current = data.session?.user ?? null;
       setUser(current);
+      checkIsAdmin(current?.email).then(setIsAdmin).catch(() => setIsAdmin(false));
       if (current) syncWithCloud(current);
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
+      checkIsAdmin(nextUser?.email).then(setIsAdmin).catch(() => setIsAdmin(false));
       if (nextUser) {
         syncWithCloud(nextUser);
       } else {
@@ -217,7 +234,34 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const handleAdminUploadSpotFile = async (spotId: string, file: File) => {
+    if (!user || !isAdmin) throw new Error('仅管理员可上传全站图片');
+    const publicUrl = await uploadSpotImageFile(spotId, file);
+    await saveGlobalSpotMedia(spotId, publicUrl, user.id);
+    setGlobalSpotMedia((prev) => ({ ...prev, [spotId]: publicUrl }));
+  };
+
+  const handleAdminSaveSpotUrl = async (spotId: string, url: string) => {
+    if (!user || !isAdmin) throw new Error('仅管理员可保存全站图片');
+    await saveGlobalSpotMedia(spotId, url, user.id);
+    setGlobalSpotMedia((prev) => ({ ...prev, [spotId]: url }));
+  };
+
+  const handleAdminResetSpotMedia = async (spotId: string) => {
+    if (!user || !isAdmin) throw new Error('仅管理员可操作');
+    await deleteGlobalSpotMedia(spotId);
+    setGlobalSpotMedia((prev) => {
+      const next = { ...prev };
+      delete next[spotId];
+      return next;
+    });
+  };
+
   const handleSetCustomImage = (spotId: string, url: string) => {
+    if (isAdmin && user && url) {
+      handleAdminSaveSpotUrl(spotId, url).catch(() => {});
+      return;
+    }
     setCustomImages((prev) => {
       const next = { ...prev };
       if (url) next[spotId] = url;
@@ -299,9 +343,14 @@ export default function App() {
   };
 
   const hydratedSpots = useMemo(() => {
-    if (Object.keys(customImages).length === 0) return spots;
-    return spots.map((s) => (customImages[s.id] ? { ...s, image: customImages[s.id] } : s));
-  }, [spots, customImages]);
+    const hasGlobal = Object.keys(globalSpotMedia).length > 0;
+    const hasLocal = Object.keys(customImages).length > 0;
+    if (!hasGlobal && !hasLocal) return spots;
+    return spots.map((s) => {
+      const img = customImages[s.id] || globalSpotMedia[s.id] || s.image;
+      return img !== s.image ? { ...s, image: img } : s;
+    });
+  }, [spots, globalSpotMedia, customImages]);
 
   // Search-filtered spots (before category filter, so category counts stay accurate)
   const searchMatchedSpots = useMemo(() => {
@@ -522,6 +571,7 @@ export default function App() {
                 totalSpots={spots.length}
                 user={user}
                 profile={profile}
+                isAdmin={isAdmin}
                 onJumpTo={(lat, lng, zoom, regionId) => {
                   setCurrentRegionId(regionId);
                   mapRef.current?.flyTo(lat, lng, zoom);
@@ -529,6 +579,7 @@ export default function App() {
                 onSelectWeekday={setSelectedWeekday}
                 onExportCheckins={handleExportCheckins}
                 onOpenAuth={() => setAuthModalOpen(true)}
+                onOpenAdminMedia={() => setAdminMediaOpen(true)}
               />
             </div>
           )}
@@ -624,14 +675,30 @@ export default function App() {
           category={categories.find((c) => c.id === selectedSpot.sourceTag)}
           isChecked={checkedIds.has(selectedSpot.id)}
           isFavorite={favoriteIds.has(selectedSpot.id)}
+          isAdmin={isAdmin}
           selectedWeekday={selectedWeekday}
           onToggleChecked={toggleChecked}
           onToggleFavorite={toggleFavorite}
           onSetCustomImage={handleSetCustomImage}
+          onAdminUploadImage={handleAdminUploadSpotFile}
           onSelectSpot={handleSelectSpot}
           onClose={() => setSelectedSpotId(null)}
         />
       )}
+      {/* Admin Global Spot Media Manager */}
+      {adminMediaOpen && isAdmin && (
+        <AdminMediaModal
+          spots={hydratedSpots}
+          categories={categories}
+          globalOverrides={globalSpotMedia}
+          onUploadFile={handleAdminUploadSpotFile}
+          onSaveUrl={handleAdminSaveSpotUrl}
+          onResetOverride={handleAdminResetSpotMedia}
+          onJumpToSpot={(spot) => handleSelectSpot(spot)}
+          onClose={() => setAdminMediaOpen(false)}
+        />
+      )}
+
       {/* Auth & Cloud Sync Modal */}
       {authModalOpen && (
         <AuthModal

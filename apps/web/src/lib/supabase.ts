@@ -30,3 +30,69 @@ export interface UserProfile {
   handle: string;
   avatarUrl: string;
 }
+
+export async function checkIsAdmin(email?: string | null): Promise<boolean> {
+  if (!email) return false;
+  const { data, error } = await supabase
+    .from('app_admins')
+    .select('email')
+    .ilike('email', email)
+    .maybeSingle();
+  return !error && Boolean(data?.email);
+}
+
+export async function fetchGlobalSpotMedia(): Promise<Record<string, string>> {
+  const { data, error } = await supabase
+    .from('spot_media_overrides')
+    .select('spot_id, image_url');
+  if (error || !Array.isArray(data)) return {};
+  const map: Record<string, string> = {};
+  for (const row of data) {
+    if (row.spot_id && row.image_url) {
+      map[row.spot_id] = row.image_url;
+    }
+  }
+  return map;
+}
+
+export async function uploadSpotImageFile(spotId: string, file: File): Promise<string> {
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const safeSpotId = spotId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const filePath = `${safeSpotId}-${Date.now()}.${ext || 'jpg'}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from('spot-images')
+    .upload(filePath, file, {
+      cacheControl: '31536000',
+      upsert: true
+    });
+
+  if (uploadError) {
+    throw new Error(uploadError.message);
+  }
+
+  const { data } = supabase.storage.from('spot-images').getPublicUrl(filePath);
+  return data.publicUrl;
+}
+
+export async function saveGlobalSpotMedia(
+  spotId: string,
+  imageUrl: string,
+  userId: string
+): Promise<void> {
+  const { error } = await supabase.from('spot_media_overrides').upsert({
+    spot_id: spotId,
+    image_url: imageUrl,
+    updated_by: userId,
+    updated_at: new Date().toISOString()
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteGlobalSpotMedia(spotId: string): Promise<void> {
+  const { error } = await supabase
+    .from('spot_media_overrides')
+    .delete()
+    .eq('spot_id', spotId);
+  if (error) throw new Error(error.message);
+}

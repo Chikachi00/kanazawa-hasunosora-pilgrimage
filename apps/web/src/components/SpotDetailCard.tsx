@@ -11,7 +11,9 @@ import {
   AlertTriangle,
   MapPin,
   ChevronRight,
-  Heart
+  Heart,
+  Upload,
+  Loader2
 } from 'lucide-react';
 import type { CategoryConfig, Spot, WeekdayCode } from '../types';
 import { PLACE_TYPE_META, WEEKDAYS } from '../constants/basemaps';
@@ -22,10 +24,12 @@ interface SpotDetailCardProps {
   category?: CategoryConfig;
   isChecked: boolean;
   isFavorite: boolean;
+  isAdmin: boolean;
   selectedWeekday: WeekdayCode | null;
   onToggleChecked: (spotId: string) => void;
   onToggleFavorite: (spotId: string) => void;
   onSetCustomImage: (spotId: string, url: string) => void;
+  onAdminUploadImage: (spotId: string, file: File) => Promise<void>;
   onSelectSpot: (spot: Spot) => void;
   onClose: () => void;
 }
@@ -43,15 +47,18 @@ export function SpotDetailCard({
   category,
   isChecked,
   isFavorite,
+  isAdmin,
   selectedWeekday,
   onToggleChecked,
   onToggleFavorite,
   onSetCustomImage,
+  onAdminUploadImage,
   onSelectSpot,
   onClose
 }: SpotDetailCardProps) {
   const [copied, setCopied] = useState(false);
   const [editingImage, setEditingImage] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [imageDraft, setImageDraft] = useState(spot.image ?? '');
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -297,24 +304,57 @@ export function SpotDetailCard({
         </div>
 
         {editingImage && (
-          <div className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
-            <input
-              type="url"
-              value={imageDraft}
-              onChange={(e) => setImageDraft(e.target.value)}
-              placeholder="粘贴卡面/准备莲剧集截图 URL…"
-              className="flex-1 bg-white text-xs px-2 py-1 rounded-lg border border-slate-200 outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                onSetCustomImage(spot.id, imageDraft.trim());
-                setEditingImage(false);
-              }}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-semibold cursor-pointer"
-            >
-              保存
-            </button>
+          <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            {isAdmin && (
+              <label
+                className={`w-full h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                  uploading ? 'opacity-60 pointer-events-none' : ''
+                }`}
+              >
+                {uploading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Upload className="w-3.5 h-3.5" />
+                )}
+                <span>管理员本地上传（全站生效）</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setUploading(true);
+                    try {
+                      await onAdminUploadImage(spot.id, file);
+                      setEditingImage(false);
+                    } finally {
+                      setUploading(false);
+                    }
+                  }}
+                />
+              </label>
+            )}
+            <div className="flex items-center gap-1.5">
+              <input
+                type="url"
+                value={imageDraft}
+                onChange={(e) => setImageDraft(e.target.value)}
+                placeholder={isAdmin ? '或粘贴全站出处图 URL…' : '粘贴卡面/准备莲剧集截图 URL…'}
+                className="flex-1 bg-white text-xs px-2 py-1 rounded-lg border border-slate-200 outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  onSetCustomImage(spot.id, imageDraft.trim());
+                  setEditingImage(false);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-semibold cursor-pointer"
+              >
+                保存
+              </button>
+            </div>
           </div>
         )}
       </div>

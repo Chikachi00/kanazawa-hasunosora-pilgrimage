@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapPin, Calendar, CheckCircle2, ChevronDown, Download, User as UserIcon } from 'lucide-react';
+import { MapPin, Calendar, CheckCircle2, ChevronDown, Download, User as UserIcon, ImagePlus } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import type { UserProfile } from '../lib/supabase';
 import type { RegionConfig, WeekdayCode } from '../types';
@@ -13,10 +13,12 @@ interface TopRightToolbarProps {
   totalSpots: number;
   user: User | null;
   profile: UserProfile;
+  isAdmin: boolean;
   onJumpTo: (lat: number, lng: number, zoom: number, regionId: string) => void;
   onSelectWeekday: (day: WeekdayCode | null) => void;
   onExportCheckins: () => void;
   onOpenAuth: () => void;
+  onOpenAdminMedia: () => void;
 }
 
 export function TopRightToolbar({
@@ -27,10 +29,12 @@ export function TopRightToolbar({
   totalSpots,
   user,
   profile,
+  isAdmin,
   onJumpTo,
   onSelectWeekday,
   onExportCheckins,
-  onOpenAuth
+  onOpenAuth,
+  onOpenAdminMedia
 }: TopRightToolbarProps) {
   const [regionMenuOpen, setRegionMenuOpen] = useState(false);
   const [dayMenuOpen, setDayMenuOpen] = useState(false);
@@ -192,6 +196,19 @@ export function TopRightToolbar({
         </span>
         <Download className="w-3 h-3 text-slate-400" />
       </button>
+
+      {/* Admin-only Global Media Manager Entry */}
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={onOpenAdminMedia}
+          title="管理员全站巡礼图库管理"
+          className="h-9 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+        >
+          <ImagePlus className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">图库管理</span>
+        </button>
+      )}
 
       {/* Account / Cloud Sync Login Button */}
       <button

@@ -75,6 +75,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -171,7 +172,20 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val allSpots = remember { repository.loadSpots() }
+    val baseSpots = remember { repository.loadSpots() }
+    var globalMediaOverrides by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        repository.supabase.fetchGlobalSpotMedia().onSuccess { overrides ->
+            if (overrides.isNotEmpty()) globalMediaOverrides = overrides
+        }
+    }
+    val allSpots = remember(baseSpots, globalMediaOverrides) {
+        if (globalMediaOverrides.isEmpty()) baseSpots
+        else baseSpots.map { s ->
+            val overrideUrl = globalMediaOverrides[s.id]
+            if (overrideUrl != null) s.copy(image = overrideUrl) else s
+        }
+    }
     val categories = remember { repository.loadCategories() }
     val regionsFile = remember { repository.loadRegions() }
     val checkedIds by repository.checkedIdsFlow.collectAsState(initial = emptySet())
