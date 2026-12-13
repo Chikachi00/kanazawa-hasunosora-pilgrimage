@@ -1,0 +1,416 @@
+package com.chikachi.hasunosora.pilgrimage.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
+import com.chikachi.hasunosora.pilgrimage.model.Spot
+import java.util.Calendar
+
+@Composable
+fun ProfileTabScreen(
+    nickname: String,
+    allSpots: List<Spot>,
+    categories: List<CategoryConfig>,
+    checkedIds: Set<String>,
+    favoriteIds: Set<String>,
+    onUpdateNickname: (String) -> Unit,
+    onJumpToCategoryOnMap: (String) -> Unit,
+    onGoKanazawaMap: () -> Unit,
+    onCheckTodayClosedOnMap: (String) -> Unit
+) {
+    var editingName by remember { mutableStateOf(false) }
+    var draftName by remember(nickname) { mutableStateOf(nickname) }
+
+    val unlockedCategoriesCount = remember(allSpots, checkedIds, categories) {
+        categories.count { cat ->
+            allSpots.any { it.sourceTag == cat.id && checkedIds.contains(it.id) }
+        }
+    }
+
+    val totalProgress = remember(allSpots, checkedIds) {
+        if (allSpots.isEmpty()) 0f else checkedIds.size.toFloat() / allSpots.size
+    }
+
+    val todayCode = remember {
+        when (Calendar.getInstance().get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY -> "Mon"
+            Calendar.TUESDAY -> "Tue"
+            Calendar.WEDNESDAY -> "Wed"
+            Calendar.THURSDAY -> "Thu"
+            Calendar.FRIDAY -> "Fri"
+            Calendar.SATURDAY -> "Sat"
+            else -> "Sun"
+        }
+    }
+    val todayLabel = remember(todayCode) {
+        WEEKDAY_OPTIONS.find { it.first == todayCode }?.second ?: "今日"
+    }
+    val closedTodayCount = remember(allSpots, todayCode) {
+        allSpots.count { it.regionId == "kanazawa" && it.closedDays.contains(todayCode) }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF7F7F5))
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 115.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Spacer(Modifier.height(10.dp))
+
+        // Profile Header (Clean Japanese minimal style)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFFE11D48), Color(0xFFFB7185))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "蓮",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable {
+                        draftName = nickname
+                        editingName = true
+                    }
+                ) {
+                    Text(
+                        text = nickname,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "修改昵称",
+                        tint = Color(0xFF94A3B8),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "莲之空金泽巡礼手账 · 本地离线版",
+                    fontSize = 12.sp,
+                    color = Color(0xFF64748B)
+                )
+            }
+        }
+
+        // Bold Stats Row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(26.dp)
+        ) {
+            StatNumberItem(value = checkedIds.size.toString(), label = "打卡")
+            StatNumberItem(value = favoriteIds.size.toString(), label = "想去")
+            StatNumberItem(value = "$unlockedCategoriesCount/${categories.size}", label = "分类")
+        }
+
+        // Dual Quick-Tool Cards
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onGoKanazawaMap() },
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                shadowElevation = 1.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text("金泽巡礼地图", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                        Spacer(Modifier.height(2.dp))
+                        Text("共 ${allSpots.size} 处圣地", fontSize = 11.sp, color = Color(0xFF64748B))
+                    }
+                    Icon(
+                        imageVector = Icons.Default.Explore,
+                        contentDescription = null,
+                        tint = Color(0xFFE11D48),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onCheckTodayClosedOnMap(todayCode) },
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                shadowElevation = 1.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text("${todayLabel}定休速查", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                        Spacer(Modifier.height(2.dp))
+                        Text("金泽 $closedTodayCount 家休息", fontSize = 11.sp, color = Color(0xFFD97706))
+                    }
+                    Icon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = null,
+                        tint = Color(0xFFD97706),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        }
+
+        // Main Card: Check-in Progress by Source Category (Replaces Japan Footprint Unlock)
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White,
+            shadowElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("分类打卡进度", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                        Text("点击任意分类可在地图筛选对应点位", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                    }
+                    Text(
+                        text = "${(totalProgress * 100).toInt()}%",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFFE11D48)
+                    )
+                }
+
+                // Overall Progress Bar
+                LinearProgressIndicator(
+                    progress = { totalProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(999.dp)),
+                    color = Color(0xFFE11D48),
+                    trackColor = Color(0xFFFFE4E6)
+                )
+
+                // 9 Source Categories Breakdown
+                categories.forEach { cat ->
+                    val total = allSpots.count { it.sourceTag == cat.id }
+                    val done = allSpots.count { it.sourceTag == cat.id && checkedIds.contains(it.id) }
+                    val progress = if (total > 0) done.toFloat() / total else 0f
+                    val color = try {
+                        Color(android.graphics.Color.parseColor(cat.color))
+                    } catch (_: Exception) {
+                        Color(0xFFE11D48)
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onJumpToCategoryOnMap(cat.id) }
+                            .padding(vertical = 5.dp, horizontal = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(color),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = cat.short,
+                                fontSize = if (cat.short.length > 1) 8.sp else 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+
+                        Spacer(Modifier.width(10.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = cat.label,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF1E293B)
+                                )
+                                Text(
+                                    text = "$done / $total",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF64748B)
+                                )
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(999.dp)),
+                                color = color,
+                                trackColor = Color(0xFFF1F5F9)
+                            )
+                        }
+
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = Color(0xFFCBD5E1),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Offline Data Info Card
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White,
+            shadowElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("离线点位包", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "已内置莲之空 20250903 名录全量 ${allSpots.size} 处地标、营业时间与定休日信息，无网环境也可随时查阅与打卡。",
+                    fontSize = 12.sp,
+                    color = Color(0xFF64748B),
+                    lineHeight = 18.sp
+                )
+            }
+        }
+    }
+
+    if (editingName) {
+        AlertDialog(
+            onDismissRequest = { editingName = false },
+            title = { Text("修改巡礼昵称") },
+            text = {
+                OutlinedTextField(
+                    value = draftName,
+                    onValueChange = { draftName = it },
+                    singleLine = true,
+                    placeholder = { Text("输入你的昵称") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onUpdateNickname(draftName)
+                    editingName = false
+                }) {
+                    Text("保存")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingName = false }) {
+                    Text("取消")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun StatNumberItem(value: String, label: String) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            text = value,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF0F172A)
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            color = Color(0xFF64748B),
+            modifier = Modifier.padding(bottom = 2.dp)
+        )
+    }
+}

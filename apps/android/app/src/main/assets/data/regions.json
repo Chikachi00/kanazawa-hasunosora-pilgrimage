@@ -1,0 +1,97 @@
+{
+  "defaultRegionId": "kanazawa",
+  "regions": [
+    {
+      "id": "kanazawa",
+      "name": "金泽市",
+      "nameJa": "金沢市",
+      "group": "石川县",
+      "lat": 36.5685,
+      "lng": 136.6531,
+      "zoom": 13.8,
+      "subAreas": [
+        { "id": "kanazawa-station", "name": "金泽站（站内及周边）", "lat": 36.5781, "lng": 136.6480, "zoom": 16.0 },
+        { "id": "omicho", "name": "武蔵ヶ辻・近江町市场", "lat": 36.5718, "lng": 136.6565, "zoom": 16.5 },
+        { "id": "kenrokuen", "name": "尾山神社・金泽城・兼六园", "lat": 36.5635, "lng": 136.6600, "zoom": 15.2 },
+        { "id": "korinbo", "name": "香林坊・片町", "lat": 36.5618, "lng": 136.6530, "zoom": 15.8 },
+        { "id": "ishibiki", "name": "石引・小立野", "lat": 36.5565, "lng": 136.6730, "zoom": 15.0 },
+        { "id": "nishi-chaya", "name": "西茶屋街・寺町", "lat": 36.5572, "lng": 136.6472, "zoom": 15.8 },
+        { "id": "higashi-chaya", "name": "尾张町・桥场町・东茶屋街", "lat": 36.5724, "lng": 136.6655, "zoom": 15.6 },
+        { "id": "utatsuyama", "name": "卯辰山区域", "lat": 36.5748, "lng": 136.6780, "zoom": 14.2 },
+        { "id": "kanazawa-other", "name": "金泽市内其他", "lat": 36.5850, "lng": 136.6300, "zoom": 12.2 }
+      ]
+    },
+    {
+      "id": "ishikawa-around",
+      "name": "金泽周边",
+      "nameJa": "石川県周辺",
+      "group": "石川县",
+      "lat": 36.5450,
+      "lng": 136.5800,
+      "zoom": 10.8
+    },
+    {
+      "id": "noto",
+      "name": "能登地区",
+      "nameJa": "能登",
+      "group": "石川县",
+      "lat": 37.1362,
+      "lng": 136.9896,
+      "zoom": 13.5
+    },
+    {
+      "id": "komatsu",
+      "name": "小松地区",
+      "nameJa": "小松市",
+      "group": "石川县",
+      "lat": 36.4015,
+      "lng": 136.4300,
+      "zoom": 12.8
+    },
+    {
+      "id": "kaga",
+      "name": "加贺地区",
+      "nameJa": "加賀市",
+      "group": "石川县",
+      "lat": 36.3100,
+      "lng": 136.3650,
+      "zoom": 12.2
+    },
+    {
+      "id": "fukui",
+      "name": "福井市",
+      "nameJa": "福井市",
+      "group": "福井县",
+      "lat": 36.0615,
+      "lng": 136.2230,
+      "zoom": 15.5
+    },
+    {
+      "id": "matsumoto",
+      "name": "松本市",
+      "nameJa": "松本市",
+      "group": "长野县",
+      "lat": 36.2150,
+      "lng": 137.9000,
+      "zoom": 11.5
+    },
+    {
+      "id": "tokyo",
+      "name": "东京都及周边",
+      "nameJa": "東京都・関東",
+      "group": "关东",
+      "lat": 35.6762,
+      "lng": 139.7200,
+      "zoom": 10.8
+    },
+    {
+      "id": "other-japan",
+      "name": "其他地区",
+      "nameJa": "名古屋・関西・福岡",
+      "group": "其他",
+      "lat": 34.8000,
+      "lng": 135.5000,
+      "zoom": 6.2
+    }
+  ]
+}

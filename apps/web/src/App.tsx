@@ -1,0 +1,460 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LocateFixed, Layers, Plus, Minus, Compass } from 'lucide-react';
+import type {
+  CategoryConfig,
+  MapBounds,
+  RegionsFile,
+  SourceTagId,
+  Spot,
+  WeekdayCode
+} from './types';
+import { BASEMAPS, type BasemapId } from './constants/basemaps';
+import { MapCanvas, type MapCanvasHandle } from './components/MapCanvas';
+import { CategoryBar } from './components/CategoryBar';
+import { SpotGridPanel } from './components/SpotGridPanel';
+import { SpotDetailCard } from './components/SpotDetailCard';
+import { TopRightToolbar } from './components/TopRightToolbar';
+import { NearbyPointCard } from './components/NearbyPointCard';
+import { haversineMeters } from './utils/geo';
+
+const STORAGE_KEY = 'hasunosora_pilgrimage_checkins_v1';
+const FAVORITES_KEY = 'hasunosora_pilgrimage_favorites_v1';
+
+export default function App() {
+  const mapRef = useRef<MapCanvasHandle | null>(null);
+
+  const [spots, setSpots] = useState<Spot[]>([]);
+  const [categories, setCategories] = useState<CategoryConfig[]>([]);
+  const [regionsFile, setRegionsFile] = useState<RegionsFile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [query, setQuery] = useState('');
+  const [activeCategories, setActiveCategories] = useState<Set<SourceTagId>>(new Set());
+  const [bounds, setBounds] = useState<MapBounds | null>(null);
+  const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
+  const [hoveredSpotId, setHoveredSpotId] = useState<string | null>(null);
+  const [pickedPoint, setPickedPoint] = useState<{ lat: number; lng: number } | null>(null);
+  const [currentRegionId, setCurrentRegionId] = useState('kanazawa');
+  const [selectedWeekday, setSelectedWeekday] = useState<WeekdayCode | null>(null);
+  const [basemapId, setBasemapId] = useState<BasemapId>('pastel');
+  const [basemapMenuOpen, setBasemapMenuOpen] = useState(false);
+  const [gridCollapsed, setGridCollapsed] = useState(false);
+
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return new Set(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return new Set();
+  });
+
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => {
+    try {
+      const saved = localStorage.getItem(FAVORITES_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return new Set(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return new Set();
+  });
+
+  const loadData = () => {
+    setLoading(true);
+    setLoadError(null);
+    Promise.all([
+      fetch('./data/hasunosora.json').then((r) => {
+        if (!r.ok) throw new Error('无法加载巡礼点位数据');
+        return r.json();
+      }),
+      fetch('./data/categories.json').then((r) => r.json()),
+      fetch('./data/regions.json').then((r) => r.json())
+    ])
+      .then(([spotsData, catsData, regData]) => {
+        setSpots(spotsData);
+        setCategories(catsData);
+        setRegionsFile(regData);
+        setCurrentRegionId(regData.defaultRegionId || 'kanazawa');
+      })
+      .catch((err) => {
+        setLoadError(err instanceof Error ? err.message : '数据加载失败');
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const toggleChecked = (spotId: string) => {
+    setCheckedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(spotId)) next.delete(spotId);
+      else next.add(spotId);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const toggleFavorite = (spotId: string) => {
+    setFavoriteIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(spotId)) next.delete(spotId);
+      else next.add(spotId);
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next]));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const toggleCategory = (id: SourceTagId) => {
+    setActiveCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  // Search-filtered spots (before category filter, so category counts stay accurate)
+  const searchMatchedSpots = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return spots;
+    return spots.filter((s) => {
+      return (
+        s.nameJa.toLowerCase().includes(q) ||
+        s.nameZh.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q) ||
+        (s.hours && s.hours.toLowerCase().includes(q))
+      );
+    });
+  }, [spots, query]);
+
+  // Spots filtered by both search and selected categories
+  const filteredSpots = useMemo(() => {
+    if (activeCategories.size === 0) return searchMatchedSpots;
+    return searchMatchedSpots.filter((s) => activeCategories.has(s.sourceTag));
+  }, [searchMatchedSpots, activeCategories]);
+
+  // Viewport-filtered spots for the top-left 3-column Anitabi thumbnail grid
+  const visibleSpots = useMemo(() => {
+    if (!bounds) return filteredSpots.filter((s) => s.regionId === 'kanazawa');
+    return filteredSpots.filter(
+      (s) =>
+        s.lat <= bounds.north &&
+        s.lat >= bounds.south &&
+        s.lng <= bounds.east &&
+        s.lng >= bounds.west
+    );
+  }, [filteredSpots, bounds]);
+
+  // Live viewport counts per source category for the top circular badges
+  const viewportCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    const inView = bounds
+      ? searchMatchedSpots.filter(
+          (s) =>
+            s.lat <= bounds.north &&
+            s.lat >= bounds.south &&
+            s.lng <= bounds.east &&
+            s.lng >= bounds.west
+        )
+      : searchMatchedSpots.filter((s) => s.regionId === 'kanazawa');
+
+    for (const s of inView) {
+      counts[s.sourceTag] = (counts[s.sourceTag] ?? 0) + 1;
+    }
+    return counts;
+  }, [searchMatchedSpots, bounds]);
+
+  const selectedSpot = useMemo(
+    () => spots.find((s) => s.id === selectedSpotId) ?? null,
+    [spots, selectedSpotId]
+  );
+
+  const nearbySpots = useMemo(() => {
+    if (!pickedPoint) return [];
+    const pool = filteredSpots.length > 0 ? filteredSpots : spots;
+    return pool
+      .map((spot) => ({
+        spot,
+        distanceMeters: haversineMeters(pickedPoint.lat, pickedPoint.lng, spot.lat, spot.lng)
+      }))
+      .sort((a, b) => a.distanceMeters - b.distanceMeters)
+      .slice(0, 6);
+  }, [pickedPoint, filteredSpots, spots]);
+
+  const defaultCenter = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    const c = params.get('c');
+    const z = params.get('z');
+    if (c) {
+      const [lngStr, latStr] = c.split(',');
+      const lng = Number(lngStr);
+      const lat = Number(latStr);
+      const zoom = z ? Number(z) : 13.8;
+      if (Number.isFinite(lat) && Number.isFinite(lng) && Number.isFinite(zoom)) {
+        return { lat, lng, zoom };
+      }
+    }
+    const def = regionsFile?.regions.find((r) => r.id === (regionsFile.defaultRegionId || 'kanazawa'));
+    return def
+      ? { lat: def.lat, lng: def.lng, zoom: def.zoom }
+      : { lat: 36.5685, lng: 136.6531, zoom: 13.8 };
+  }, [regionsFile]);
+
+  const handleSelectSpot = (spot: Spot | null) => {
+    setSelectedSpotId(spot?.id ?? null);
+    if (spot) {
+      setPickedPoint(null);
+      mapRef.current?.flyTo(spot.lat, spot.lng, 16.4);
+    }
+  };
+
+  const handleExportCheckins = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      checkedIds: [...checkedIds],
+      favoriteIds: [...favoriteIds]
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'hasunosora-checkins.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (loading) {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label="正在加载莲之空金泽圣地巡礼地图"
+        className="relative w-full h-full bg-[#f7f5f0] p-3"
+      >
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="w-full sm:w-[276px] space-y-2">
+            <div className="h-10 rounded-lg bg-white/90 border border-slate-200/70 animate-pulse" />
+            <div className="grid grid-cols-3 gap-1">
+              {Array.from({ length: 9 }).map((_, i) => (
+                <div key={i} className="aspect-[4/3] rounded-lg bg-slate-200/70 animate-pulse" />
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {Array.from({ length: 9 }).map((_, i) => (
+              <div key={i} className="w-10 h-10 rounded-full bg-slate-200/80 animate-pulse" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center bg-[#f7f5f0] p-6 text-center">
+        <p className="text-sm font-semibold text-slate-800">{loadError}</p>
+        <p className="text-xs text-slate-500 mt-1">请检查本地数据文件是否已同步</p>
+        <button
+          type="button"
+          onClick={loadData}
+          className="mt-4 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+        >
+          重新加载
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative w-full h-full overflow-hidden select-none">
+      {/* Full-screen MapLibre canvas */}
+      <MapCanvas
+        ref={mapRef}
+        spots={filteredSpots}
+        categories={categories}
+        selectedSpotId={selectedSpotId}
+        hoveredSpotId={hoveredSpotId}
+        pickedPoint={pickedPoint}
+        checkedIds={checkedIds}
+        selectedWeekday={selectedWeekday}
+        basemapId={basemapId}
+        initialCenter={defaultCenter}
+        onSelectSpot={(s) => {
+          setSelectedSpotId(s?.id ?? null);
+          if (s) setPickedPoint(null);
+        }}
+        onMapBlankClick={(pt) => {
+          setSelectedSpotId(null);
+          setPickedPoint(pt);
+        }}
+        onHoverSpot={setHoveredSpotId}
+        onBoundsChange={setBounds}
+      />
+
+      {/* Top Floating HUD (Anitabi 1:1 layout) */}
+      <div className="pointer-events-none fixed top-3 left-3 right-3 z-20 flex flex-col sm:flex-row sm:items-start gap-2">
+        {/* Left column: Search bar + 3-column viewport-synced thumbnail grid */}
+        <SpotGridPanel
+          query={query}
+          onQueryChange={setQuery}
+          visibleSpots={visibleSpots}
+          totalFilteredCount={filteredSpots.length}
+          categories={categories}
+          selectedSpotId={selectedSpotId}
+          checkedIds={checkedIds}
+          selectedWeekday={selectedWeekday}
+          collapsed={gridCollapsed}
+          onToggleCollapsed={() => setGridCollapsed((v) => !v)}
+          onSelectSpot={handleSelectSpot}
+          onHoverSpot={setHoveredSpotId}
+        />
+
+        {/* Center-top: Horizontal circular source-category badge bar */}
+        <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
+          <CategoryBar
+            categories={categories}
+            activeCategories={activeCategories}
+            viewportCounts={viewportCounts}
+            onToggleCategory={toggleCategory}
+            onResetCategories={() => setActiveCategories(new Set())}
+          />
+
+          {/* Top-right: City jump + Closed-day checker + Check-in counter */}
+          {regionsFile && (
+            <div className="shrink-0">
+              <TopRightToolbar
+                regions={regionsFile.regions}
+                currentRegionId={currentRegionId}
+                selectedWeekday={selectedWeekday}
+                checkedCount={checkedIds.size}
+                totalSpots={spots.length}
+                onJumpTo={(lat, lng, zoom, regionId) => {
+                  setCurrentRegionId(regionId);
+                  mapRef.current?.flyTo(lat, lng, zoom);
+                }}
+                onSelectWeekday={setSelectedWeekday}
+                onExportCheckins={handleExportCheckins}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom-right Map Controls (Locate + Basemap Switcher + Zoom +/-) */}
+      <div className="fixed right-3 bottom-12 z-20 flex flex-col items-end gap-1.5">
+        {basemapMenuOpen && (
+          <div className="animate-menu-pop mb-1 bg-white/96 backdrop-blur-md rounded-xl shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[136px]">
+            {BASEMAPS.map((bm) => (
+              <button
+                key={bm.id}
+                type="button"
+                onClick={() => {
+                  setBasemapId(bm.id);
+                  setBasemapMenuOpen(false);
+                }}
+                className={`text-left px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors ${
+                  basemapId === bm.id
+                    ? 'bg-rose-600 text-white font-semibold'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {bm.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => mapRef.current?.locateUser()}
+          title="定位我的位置"
+          className="w-9 h-9 rounded-xl bg-white/95 hover:bg-white shadow-md border border-slate-200/80 flex items-center justify-center text-slate-700 cursor-pointer"
+        >
+          <LocateFixed className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setBasemapMenuOpen((v) => !v)}
+          title="切换地图底图"
+          className="w-9 h-9 rounded-xl bg-white/95 hover:bg-white shadow-md border border-slate-200/80 flex items-center justify-center text-slate-700 cursor-pointer"
+        >
+          <Layers className="w-4 h-4" />
+        </button>
+
+        <div className="flex flex-col rounded-lg bg-white/95 shadow-md border border-slate-200/80 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomIn()}
+            title="放大"
+            className="w-8 h-8 hover:bg-slate-100 flex items-center justify-center text-slate-700 border-b border-slate-200/70 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomOut()}
+            title="缩小"
+            className="w-8 h-8 hover:bg-slate-100 flex items-center justify-center text-slate-700 border-b border-slate-200/70 cursor-pointer"
+          >
+            <Minus className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => mapRef.current?.resetNorth()}
+            title="指北复位"
+            className="w-8 h-8 hover:bg-slate-100 flex items-center justify-center text-slate-700 cursor-pointer"
+          >
+            <Compass className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Arbitrary Clicked Point -> Nearest Pilgrimage Spots & Distance Card */}
+      {pickedPoint && !selectedSpot && nearbySpots.length > 0 && (
+        <NearbyPointCard
+          point={pickedPoint}
+          nearbySpots={nearbySpots}
+          categories={categories}
+          onJumpToSpot={(spot) => handleSelectSpot(spot)}
+          onClose={() => setPickedPoint(null)}
+        />
+      )}
+
+      {/* Spot Detail Floating Card */}
+      {selectedSpot && (
+        <SpotDetailCard
+          spot={selectedSpot}
+          allSpots={spots}
+          category={categories.find((c) => c.id === selectedSpot.sourceTag)}
+          isChecked={checkedIds.has(selectedSpot.id)}
+          isFavorite={favoriteIds.has(selectedSpot.id)}
+          selectedWeekday={selectedWeekday}
+          onToggleChecked={toggleChecked}
+          onToggleFavorite={toggleFavorite}
+          onSelectSpot={handleSelectSpot}
+          onClose={() => setSelectedSpotId(null)}
+        />
+      )}
+    </div>
+  );
+}

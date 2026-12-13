@@ -1,0 +1,314 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  X,
+  Copy,
+  Check,
+  ExternalLink,
+  Clock,
+  CalendarOff,
+  CheckCircle2,
+  Circle,
+  AlertTriangle,
+  MapPin,
+  ChevronRight,
+  Heart
+} from 'lucide-react';
+import type { CategoryConfig, Spot, WeekdayCode } from '../types';
+import { PLACE_TYPE_META, WEEKDAYS } from '../constants/basemaps';
+
+interface SpotDetailCardProps {
+  spot: Spot;
+  allSpots: Spot[];
+  category?: CategoryConfig;
+  isChecked: boolean;
+  isFavorite: boolean;
+  selectedWeekday: WeekdayCode | null;
+  onToggleChecked: (spotId: string) => void;
+  onToggleFavorite: (spotId: string) => void;
+  onSelectSpot: (spot: Spot) => void;
+  onClose: () => void;
+}
+
+const STATUS_LABELS: Record<string, { text: string; tone: string }> = {
+  closed_permanently: { text: '现已停业', tone: 'bg-red-100 text-red-700 border-red-200' },
+  renovating: { text: '整修/震后部分关闭', tone: 'bg-amber-100 text-amber-800 border-amber-200' },
+  removed: { text: '搬迁/立牌已变动', tone: 'bg-amber-100 text-amber-800 border-amber-200' },
+  no_photo: { text: '部分区域禁止拍照', tone: 'bg-rose-100 text-rose-700 border-rose-200' }
+};
+
+export function SpotDetailCard({
+  spot,
+  allSpots,
+  category,
+  isChecked,
+  isFavorite,
+  selectedWeekday,
+  onToggleChecked,
+  onToggleFavorite,
+  onSelectSpot,
+  onClose
+}: SpotDetailCardProps) {
+  const [copied, setCopied] = useState(false);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    closeBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [spot.id, onClose]);
+
+  const placeMeta = PLACE_TYPE_META[spot.placeType];
+  const children = allSpots.filter((s) => s.parentId === spot.id);
+  const parentSpot = spot.parentId ? allSpots.find((s) => s.id === spot.parentId) : undefined;
+  const isClosedSelectedDay = Boolean(
+    selectedWeekday && spot.closedDays?.includes(selectedWeekday)
+  );
+
+  const closedDaysLabel =
+    spot.closedDays && spot.closedDays.length > 0
+      ? spot.closedDays
+          .map((d) => WEEKDAYS.find((w) => w.code === d)?.label ?? d)
+          .join('、') + '定休'
+      : null;
+
+  const googleMapsUrl = spot.googleQuery
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.googleQuery)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.nameJa)}&center=${spot.lat},${spot.lng}`;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(spot.nameJa);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Fallback ignored
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-label={spot.nameZh || spot.nameJa}
+      className="animate-panel-enter fixed bottom-3 left-3 right-3 sm:left-auto sm:right-14 sm:bottom-5 sm:w-[370px] max-h-[74vh] flex flex-col bg-white/96 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 overflow-hidden z-30"
+    >
+      {/* Header banner or image */}
+      <div
+        className="relative h-28 shrink-0 flex items-end p-3.5"
+        style={{
+          backgroundColor: category?.placeholderColor ?? '#7C5D68'
+        }}
+      >
+        {spot.image && (
+          <img
+            src={spot.image}
+            alt={spot.nameZh || spot.nameJa}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/15" />
+
+        {/* Top badges */}
+        <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
+          <span
+            className="px-2 py-0.5 rounded-full text-[11px] font-bold text-white shadow-sm"
+            style={{ backgroundColor: category?.color ?? '#E11D48' }}
+          >
+            {category?.short} · {category?.label}
+          </span>
+          {placeMeta && (
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-black/45 text-white backdrop-blur-sm">
+              {placeMeta.emoji} {placeMeta.label}
+            </span>
+          )}
+        </div>
+
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-pressed={isFavorite}
+            aria-label={isFavorite ? '取消收藏想去' : '收藏到想去清单'}
+            onClick={() => onToggleFavorite(spot.id)}
+            className="w-7 h-7 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <Heart
+              className={`w-3.5 h-3.5 ${isFavorite ? 'fill-rose-400 text-rose-400' : 'text-white'}`}
+            />
+          </button>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            className="w-7 h-7 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="关闭详情"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Title */}
+        <div className="relative z-10 w-full pr-6">
+          <h2 className="text-base font-bold text-white leading-snug line-clamp-2">
+            {spot.nameZh || spot.nameJa}
+          </h2>
+        </div>
+      </div>
+
+      {/* Scrollable body */}
+      <div className="p-3.5 overflow-y-auto space-y-3 text-slate-700">
+        {/* Original Japanese Name + Copy */}
+        <div className="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
+          <div className="min-w-0">
+            <div className="text-[10px] text-slate-400">日语原名（用于检索）</div>
+            <div className="text-xs font-semibold text-slate-800 truncate">{spot.nameJa}</div>
+          </div>
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-700 cursor-pointer transition-colors"
+          >
+            {copied ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="text-emerald-600">已复制</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                <span>复制</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Parent breadcrumb */}
+        {parentSpot && (
+          <button
+            type="button"
+            onClick={() => onSelectSpot(parentSpot)}
+            className="w-full flex items-center justify-between text-xs bg-indigo-50/70 hover:bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg border border-indigo-100 cursor-pointer transition-colors"
+          >
+            <span className="flex items-center gap-1.5 truncate">
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              位于：{parentSpot.nameZh || parentSpot.nameJa}
+            </span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          </button>
+        )}
+
+        {/* Warnings */}
+        {(spot.reservationRequired || (spot.status && spot.status !== 'open') || isClosedSelectedDay) && (
+          <div className="flex flex-wrap gap-1.5">
+            {isClosedSelectedDay && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-100 text-red-700 border border-red-200">
+                <CalendarOff className="w-3 h-3" />
+                所选日期可能定休
+              </span>
+            )}
+            {spot.reservationRequired && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-100 text-orange-800 border border-orange-200">
+                <AlertTriangle className="w-3 h-3" />
+                需提前预约
+              </span>
+            )}
+            {spot.status && spot.status !== 'open' && STATUS_LABELS[spot.status] && (
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${STATUS_LABELS[spot.status].tone}`}
+              >
+                <AlertTriangle className="w-3 h-3" />
+                {STATUS_LABELS[spot.status].text}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Description */}
+        <div className="text-[13px] leading-relaxed text-slate-700">{spot.description}</div>
+
+        {/* Hours & Closed days */}
+        {(spot.hours || closedDaysLabel) && (
+          <div className="space-y-1.5 bg-slate-50/80 rounded-xl p-2.5 border border-slate-100 text-xs">
+            {spot.hours && (
+              <div className="flex items-start gap-2">
+                <Clock className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
+                <span className="text-slate-600">{spot.hours}</span>
+              </div>
+            )}
+            {closedDaysLabel && (
+              <div className="flex items-start gap-2">
+                <CalendarOff className="w-3.5 h-3.5 text-rose-500 mt-0.5 shrink-0" />
+                <span className="text-rose-600 font-medium">{closedDaysLabel}</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Child spots inside this venue */}
+        {children.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-semibold text-slate-500">
+              包含子点位（{children.length}）
+            </div>
+            <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
+              {children.map((child) => (
+                <button
+                  key={child.id}
+                  type="button"
+                  onClick={() => onSelectSpot(child)}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200/60 text-left text-xs cursor-pointer transition-colors"
+                >
+                  <span className="truncate font-medium text-slate-700">
+                    {child.nameZh || child.nameJa}
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Coordinates footer */}
+        <div className="text-[10px] text-slate-400 font-mono">
+          WGS-84: {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
+        </div>
+      </div>
+
+      {/* Bottom Action Bar */}
+      <div className="p-3 bg-slate-50/90 border-t border-slate-200/80 flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => onToggleChecked(spot.id)}
+          className={`flex-1 h-9 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+            isChecked
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+          }`}
+        >
+          {isChecked ? (
+            <>
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span>已打卡</span>
+            </>
+          ) : (
+            <>
+              <Circle className="w-4 h-4 text-slate-400" />
+              <span>标记打卡</span>
+            </>
+          )}
+        </button>
+
+        <a
+          href={googleMapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-[1.35] h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+        >
+          <ExternalLink className="w-3.5 h-3.5" />
+          <span>Google 地图导航</span>
+        </a>
+      </div>
+    </div>
+  );
+}

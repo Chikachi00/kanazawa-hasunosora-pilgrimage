@@ -1,0 +1,1340 @@
+package com.chikachi.hasunosora.pilgrimage.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.chikachi.hasunosora.pilgrimage.data.PilgrimageRepository
+import com.chikachi.hasunosora.pilgrimage.model.MapViewportBounds
+import com.chikachi.hasunosora.pilgrimage.model.RegionConfig
+import com.chikachi.hasunosora.pilgrimage.model.Spot
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlinx.coroutines.launch
+
+private fun haversineMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
+    val r = 6371000.0
+    val dLat = Math.toRadians(lat2 - lat1)
+    val dLng = Math.toRadians(lng2 - lng1)
+    val a = sin(dLat / 2).pow(2) +
+        cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLng / 2).pow(2)
+    return 2 * r * atan2(sqrt(a), sqrt(1 - a))
+}
+
+private fun formatDistanceLabel(meters: Double): String =
+    if (meters < 1000.0) "${meters.toInt()}m" else String.format("%.1fkm", meters / 1000.0)
+
+private fun openGoogleMapsCoords(context: Context, lat: Double, lng: Double) {
+    val geoUri = Uri.parse("geo:$lat,$lng?q=$lat,$lng")
+    val mapIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
+        setPackage("com.google.android.apps.maps")
+    }
+    if (mapIntent.resolveActivity(context.packageManager) != null) {
+        context.startActivity(mapIntent)
+    } else {
+        val webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lng")
+        context.startActivity(Intent(Intent.ACTION_VIEW, webUri))
+    }
+}
+
+private enum class BottomTab(val label: String, val icon: ImageVector) {
+    MAP("地图", Icons.Default.Map),
+    FAVORITES("收藏", Icons.Default.FavoriteBorder),
+    PROFILE("我的", Icons.Default.Person)
+}
+
+private fun parseHexColor(hex: String, fallback: Color = Color(0xFFE11D48)): Color =
+    try {
+        Color(android.graphics.Color.parseColor(hex))
+    } catch (_: Exception) {
+        fallback
+    }
+
+private fun openGoogleMaps(context: Context, spot: Spot) {
+    val query = spot.googleQuery ?: spot.nameJa
+    val geoUri = Uri.parse("geo:${spot.lat},${spot.lng}?q=${Uri.encode(query)}")
+    val mapIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
+        setPackage("com.google.android.apps.maps")
+    }
+    if (mapIntent.resolveActivity(context.packageManager) != null) {
+        context.startActivity(mapIntent)
+    } else {
+        val webUri = Uri.parse(
+            "https://www.google.com/maps/search/?api=1&query=${Uri.encode(query)}"
+        )
+        context.startActivity(Intent(Intent.ACTION_VIEW, webUri))
+    }
+}
+
+private fun copyToClipboard(context: Context, text: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("spot_name", text))
+    Toast.makeText(context, "已复制：$text", Toast.LENGTH_SHORT).show()
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PilgrimageScreen(repository: PilgrimageRepository) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val allSpots = remember { repository.loadSpots() }
+    val categories = remember { repository.loadCategories() }
+    val regionsFile = remember { repository.loadRegions() }
+    val checkedIds by repository.checkedIdsFlow.collectAsState(initial = emptySet())
+    val favoriteIds by repository.favoriteIdsFlow.collectAsState(initial = emptySet())
+    val nickname by repository.nicknameFlow.collectAsState(initial = "莲之空旅人")
+
+    val mapController = remember { MapController() }
+
+    val defaultRegion = remember(regionsFile) {
+        regionsFile.regions.find { it.id == regionsFile.defaultRegionId }
+            ?: regionsFile.regions.first()
+    }
+    val kanazawaRegion = remember(regionsFile) {
+        regionsFile.regions.find { it.id == "kanazawa" }
+    }
+
+    var currentTab by remember { mutableStateOf(BottomTab.MAP) }
+    var searchQuery by remember { mutableStateOf("") }
+    var activeCategories by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var viewportBounds by remember { mutableStateOf<MapViewportBounds?>(null) }
+    var selectedSpot by remember { mutableStateOf<Spot?>(null) }
+    var pickedPoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var currentRegionName by remember { mutableStateOf(defaultRegion.name) }
+    var selectedWeekday by remember { mutableStateOf<String?>(null) }
+    var basemapType by remember { mutableStateOf(BasemapType.PASTEL) }
+    var sheetExpanded by remember { mutableStateOf(false) }
+    var sheetMode by remember { mutableStateOf(0) } // 0 = 探索, 1 = 想去
+
+    var showRegionMenu by remember { mutableStateOf(false) }
+    var showWeekdayMenu by remember { mutableStateOf(false) }
+    var showBasemapMenu by remember { mutableStateOf(false) }
+
+    val categoryMap = remember(categories) { categories.associateBy { it.id } }
+
+    val searchMatchedSpots = remember(allSpots, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) allSpots
+        else allSpots.filter { s ->
+            s.nameJa.lowercase().contains(q) ||
+                s.nameZh.lowercase().contains(q) ||
+                s.description.lowercase().contains(q)
+        }
+    }
+
+    val filteredSpots = remember(searchMatchedSpots, activeCategories) {
+        if (activeCategories.isEmpty()) searchMatchedSpots
+        else searchMatchedSpots.filter { activeCategories.contains(it.sourceTag) }
+    }
+
+    val visibleSpots = remember(filteredSpots, viewportBounds) {
+        val b = viewportBounds
+        if (b == null) filteredSpots.filter { it.regionId == defaultRegion.id }
+        else filteredSpots.filter { b.contains(it.lat, it.lng) }
+    }
+
+    val sheetSpots = remember(visibleSpots, allSpots, favoriteIds, sheetMode) {
+        if (sheetMode == 0) visibleSpots
+        else allSpots.filter { favoriteIds.contains(it.id) }
+    }
+
+    val viewportCounts = remember(searchMatchedSpots, viewportBounds) {
+        val b = viewportBounds
+        val inView = if (b == null) searchMatchedSpots.filter { it.regionId == defaultRegion.id }
+        else searchMatchedSpots.filter { b.contains(it.lat, it.lng) }
+        inView.groupingBy { it.sourceTag }.eachCount()
+    }
+
+    val nearbySpots = remember(pickedPoint, filteredSpots, allSpots) {
+        val pt = pickedPoint ?: return@remember emptyList()
+        val pool = if (filteredSpots.isNotEmpty()) filteredSpots else allSpots
+        pool.map { spot ->
+            spot to haversineMeters(pt.first, pt.second, spot.lat, spot.lng)
+        }.sortedBy { it.second }.take(6)
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Keep MapView mounted underneath so switching tabs never reloads map tiles
+        MapViewContainer(
+            modifier = Modifier.fillMaxSize(),
+            controller = mapController,
+            spots = filteredSpots,
+            categories = categories,
+            selectedSpotId = selectedSpot?.id,
+            pickedPoint = pickedPoint,
+            checkedIds = checkedIds,
+            selectedWeekday = selectedWeekday,
+            basemapType = basemapType,
+            initialLat = defaultRegion.lat,
+            initialLng = defaultRegion.lng,
+            initialZoom = defaultRegion.zoom,
+            onSelectSpot = { spot ->
+                selectedSpot = spot
+                if (spot != null) {
+                    pickedPoint = null
+                    mapController.animateTo(spot.lat, spot.lng, 16.2)
+                }
+            },
+            onMapBlankClick = { lat, lng ->
+                selectedSpot = null
+                pickedPoint = lat to lng
+            },
+            onBoundsChanged = { viewportBounds = it }
+        )
+
+        if (currentTab == BottomTab.MAP) {
+            // Top Pill Search Bar + 9 Source Category Circular Badges
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Full-width Pill Search Bar (inspired by clean iOS/Anitabi mobile design)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color.White.copy(alpha = 0.96f),
+                    shadowElevation = 6.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // City Quick Jump Trigger on left of pill
+                        Box {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .clickable { showRegionMenu = true }
+                                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.LocationOn,
+                                    contentDescription = "切换城市",
+                                    tint = Color(0xFF0F172A),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(2.dp))
+                                Text(
+                                    text = currentRegionName,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A)
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = showRegionMenu,
+                                onDismissRequest = { showRegionMenu = false },
+                                modifier = Modifier.heightIn(max = 420.dp)
+                            ) {
+                                if (kanazawaRegion != null) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "金泽市全景（默认）",
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFFE11D48)
+                                            )
+                                        },
+                                        onClick = {
+                                            currentRegionName = kanazawaRegion.name
+                                            mapController.animateTo(
+                                                kanazawaRegion.lat,
+                                                kanazawaRegion.lng,
+                                                kanazawaRegion.zoom
+                                            )
+                                            showRegionMenu = false
+                                        }
+                                    )
+                                    kanazawaRegion.subAreas.forEach { sub ->
+                                        DropdownMenuItem(
+                                            text = { Text("  · ${sub.name}", fontSize = 13.sp) },
+                                            onClick = {
+                                                currentRegionName = sub.name.take(4)
+                                                mapController.animateTo(sub.lat, sub.lng, sub.zoom)
+                                                showRegionMenu = false
+                                            }
+                                        )
+                                    }
+                                }
+                                regionsFile.regions
+                                    .filter { it.id != "kanazawa" }
+                                    .forEach { r: RegionConfig ->
+                                        DropdownMenuItem(
+                                            text = { Text("${r.name}（${r.group}）", fontSize = 13.sp) },
+                                            onClick = {
+                                                currentRegionName = r.name
+                                                mapController.animateTo(r.lat, r.lng, r.zoom)
+                                                showRegionMenu = false
+                                            }
+                                        )
+                                    }
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 8.dp)
+                                .width(1.dp)
+                                .height(18.dp)
+                                .background(Color(0xFFE2E8F0))
+                        )
+
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (searchQuery.isEmpty()) {
+                                Text(
+                                    text = "搜索莲之空地标、日语名、卡面…",
+                                    fontSize = 13.sp,
+                                    color = Color(0xFF94A3B8),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    fontSize = 13.sp,
+                                    color = Color(0xFF0F172A)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(
+                                onClick = { searchQuery = "" },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "清空",
+                                    tint = Color(0xFF64748B),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = "搜索",
+                                tint = Color(0xFF334155),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Horizontal Circular Source-Category Badge Bar (9 categories)
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 2.dp)
+                ) {
+                    item {
+                        val isAll = activeCategories.isEmpty()
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(if (isAll) Color(0xFF0F172A) else Color.White.copy(alpha = 0.95f))
+                                .border(2.dp, Color.White, CircleShape)
+                                .clickable { activeCategories = emptySet() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "全部",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isAll) Color.White else Color(0xFF475569)
+                            )
+                        }
+                    }
+
+                    items(categories, key = { it.id }) { cat ->
+                        val isSelected = activeCategories.contains(cat.id)
+                        val isDimmed = activeCategories.isNotEmpty() && !isSelected
+                        val count = viewportCounts[cat.id] ?: 0
+                        val catColor = parseHexColor(cat.color)
+
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clickable {
+                                    activeCategories = if (isSelected) {
+                                        activeCategories - cat.id
+                                    } else {
+                                        activeCategories + cat.id
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(catColor.copy(alpha = if (isDimmed) 0.42f else 1f))
+                                    .border(2.dp, Color.White, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = cat.short,
+                                    fontSize = if (cat.short.length > 1) 9.sp else 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (count > 0) Color(0xFF0F172A) else Color(0xFF94A3B8))
+                                    .border(1.dp, Color.White, RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = count.toString(),
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    lineHeight = 10.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Right-side Floating Circular Controls (Layers, Weekday, Reset Kanazawa, Zoom +/-)
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.End
+            ) {
+                // Basemap Layers Circle
+                Box {
+                    Surface(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clickable { showBasemapMenu = true },
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.96f),
+                        shadowElevation = 5.dp
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Layers,
+                                contentDescription = "切换底图",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = showBasemapMenu,
+                        onDismissRequest = { showBasemapMenu = false }
+                    ) {
+                        BasemapType.entries.forEach { bm ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        bm.label,
+                                        fontWeight = if (bm == basemapType) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (bm == basemapType) Color(0xFFE11D48) else Color(0xFF1E293B)
+                                    )
+                                },
+                                onClick = {
+                                    basemapType = bm
+                                    showBasemapMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Weekday Closed-Day Circle (Dark contrast circle like reference)
+                Box {
+                    Surface(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clickable { showWeekdayMenu = true },
+                        shape = CircleShape,
+                        color = if (selectedWeekday != null) Color(0xFFE11D48) else Color(0xFF0F172A),
+                        shadowElevation = 5.dp
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (selectedWeekday != null) {
+                                Text(
+                                    text = WEEKDAY_OPTIONS.find { it.first == selectedWeekday }?.second?.takeLast(1) ?: "休",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarMonth,
+                                    contentDescription = "定休日提醒",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = showWeekdayMenu,
+                        onDismissRequest = { showWeekdayMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("不限（关闭定休日提醒）") },
+                            onClick = {
+                                selectedWeekday = null
+                                showWeekdayMenu = false
+                            }
+                        )
+                        WEEKDAY_OPTIONS.forEach { (code, label) ->
+                            DropdownMenuItem(
+                                text = { Text("${label}巡礼") },
+                                onClick = {
+                                    selectedWeekday = code
+                                    showWeekdayMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Reset to Kanazawa center button
+                Surface(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clickable {
+                            currentRegionName = defaultRegion.name
+                            mapController.animateTo(defaultRegion.lat, defaultRegion.lng, defaultRegion.zoom)
+                        },
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White.copy(alpha = 0.96f),
+                    shadowElevation = 5.dp
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.MyLocation,
+                            contentDescription = "回到金泽",
+                            tint = Color(0xFF0F172A),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                // Compact Zoom Controls
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White.copy(alpha = 0.96f),
+                    shadowElevation = 5.dp
+                ) {
+                    Column {
+                        IconButton(
+                            onClick = { mapController.zoomBy(1.0) },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "放大", tint = Color(0xFF334155))
+                        }
+                        IconButton(
+                            onClick = { mapController.zoomBy(-1.0) },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(Icons.Default.Remove, contentDescription = "缩小", tint = Color(0xFF334155))
+                        }
+                    }
+                }
+            }
+
+            // Peekable White Bottom Sheet (or Arbitrary Picked-Point Nearby Card)
+            val activePicked = pickedPoint
+            if (activePicked != null && nearbySpots.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(bottom = 86.dp, start = 12.dp, end = 12.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.White.copy(alpha = 0.97f),
+                    shadowElevation = 10.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "附近最近巡礼点 · ${String.format("%.5f, %.5f", activePicked.first, activePicked.second)}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF475569),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { pickedPoint = null },
+                                modifier = Modifier.size(24.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "关闭",
+                                    tint = Color(0xFF64748B),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(nearbySpots, key = { it.first.id }) { (spot, dist) ->
+                                val cat = categoryMap[spot.sourceTag]
+                                val placeEmoji = PLACE_TYPE_EMOJIS[spot.placeType]?.second ?: "📍"
+
+                                Box(
+                                    modifier = Modifier
+                                        .width(108.dp)
+                                        .height(74.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(parseHexColor(cat?.placeholderColor ?: "#8C706B"))
+                                        .clickable {
+                                            pickedPoint = null
+                                            selectedSpot = spot
+                                            mapController.animateTo(spot.lat, spot.lng, 16.4)
+                                        }
+                                ) {
+                                    Text(
+                                        text = placeEmoji,
+                                        fontSize = 19.sp,
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .padding(bottom = 14.dp)
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopStart)
+                                            .padding(4.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(parseHexColor(cat?.color ?: "#E11D48"))
+                                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                                    ) {
+                                        Text(
+                                            text = cat?.short ?: "",
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .fillMaxWidth()
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.84f))
+                                                )
+                                            )
+                                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                                    ) {
+                                        Column {
+                                            Text(
+                                                text = formatDistanceLabel(dist),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFFFCD34D),
+                                                lineHeight = 11.sp
+                                            )
+                                            Text(
+                                                text = spot.nameZh.ifBlank { spot.nameJa },
+                                                fontSize = 10.sp,
+                                                color = Color.White,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                lineHeight = 12.sp
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val nearest = nearbySpots.first()
+                            OutlinedButton(
+                                onClick = {
+                                    pickedPoint = null
+                                    selectedSpot = nearest.first
+                                    mapController.animateTo(nearest.first.lat, nearest.first.lng, 16.4)
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = "去最近点 (${formatDistanceLabel(nearest.second)})",
+                                    fontSize = 12.sp,
+                                    maxLines = 1
+                                )
+                            }
+
+                            Button(
+                                onClick = { openGoogleMapsCoords(context, activePicked.first, activePicked.second) },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Navigation,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("谷歌导航", fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Peekable White Bottom Sheet sitting smoothly above the Floating Pill Nav Bar
+                Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = 86.dp, start = 10.dp, end = 10.dp),
+                shape = RoundedCornerShape(22.dp),
+                color = Color.White.copy(alpha = 0.97f),
+                shadowElevation = 8.dp
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    // Drag handle indicator
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .width(36.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xFFCBD5E1))
+                    )
+                    Spacer(Modifier.height(8.dp))
+
+                    // Segmented pill (探索 | 想去) + expand toggle
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color(0xFFF1F5F9)
+                        ) {
+                            Row(modifier = Modifier.padding(3.dp)) {
+                                listOf("探索 (${visibleSpots.size})", "想去 (${favoriteIds.size})").forEachIndexed { i, title ->
+                                    val active = sheetMode == i
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(if (active) Color.White else Color.Transparent)
+                                            .clickable {
+                                                sheetMode = i
+                                                sheetExpanded = true
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = title,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (active) Color(0xFF0F172A) else Color(0xFF64748B)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable { sheetExpanded = !sheetExpanded }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (sheetExpanded) "收起" else "展开网格",
+                                fontSize = 12.sp,
+                                color = Color(0xFF64748B)
+                            )
+                            Icon(
+                                imageVector = if (sheetExpanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
+                                contentDescription = null,
+                                tint = Color(0xFF64748B),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = sheetExpanded,
+                        enter = expandVertically(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        ) + fadeIn(animationSpec = tween(220)),
+                        exit = shrinkVertically(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            )
+                        ) + fadeOut(animationSpec = tween(160))
+                    ) {
+                        Column {
+                            Spacer(Modifier.height(10.dp))
+                            if (sheetSpots.isEmpty()) {
+                                Text(
+                                    text = if (sheetMode == 0) "当前视野没有匹配地标，可缩小地图或切换城市" else "还没有收藏想去的地标",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF94A3B8),
+                                    modifier = Modifier.padding(vertical = 12.dp)
+                                )
+                            } else {
+                                LazyVerticalGrid(
+                                    columns = GridCells.Fixed(3),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 220.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    items(sheetSpots.take(60), key = { it.id }) { spot ->
+                                        val cat = categoryMap[spot.sourceTag]
+                                        val placeEmoji = PLACE_TYPE_EMOJIS[spot.placeType]?.second ?: "📍"
+                                        val isChecked = checkedIds.contains(spot.id)
+                                        val isClosed = selectedWeekday != null && spot.closedDays.contains(selectedWeekday)
+
+                                        Box(
+                                            modifier = Modifier
+                                                .aspectRatio(4f / 3f)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(parseHexColor(cat?.placeholderColor ?: "#8C706B"))
+                                                .clickable {
+                                                    selectedSpot = spot
+                                                    mapController.animateTo(spot.lat, spot.lng, 16.4)
+                                                }
+                                        ) {
+                                            Text(
+                                                text = placeEmoji,
+                                                fontSize = 19.sp,
+                                                modifier = Modifier
+                                                    .align(Alignment.Center)
+                                                    .padding(bottom = 12.dp)
+                                            )
+
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopStart)
+                                                    .padding(4.dp)
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .background(parseHexColor(cat?.color ?: "#E11D48"))
+                                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                                            ) {
+                                                Text(
+                                                    text = cat?.short ?: "",
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color.White
+                                                )
+                                            }
+
+                                            if (isChecked) {
+                                                Icon(
+                                                    imageVector = Icons.Default.CheckCircle,
+                                                    contentDescription = "已打卡",
+                                                    tint = Color(0xFF34D399),
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .padding(4.dp)
+                                                        .size(14.dp)
+                                                )
+                                            } else if (isClosed) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .padding(4.dp)
+                                                        .clip(RoundedCornerShape(4.dp))
+                                                        .background(Color(0xFFF59E0B))
+                                                        .padding(horizontal = 3.dp)
+                                                ) {
+                                                    Text("休", fontSize = 8.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                                }
+                                            }
+
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomCenter)
+                                                    .fillMaxWidth()
+                                                    .background(
+                                                        Brush.verticalGradient(
+                                                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))
+                                                        )
+                                                    )
+                                                    .padding(horizontal = 5.dp, vertical = 4.dp)
+                                            ) {
+                                                Text(
+                                                    text = spot.nameZh.ifBlank { spot.nameJa },
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = Color.White,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            }
+        }
+
+        // Tab 2: Favorites / Wishlist + Visited
+        AnimatedVisibility(
+            visible = currentTab == BottomTab.FAVORITES,
+            enter = fadeIn(animationSpec = tween(220)),
+            exit = fadeOut(animationSpec = tween(160))
+        ) {
+            FavoritesTabScreen(
+                allSpots = allSpots,
+                categoryMap = categoryMap,
+                favoriteIds = favoriteIds,
+                checkedIds = checkedIds,
+                onJumpToSpotOnMap = { spot ->
+                    currentTab = BottomTab.MAP
+                    selectedSpot = spot
+                    mapController.animateTo(spot.lat, spot.lng, 16.4)
+                },
+                onNavigateSpot = { spot -> openGoogleMaps(context, spot) },
+                onGoExploreMap = { currentTab = BottomTab.MAP },
+                onToggleFavorite = { id -> scope.launch { repository.toggleFavorite(id) } }
+            )
+        }
+
+        // Tab 3: Profile / Hasunosora Kanazawa Footprints Passport
+        AnimatedVisibility(
+            visible = currentTab == BottomTab.PROFILE,
+            enter = fadeIn(animationSpec = tween(220)),
+            exit = fadeOut(animationSpec = tween(160))
+        ) {
+            ProfileTabScreen(
+                nickname = nickname,
+                allSpots = allSpots,
+                categories = categories,
+                checkedIds = checkedIds,
+                favoriteIds = favoriteIds,
+                onUpdateNickname = { name -> scope.launch { repository.updateNickname(name) } },
+                onJumpToCategoryOnMap = { catId ->
+                    activeCategories = setOf(catId)
+                    currentTab = BottomTab.MAP
+                },
+                onGoKanazawaMap = {
+                    activeCategories = emptySet()
+                    currentTab = BottomTab.MAP
+                    if (kanazawaRegion != null) {
+                        currentRegionName = kanazawaRegion.name
+                        mapController.animateTo(kanazawaRegion.lat, kanazawaRegion.lng, kanazawaRegion.zoom)
+                    }
+                },
+                onCheckTodayClosedOnMap = { todayCode ->
+                    selectedWeekday = todayCode
+                    currentTab = BottomTab.MAP
+                    if (kanazawaRegion != null) {
+                        currentRegionName = kanazawaRegion.name
+                        mapController.animateTo(kanazawaRegion.lat, kanazawaRegion.lng, kanazawaRegion.zoom)
+                    }
+                }
+            )
+        }
+
+        // Floating Pill Bottom Navigation Bar (地图 · 收藏 · 我的)
+        Surface(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .fillMaxWidth()
+                .height(62.dp),
+            shape = RoundedCornerShape(999.dp),
+            color = Color(0xFFF6F5F2).copy(alpha = 0.96f),
+            shadowElevation = 10.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BottomTab.entries.forEach { tab ->
+                    val selected = currentTab == tab
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (selected) Color.White else Color.Transparent)
+                            .clickable { currentTab = tab },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = if (tab == BottomTab.FAVORITES && selected) Icons.Default.Favorite else tab.icon,
+                                contentDescription = tab.label,
+                                tint = if (selected) Color(0xFFE11D48) else Color(0xFF64748B),
+                                modifier = Modifier.size(21.dp)
+                            )
+                            Text(
+                                text = tab.label,
+                                fontSize = 10.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) Color(0xFFE11D48) else Color(0xFF64748B)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Spot Detail ModalBottomSheet
+        val detailSpot = selectedSpot
+        if (detailSpot != null) {
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            val cat = categoryMap[detailSpot.sourceTag]
+            val placeInfo = PLACE_TYPE_EMOJIS[detailSpot.placeType]
+            val isChecked = checkedIds.contains(detailSpot.id)
+            val isFavorite = favoriteIds.contains(detailSpot.id)
+            val childSpots = remember(allSpots, detailSpot.id) {
+                allSpots.filter { it.parentId == detailSpot.id }
+            }
+
+            ModalBottomSheet(
+                onDismissRequest = { selectedSpot = null },
+                sheetState = sheetState,
+                containerColor = Color.White
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(parseHexColor(cat?.color ?: "#E11D48"))
+                                    .padding(horizontal = 10.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = "${cat?.short ?: ""} · ${cat?.label ?: ""}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                            if (placeInfo != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(Color(0xFFF1F5F9))
+                                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = "${placeInfo.second} ${placeInfo.first}",
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF475569)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Heart / Wishlist toggle
+                        IconButton(onClick = { scope.launch { repository.toggleFavorite(detailSpot.id) } }) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = "收藏想去",
+                                tint = if (isFavorite) Color(0xFFE11D48) else Color(0xFF64748B)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = detailSpot.nameZh.ifBlank { detailSpot.nameJa },
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFF8FAFC)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("日语原名", fontSize = 10.sp, color = Color(0xFF94A3B8))
+                                Text(
+                                    text = detailSpot.nameJa,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF1E293B)
+                                )
+                            }
+                            IconButton(onClick = { copyToClipboard(context, detailSpot.nameJa) }) {
+                                Icon(
+                                    imageVector = Icons.Default.ContentCopy,
+                                    contentDescription = "复制日语原名",
+                                    tint = Color(0xFF475569),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = detailSpot.description,
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp,
+                        color = Color(0xFF334155)
+                    )
+
+                    if (!detailSpot.hours.isNullOrBlank() || detailSpot.closedDays.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF8FAFC)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (!detailSpot.hours.isNullOrBlank()) {
+                                    Text(
+                                        text = "营业时间：${detailSpot.hours}",
+                                        fontSize = 12.sp,
+                                        color = Color(0xFF475569)
+                                    )
+                                }
+                                if (detailSpot.closedDays.isNotEmpty()) {
+                                    val daysText = detailSpot.closedDays.joinToString("、") { code ->
+                                        WEEKDAY_OPTIONS.find { it.first == code }?.second ?: code
+                                    }
+                                    Text(
+                                        text = "定休日：${daysText}定休",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFFE11D48)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (childSpots.isNotEmpty()) {
+                        Text(
+                            text = "包含子点位（${childSpots.size}）",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF64748B)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            childSpots.forEach { child ->
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedSpot = child
+                                            mapController.animateTo(child.lat, child.lng, 16.8)
+                                        },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFFF1F5F9)
+                                ) {
+                                    Text(
+                                        text = child.nameZh.ifBlank { child.nameJa },
+                                        fontSize = 13.sp,
+                                        color = Color(0xFF1E293B),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { scope.launch { repository.toggleChecked(detailSpot.id) } },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isChecked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                contentDescription = null,
+                                tint = if (isChecked) Color(0xFF10B981) else Color(0xFF64748B),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (isChecked) "已打卡" else "标记打卡")
+                        }
+
+                        Button(
+                            onClick = { openGoogleMaps(context, detailSpot) },
+                            modifier = Modifier.weight(1.35f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Navigation,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Google 地图导航")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

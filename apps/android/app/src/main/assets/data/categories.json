@@ -1,0 +1,92 @@
+[
+  {
+    "id": "activity",
+    "short": "活",
+    "label": "活动记录",
+    "fullLabel": "活动记录 & Fes×Live",
+    "color": "#E11D48",
+    "bgColor": "#FFE4E6",
+    "placeholderColor": "#9F5D6E",
+    "order": 1
+  },
+  {
+    "id": "prep",
+    "short": "准",
+    "label": "准备莲",
+    "fullLabel": "准备莲 (せーはす)",
+    "color": "#EA580C",
+    "bgColor": "#FFEDD5",
+    "placeholderColor": "#A87051",
+    "order": 2
+  },
+  {
+    "id": "card",
+    "short": "卡",
+    "label": "卡面",
+    "fullLabel": "UR / SR 卡面取景地",
+    "color": "#7C3AED",
+    "bgColor": "#EDE9FE",
+    "placeholderColor": "#756199",
+    "order": 3
+  },
+  {
+    "id": "art",
+    "short": "画",
+    "label": "插画漫画",
+    "fullLabel": "flower / 四格 / LLdays / 封面海报",
+    "color": "#0284C7",
+    "bgColor": "#E0F2FE",
+    "placeholderColor": "#537C94",
+    "order": 4
+  },
+  {
+    "id": "video",
+    "short": "视",
+    "label": "PV / MV",
+    "fullLabel": "各类 PV、MV 与宣传映像",
+    "color": "#0D9488",
+    "bgColor": "#CCFBF1",
+    "placeholderColor": "#4D8580",
+    "order": 5
+  },
+  {
+    "id": "wxm",
+    "short": "W×M",
+    "label": "With×Meets",
+    "fullLabel": "With×Meets 直播提及",
+    "color": "#DB2777",
+    "bgColor": "#FCE7F3",
+    "placeholderColor": "#9C5B7A",
+    "order": 6
+  },
+  {
+    "id": "seiyuu",
+    "short": "声",
+    "label": "声优探店",
+    "fullLabel": "声优探店与推文打卡",
+    "color": "#D97706",
+    "bgColor": "#FEF3C7",
+    "placeholderColor": "#9E7E4D",
+    "order": 7
+  },
+  {
+    "id": "collab",
+    "short": "联",
+    "label": "联动场地",
+    "fullLabel": "石川县联动立牌与印章等",
+    "color": "#2563EB",
+    "bgColor": "#DBEAFE",
+    "placeholderColor": "#5771A3",
+    "order": 8
+  },
+  {
+    "id": "other",
+    "short": "他",
+    "label": "其他圣地",
+    "fullLabel": "Live 场馆 / 自发圣地 / 杂志",
+    "color": "#475569",
+    "bgColor": "#F1F5F9",
+    "placeholderColor": "#6B7482",
+    "order": 9
+  }
+]
