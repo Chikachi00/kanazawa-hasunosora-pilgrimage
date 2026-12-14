@@ -439,3 +439,30 @@ export async function deleteCustomSpot(spotId: string): Promise<void> {
   const { error } = await supabase.from('custom_spots').delete().eq('id', spotId);
   if (error) throw new Error(error.message);
 }
+
+export interface GoogleCalibratedPlace {
+  lat: number;
+  lng: number;
+  displayName: string;
+  formattedAddress: string;
+  hours: string;
+}
+
+export async function calibratePlaceWithGoogle(
+  query: string,
+  regionHint = '金沢'
+): Promise<GoogleCalibratedPlace> {
+  const { data, error } = await supabase.functions.invoke('calibrate-place', {
+    body: { query, regionHint }
+  });
+  if (error) {
+    throw new Error(error.message || '调用 Google 校准服务失败');
+  }
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+  if (!data || !Number.isFinite(data.lat) || !Number.isFinite(data.lng)) {
+    throw new Error('未返回有效坐标');
+  }
+  return data as GoogleCalibratedPlace;
+}

@@ -29,7 +29,11 @@ import {
 } from 'lucide-react';
 import type { CategoryConfig, Spot, SpotMediaItem, WeekdayCode } from '../types';
 import { PLACE_TYPE_META } from '../constants/basemaps';
-import { fetchSpotEditLogs, type SpotEditLogRow } from '../lib/supabase';
+import {
+  calibratePlaceWithGoogle,
+  fetchSpotEditLogs,
+  type SpotEditLogRow
+} from '../lib/supabase';
 import { parseCoordsInput } from '../utils/geo';
 import { useI18n } from '../i18n/LocaleContext';
 import { getSpotTitle } from '../i18n/translations';
@@ -105,6 +109,7 @@ export function SpotDetailCard({
   const [editingCoord, setEditingCoord] = useState(false);
   const [coordInput, setCoordInput] = useState('');
   const [savingCoord, setSavingCoord] = useState(false);
+  const [googleCalibrating, setGoogleCalibrating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [savingFocus, setSavingFocus] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -826,22 +831,52 @@ export function SpotDetailCard({
         {/* Admin / Collaborator Coordinate Fine-Tuning Panel */}
         {editingCoord && isAdmin && (
           <div className="space-y-2 bg-emerald-50/75 p-3 rounded-xl border border-emerald-200/80">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-1.5 flex-wrap">
               <span className="text-[11px] font-bold text-emerald-900">
                 微调点位坐标（全站同步）
               </span>
-              <button
-                type="button"
-                onClick={() => onToggleCoordPickMode(!coordPickMode)}
-                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                  coordPickMode
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
-                }`}
-              >
-                <Crosshair className="w-3 h-3" />
-                <span>{coordPickMode ? '点选模式中…' : '在地图上点选落点'}</span>
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={googleCalibrating}
+                  onClick={async () => {
+                    setGoogleCalibrating(true);
+                    try {
+                      const place = await calibratePlaceWithGoogle(
+                        spot.nameJa || spot.nameZh,
+                        spot.regionId === 'kanazawa' ? '金沢' : ''
+                      );
+                      onDraftCoordChange({ lat: place.lat, lng: place.lng });
+                      setCoordInput(`${place.lat.toFixed(6)}, ${place.lng.toFixed(6)}`);
+                      flashMsg(`Google 校准命中：${place.displayName || spot.nameJa}`);
+                    } catch (err) {
+                      flashMsg(err instanceof Error ? err.message : 'Google 校准失败');
+                    } finally {
+                      setGoogleCalibrating(false);
+                    }
+                  }}
+                  className="px-2 py-0.5 rounded-md text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white transition-colors"
+                >
+                  {googleCalibrating ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <MapPin className="w-3 h-3" />
+                  )}
+                  <span>Google 自动校准</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleCoordPickMode(!coordPickMode)}
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                    coordPickMode
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                  }`}
+                >
+                  <Crosshair className="w-3 h-3" />
+                  <span>{coordPickMode ? '点选模式中…' : '地图点选'}</span>
+                </button>
+              </div>
             </div>
 
             <input

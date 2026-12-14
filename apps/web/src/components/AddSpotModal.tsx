@@ -6,14 +6,12 @@ import {
   Upload,
   Loader2,
   CheckCircle2,
-  KeyRound,
   Search
 } from 'lucide-react';
 import type { CategoryConfig, PlaceType, RegionConfig, SourceTagId, WeekdayCode } from '../types';
 import { PLACE_TYPE_META, WEEKDAYS } from '../constants/basemaps';
+import { calibratePlaceWithGoogle } from '../lib/supabase';
 import { parseCoordsInput } from '../utils/geo';
-
-const GOOGLE_KEY_STORAGE = 'hasunosora_google_places_api_key_local';
 
 export interface NewSpotFormData {
   nameZh: string;
@@ -58,15 +56,7 @@ export function AddSpotModal({
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
 
-  // Google Places API calibration state (API key stored ONLY in user's local browser)
-  const [googleKey, setGoogleKey] = useState(() => {
-    try {
-      return localStorage.getItem(GOOGLE_KEY_STORAGE) || '';
-    } catch {
-      return '';
-    }
-  });
-  const [showKeyInput, setShowKeyInput] = useState(false);
+  // Automatic server-side Google Places API calibration state
   const [calibrating, setCalibrating] = useState(false);
   const [calibrateMsg, setCalibrateMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -74,77 +64,36 @@ export function AddSpotModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const handleSaveKey = (val: string) => {
-    setGoogleKey(val);
-    try {
-      localStorage.setItem(GOOGLE_KEY_STORAGE, val.trim());
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleGoogleCalibrate = async () => {
-    const key = googleKey.trim();
-    if (!key) {
-      setShowKeyInput(true);
-      setCalibrateMsg({ type: 'err', text: '请先填入你的 Google Places API Key（仅缓存在本机浏览器）' });
-      return;
-    }
-    const queryText = (nameJa.trim() || nameZh.trim());
+  const handleGoogleCalibrate = async (): Promise<{ lat: number; lng: number } | null> => {
+    const queryText = nameJa.trim() || nameZh.trim();
     if (!queryText) {
       setCalibrateMsg({ type: 'err', text: '请先输入日语原名或中文名再校准' });
-      return;
+      return null;
     }
     setCalibrating(true);
     setCalibrateMsg(null);
     try {
       const regionName = regions.find((r) => r.id === regionId)?.name || '金沢';
-      const searchStr =
-        regionId === 'kanazawa' && !queryText.includes('金沢') && !queryText.includes('金泽')
-          ? `${queryText} 金沢`
-          : `${queryText} ${regionName}`;
-
-      const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Goog-Api-Key': key,
-          'X-Goog-FieldMask':
-            'places.displayName,places.location,places.formattedAddress,places.regularOpeningHours'
-        },
-        body: JSON.stringify({
-          textQuery: searchStr,
-          languageCode: 'ja',
-          maxResultCount: 1
-        })
-      });
-      if (!res.ok) {
-        const errBody = await res.text();
-        throw new Error(`Google Places API (${res.status}): ${errBody.slice(0, 120)}`);
+      const place = await calibratePlaceWithGoogle(queryText, regionId === 'kanazawa' ? '金沢' : regionName);
+      setLatStr(place.lat.toFixed(6));
+      setLngStr(place.lng.toFixed(6));
+      if (!nameJa.trim() && place.displayName) {
+        setNameJa(place.displayName);
       }
-      const data = await res.json();
-      const place = data?.places?.[0];
-      if (!place?.location) {
-        throw new Error('未在 Google 地图找到匹配地点，可尝试补充更完整的日语名称');
-      }
-      setLatStr(Number(place.location.latitude).toFixed(6));
-      setLngStr(Number(place.location.longitude).toFixed(6));
-      if (!nameJa.trim() && place.displayName?.text) {
-        setNameJa(place.displayName.text);
-      }
-      const weekdayDesc: string[] | undefined = place.regularOpeningHours?.weekdayDescriptions;
-      if (!hours.trim() && Array.isArray(weekdayDesc) && weekdayDesc.length > 0) {
-        setHours(weekdayDesc[0].replace(/^[^:：]+[:：]\s*/, ''));
+      if (!hours.trim() && place.hours) {
+        setHours(place.hours);
       }
       setCalibrateMsg({
         type: 'ok',
-        text: `已精准校准：${place.displayName?.text || queryText}（${place.formattedAddress || '坐标已填充'}）`
+        text: `已自动校准：${place.displayName || queryText}（${place.formattedAddress || '坐标已填充'}）`
       });
+      return { lat: place.lat, lng: place.lng };
     } catch (err) {
       setCalibrateMsg({
         type: 'err',
         text: err instanceof Error ? err.message : 'Google 校准失败'
       });
+      return null;
     } finally {
       setCalibrating(false);
     }
@@ -176,15 +125,21 @@ export function AddSpotModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    const lat = Number(latStr);
-    const lng = Number(lngStr);
     if (!nameZh.trim() && !nameJa.trim()) {
       setErrorMsg('请至少填写中文名或日语原名');
       return;
     }
+    let lat = Number(latStr);
+    let lng = Number(lngStr);
+    // If coordinates are left blank, automatically calibrate via Google Places API on submit!
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat === 0 || lng === 0) {
-      setErrorMsg('请先通过 Google 校准或粘贴坐标填入有效经纬度');
-      return;
+      const calibrated = await handleGoogleCalibrate();
+      if (!calibrated) {
+        setErrorMsg('自动校准未获取到坐标，请手动粘贴 Google 地图链接或经纬度');
+        return;
+      }
+      lat = calibrated.lat;
+      lng = calibrated.lng;
     }
     setSubmitting(true);
     try {
@@ -312,27 +267,10 @@ export function AddSpotModal({
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs font-bold text-rose-900 inline-flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-rose-600" />
-                <span>坐标校准（支持 Google Places API）</span>
+                <span>坐标校准（自动接入 Google Places API）</span>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowKeyInput((v) => !v)}
-                className="inline-flex items-center gap-1 text-[11px] text-slate-600 hover:text-rose-600 cursor-pointer"
-              >
-                <KeyRound className="w-3 h-3" />
-                <span>{googleKey ? '修改 API Key' : '配置 API Key'}</span>
-              </button>
+              <span className="text-[10.5px] text-rose-600 font-medium">留空保存时也会自动校准</span>
             </div>
-
-            {showKeyInput && (
-              <input
-                type="password"
-                value={googleKey}
-                onChange={(e) => handleSaveKey(e.target.value)}
-                placeholder="粘贴你的 Google Places API Key（仅保存在本机浏览器）"
-                className="w-full h-8 px-2.5 rounded-lg bg-white border border-rose-200 text-[11px] font-mono text-slate-800 outline-none focus:border-rose-400"
-              />
-            )}
 
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -342,7 +280,7 @@ export function AddSpotModal({
                 className="h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 {calibrating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-                <span>用 Google API 自动校准坐标</span>
+                <span>Google API 自动校准</span>
               </button>
               <div className="flex-1 min-w-[180px] flex items-center gap-1">
                 <input
