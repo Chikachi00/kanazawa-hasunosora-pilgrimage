@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import {
   X,
   Copy,
@@ -29,6 +31,8 @@ import { PLACE_TYPE_META } from '../constants/basemaps';
 import { parseCoordsInput } from '../utils/geo';
 import { useI18n } from '../i18n/LocaleContext';
 import { getSpotTitle } from '../i18n/translations';
+
+gsap.registerPlugin(useGSAP);
 
 interface SpotDetailCardProps {
   spot: Spot;
@@ -106,6 +110,38 @@ export function SpotDetailCard({
   const [imageDraft, setImageDraft] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  useGSAP(
+    () => {
+      if (!cardRef.current) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.fromTo(
+          cardRef.current,
+          { autoAlpha: 0, y: 18, scale: 0.975 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.34,
+            ease: 'power3.out',
+            overwrite: 'auto',
+            clearProps: 'transform,opacity,visibility'
+          }
+        );
+      });
+      mm.add('(prefers-reduced-motion: reduce)', () => {
+        gsap.fromTo(
+          cardRef.current,
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: 0.15, ease: 'none', clearProps: 'opacity,visibility' }
+        );
+      });
+      return () => mm.revert();
+    },
+    { scope: cardRef, dependencies: [spot.id] }
+  );
 
   const gallery: SpotMediaItem[] =
     spot.gallery && spot.gallery.length > 0
@@ -241,6 +277,7 @@ export function SpotDetailCard({
 
   return (
     <div
+      ref={cardRef}
       role="dialog"
       aria-label={spot.nameZh || spot.nameJa}
       onDragOver={(e) => {
@@ -263,7 +300,7 @@ export function SpotDetailCard({
         );
         if (files.length > 0) runAdminUpload(files);
       }}
-      className={`hud-popover animate-panel-enter fixed bottom-3 left-3 right-3 sm:left-auto sm:right-14 sm:bottom-5 sm:w-[374px] max-h-[76vh] flex flex-col rounded-2xl overflow-hidden z-30 transition-[border-color,box-shadow] ${
+      className={`bg-white border border-slate-200/80 shadow-[0_20px_48px_rgba(15,23,42,0.16)] fixed bottom-3 left-3 right-3 sm:left-auto sm:right-14 sm:bottom-5 sm:w-[374px] max-h-[76vh] flex flex-col rounded-2xl overflow-hidden z-30 transition-[border-color,box-shadow] ${
         isDragOver
           ? 'border-2 border-dashed border-rose-500 ring-4 ring-rose-500/20'
           : ''

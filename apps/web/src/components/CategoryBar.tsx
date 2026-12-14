@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import type { CategoryConfig, SourceTagId } from '../types';
 import { useI18n } from '../i18n/LocaleContext';
+
+gsap.registerPlugin(useGSAP);
 
 interface CategoryBarProps {
   categories: CategoryConfig[];
@@ -42,10 +46,30 @@ export function CategoryBar({
 }: CategoryBarProps) {
   const { t } = useI18n();
   const [hoveredCat, setHoveredCat] = useState<CategoryConfig | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
   const hasFilter = activeCategories.size > 0;
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.cat-anim-item', {
+          autoAlpha: 0,
+          y: -8,
+          duration: 0.34,
+          stagger: 0.032,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,visibility'
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: barRef }
+  );
 
   return (
     <div
+      ref={barRef}
       role="group"
       aria-label="按出处分类筛选"
       className="flex flex-col items-start gap-1.5 pointer-events-auto max-w-full"
@@ -66,10 +90,10 @@ export function CategoryBar({
               aria-pressed={isActive}
               aria-label={`${tr.fullLabel} ${t.spotsCount(count)}`}
               onClick={() => onToggleCategory(cat.id)}
-              className={`shrink-0 h-9 pl-1 pr-2 rounded-full backdrop-blur-md flex items-center gap-1.5 cursor-pointer active:scale-95 transition-[transform,opacity,border-color,box-shadow] duration-200 ${
+              className={`cat-anim-item shrink-0 h-9 pl-1 pr-2 rounded-full flex items-center gap-1.5 cursor-pointer active:scale-95 transition-[transform,opacity,border-color,box-shadow] duration-200 ${
                 isActive
                   ? 'bg-white border-2 shadow-md'
-                  : `bg-white/95 border border-slate-200/80 shadow-sm ${isDimmed ? 'opacity-50' : ''}`
+                  : `hud-surface ${isDimmed ? 'opacity-50' : ''}`
               }`}
               style={
                 isActive
@@ -152,7 +176,7 @@ export function CategoryBar({
               onClick={() => onToggleCategory(cat.id)}
               onMouseEnter={() => setHoveredCat(cat)}
               onMouseLeave={() => setHoveredCat((prev) => (prev?.id === cat.id ? null : prev))}
-              className={`group relative shrink-0 flex flex-col items-center cursor-pointer transition-[transform,opacity,filter] duration-200 ease-out hover:-translate-y-0.5 active:scale-95 ${
+              className={`cat-anim-item group relative shrink-0 flex flex-col items-center cursor-pointer transition-[transform,opacity,filter] duration-200 ease-out hover:-translate-y-0.5 active:scale-95 ${
                 isDimmed ? 'opacity-45 grayscale-[30%] hover:opacity-95' : ''
               }`}
             >

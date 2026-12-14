@@ -1,9 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import { Search, X, ChevronUp, ChevronDown, CheckCircle2, AlertTriangle, Images } from 'lucide-react';
 import type { CategoryConfig, Spot, WeekdayCode } from '../types';
 import { PLACE_TYPE_META } from '../constants/basemaps';
 import { useI18n } from '../i18n/LocaleContext';
 import { getSpotTitle } from '../i18n/translations';
+
+gsap.registerPlugin(useGSAP);
 
 interface SpotGridPanelProps {
   query: string;
@@ -37,6 +41,37 @@ export function SpotGridPanel({
   const { locale, t } = useI18n();
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const gridContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const visibleSignature = useMemo(
+    () => visibleSpots.slice(0, 12).map((s) => s.id).join(','),
+    [visibleSpots]
+  );
+
+  useGSAP(
+    () => {
+      if (collapsed || visibleSpots.length === 0) return;
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.fromTo(
+          '.spot-thumb-tile',
+          { autoAlpha: 0, y: 10, scale: 0.96 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.3,
+            stagger: { each: 0.022, from: 'start' },
+            ease: 'power3.out',
+            overwrite: 'auto',
+            clearProps: 'transform,opacity,visibility'
+          }
+        );
+      });
+      return () => mm.revert();
+    },
+    { scope: gridContainerRef, dependencies: [visibleSignature, collapsed] }
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -55,8 +90,8 @@ export function SpotGridPanel({
 
   return (
     <div className="flex flex-col gap-2 w-full sm:w-[304px] pointer-events-auto">
-      {/* Crisp Anitabi-style pure white floating search bar */}
-      <div className="relative flex items-center bg-white rounded-[8px] shadow-[0_2px_10px_rgba(15,23,42,0.12)] border border-slate-200/70 px-3 h-10 transition-shadow focus-within:ring-2 focus-within:ring-rose-500/25">
+      {/* Apple Liquid Glass floating search bar */}
+      <div className="hud-surface relative flex items-center rounded-[12px] px-3 h-10 transition-shadow focus-within:ring-2 focus-within:ring-rose-500/25">
         <Search className="w-[17px] h-[17px] text-slate-700 shrink-0 mr-2.5" aria-hidden="true" />
         <input
           ref={searchInputRef}
@@ -91,7 +126,10 @@ export function SpotGridPanel({
 
       {/* 3-column crisp framed thumbnail grid (Anitabi signature aesthetic) */}
       {!collapsed && (
-        <div className="max-h-[228px] sm:max-h-[268px] overflow-y-auto no-scrollbar rounded-[6px]">
+        <div
+          ref={gridContainerRef}
+          className="max-h-[228px] sm:max-h-[268px] overflow-y-auto no-scrollbar rounded-[8px]"
+        >
           {visibleSpots.length === 0 ? (
             <div className="bg-white/95 backdrop-blur-md rounded-[8px] p-4 text-center shadow-md border border-slate-200/70">
               <p className="text-xs text-slate-500">{t.noSpotsInView}</p>
@@ -122,7 +160,7 @@ export function SpotGridPanel({
                     onClick={() => onSelectSpot(spot)}
                     onMouseEnter={() => onHoverSpot(spot.id)}
                     onMouseLeave={() => onHoverSpot(null)}
-                    className={`group relative flex flex-col rounded-[6px] overflow-hidden text-left cursor-pointer transition-[box-shadow,transform] duration-150 ${
+                    className={`spot-thumb-tile group relative flex flex-col rounded-[6px] overflow-hidden text-left cursor-pointer transition-[box-shadow,transform] duration-150 active:scale-[0.96] hover:-translate-y-0.5 ${
                       isSelected
                         ? 'ring-2 ring-rose-500 shadow-lg z-10'
                         : 'shadow-[0_1px_4px_rgba(15,23,42,0.18)] hover:shadow-[0_4px_12px_rgba(15,23,42,0.24)]'

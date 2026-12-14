@@ -8,7 +8,10 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -24,8 +27,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -104,6 +109,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -1226,52 +1232,106 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             )
         }
 
-        // Floating Pill Bottom Navigation Bar (地图 · 收藏 · 我的)
+        // Floating Pill Bottom Navigation Bar with StageLog-style GPU Sliding Pill (地图 · 收藏 · 我的)
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
                 .fillMaxWidth()
-                .height(62.dp),
+                .height(62.dp)
+                .border(1.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(999.dp)),
             shape = RoundedCornerShape(999.dp),
-            color = Color(0xFFF6F5F2).copy(alpha = 0.96f),
-            shadowElevation = 10.dp
+            color = Color(0xFFF3F2EE).copy(alpha = 0.94f),
+            shadowElevation = 12.dp
         ) {
-            Row(
+            val tabCount = BottomTab.entries.size
+            val selectedTabIdx = BottomTab.entries.indexOf(currentTab).coerceAtLeast(0)
+            val navDensity = LocalDensity.current
+
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(5.dp)
             ) {
-                BottomTab.entries.forEach { tab ->
-                    val selected = currentTab == tab
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(if (selected) Color.White else Color.Transparent)
-                            .clickable { currentTab = tab },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = if (tab == BottomTab.FAVORITES && selected) Icons.Default.Favorite else tab.icon,
-                                contentDescription = tab.label,
-                                tint = if (selected) Color(0xFFE11D48) else Color(0xFF64748B),
-                                modifier = Modifier.size(21.dp)
-                            )
-                            Text(
-                                text = when (tab) {
-                                    BottomTab.MAP -> strings.tabMap
-                                    BottomTab.FAVORITES -> strings.tabFavorites
-                                    BottomTab.PROFILE -> strings.tabProfile
-                                },
-                                fontSize = 10.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) Color(0xFFE11D48) else Color(0xFF64748B)
-                            )
+                val slotWidth = maxWidth / tabCount
+                val indicatorOffsetDp by animateDpAsState(
+                    targetValue = slotWidth * selectedTabIdx,
+                    animationSpec = spring(
+                        dampingRatio = 0.78f,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "bottomTabSlider"
+                )
+
+                // Continuous GPU-translated sliding white capsule
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color.White,
+                    shadowElevation = 3.dp,
+                    modifier = Modifier
+                        .width(slotWidth)
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            translationX = with(navDensity) { indicatorOffsetDp.toPx() }
+                        }
+                ) {}
+
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BottomTab.entries.forEach { tab ->
+                        val selected = currentTab == tab
+                        val itemTint by animateColorAsState(
+                            targetValue = if (selected) Color(0xFFE11D48) else Color(0xFF64748B),
+                            animationSpec = tween(220),
+                            label = "tabTint_${tab.name}"
+                        )
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected) 1.08f else 0.94f,
+                            animationSpec = spring(
+                                dampingRatio = 0.62f,
+                                stiffness = Spring.StiffnessMedium
+                            ),
+                            label = "tabScale_${tab.name}"
+                        )
+                        val interactionSource = remember { MutableInteractionSource() }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = null
+                                ) { currentTab = tab },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                    imageVector = if (tab == BottomTab.FAVORITES && selected) Icons.Default.Favorite else tab.icon,
+                                    contentDescription = tab.label,
+                                    tint = itemTint,
+                                    modifier = Modifier
+                                        .size(21.dp)
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                )
+                                Text(
+                                    text = when (tab) {
+                                        BottomTab.MAP -> strings.tabMap
+                                        BottomTab.FAVORITES -> strings.tabFavorites
+                                        BottomTab.PROFILE -> strings.tabProfile
+                                    },
+                                    fontSize = 10.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = itemTint
+                                )
+                            }
                         }
                     }
                 }
