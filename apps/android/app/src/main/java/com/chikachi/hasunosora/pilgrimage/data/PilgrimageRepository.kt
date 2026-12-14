@@ -372,6 +372,11 @@ class PilgrimageRepository(private val context: Context) {
             prefs.remove(userIdKey)
             prefs.remove(userEmailKey)
             prefs.remove(googleAvatarKey)
+            prefs.remove(nicknameKey)
+            prefs.remove(handleKey)
+            prefs.remove(avatarUrlKey)
+            prefs.remove(checkedIdsKey)
+            prefs.remove(favoriteIdsKey)
         }
     }
 }

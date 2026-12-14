@@ -43,6 +43,7 @@ const STORAGE_KEY = 'hasunosora_pilgrimage_checkins_v1';
 const FAVORITES_KEY = 'hasunosora_pilgrimage_favorites_v1';
 const CUSTOM_IMAGES_KEY = 'hasunosora_pilgrimage_custom_images_v1';
 const PROFILE_KEY = 'hasunosora_pilgrimage_profile_v1';
+const LAST_USER_ID_KEY = 'hasunosora_pilgrimage_last_uid_v1';
 
 export default function App() {
   const { t, switching } = useI18n();
@@ -188,6 +189,14 @@ export default function App() {
         return;
       }
 
+      let prevUid: string | null = null;
+      try {
+        prevUid = localStorage.getItem(LAST_USER_ID_KEY);
+      } catch {
+        // ignore
+      }
+      const isSwitchedAccount = Boolean(prevUid && prevUid !== targetUser.id);
+
       const googleAvatar =
         (targetUser.user_metadata?.avatar_url as string | undefined) ||
         (targetUser.user_metadata?.picture as string | undefined) ||
@@ -199,35 +208,37 @@ export default function App() {
         '莲之空旅人';
       const defaultHandle = targetUser.email?.split('@')[0] || '';
 
+      // Strictly isolate profile per user: cloud row -> targetUser's Google metadata (never leak previous user's localStorage)
       const mergedProfile: UserProfile = {
         nickname:
           data?.nickname && data.nickname !== '莲之空旅人'
             ? data.nickname
-            : profile.nickname !== '莲之空旅人'
-              ? profile.nickname
-              : googleName,
-        handle: data?.handle || profile.handle || defaultHandle,
-        avatarUrl: data?.avatar_url || profile.avatarUrl || googleAvatar
+            : googleName,
+        handle: data?.handle || defaultHandle,
+        avatarUrl: data?.avatar_url || googleAvatar
       };
 
-      const mergedChecked = new Set<string>([
-        ...checkedIds,
-        ...(Array.isArray(data?.checked_ids) ? data.checked_ids : [])
-      ]);
-      const mergedFavorites = new Set<string>([
-        ...favoriteIds,
-        ...(Array.isArray(data?.favorite_ids) ? data.favorite_ids : [])
-      ]);
-      const mergedImages: Record<string, string> = {
-        ...(data?.custom_images && typeof data.custom_images === 'object' ? data.custom_images : {}),
-        ...customImages
-      };
+      const remoteChecked = Array.isArray(data?.checked_ids) ? data.checked_ids : [];
+      const remoteFavorites = Array.isArray(data?.favorite_ids) ? data.favorite_ids : [];
+      const remoteImages =
+        data?.custom_images && typeof data.custom_images === 'object' ? data.custom_images : {};
+
+      const mergedChecked = isSwitchedAccount
+        ? new Set<string>(remoteChecked)
+        : new Set<string>([...checkedIds, ...remoteChecked]);
+      const mergedFavorites = isSwitchedAccount
+        ? new Set<string>(remoteFavorites)
+        : new Set<string>([...favoriteIds, ...remoteFavorites]);
+      const mergedImages: Record<string, string> = isSwitchedAccount
+        ? { ...remoteImages }
+        : { ...remoteImages, ...customImages };
 
       setProfile(mergedProfile);
       setCheckedIds(mergedChecked);
       setFavoriteIds(mergedFavorites);
       setCustomImages(mergedImages);
       try {
+        localStorage.setItem(LAST_USER_ID_KEY, targetUser.id);
         localStorage.setItem(PROFILE_KEY, JSON.stringify(mergedProfile));
         localStorage.setItem(STORAGE_KEY, JSON.stringify([...mergedChecked]));
         localStorage.setItem(FAVORITES_KEY, JSON.stringify([...mergedFavorites]));
@@ -238,7 +249,7 @@ export default function App() {
 
       await pushCloudState(targetUser, mergedChecked, mergedFavorites, mergedImages, mergedProfile);
     },
-    [checkedIds, favoriteIds, customImages, profile, pushCloudState]
+    [checkedIds, favoriteIds, customImages, pushCloudState]
   );
 
   const handleSaveProfile = (nextProfile: UserProfile) => {
@@ -263,7 +274,7 @@ export default function App() {
       if (current) syncWithCloud(current);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
       fetchAdminRole(nextUser?.email).then(setAdminRole).catch(() => setAdminRole(null));
@@ -271,6 +282,21 @@ export default function App() {
         syncWithCloud(nextUser);
       } else {
         setSyncStatus('idle');
+        if (event === 'SIGNED_OUT') {
+          setProfile({ nickname: '莲之空旅人', handle: '', avatarUrl: '' });
+          setCheckedIds(new Set());
+          setFavoriteIds(new Set());
+          setCustomImages({});
+          try {
+            localStorage.removeItem(LAST_USER_ID_KEY);
+            localStorage.removeItem(PROFILE_KEY);
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(FAVORITES_KEY);
+            localStorage.removeItem(CUSTOM_IMAGES_KEY);
+          } catch {
+            // ignore
+          }
+        }
       }
     });
 
