@@ -50,6 +50,9 @@ export interface Spot {
   lat: number;
   lng: number;
   description: string;
+  descriptionJa?: string;
+  descriptionEn?: string;
+  descriptionKo?: string;
   hours?: string;
   closedDays?: WeekdayCode[];
   reservationRequired?: boolean;

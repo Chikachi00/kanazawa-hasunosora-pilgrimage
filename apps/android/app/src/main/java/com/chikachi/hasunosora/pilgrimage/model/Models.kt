@@ -16,13 +16,26 @@ data class Spot(
     val lat: Double,
     val lng: Double,
     val description: String = "",
+    val descriptionJa: String? = null,
+    val descriptionEn: String? = null,
+    val descriptionKo: String? = null,
     val hours: String? = null,
     val closedDays: List<String> = emptyList(),
     val reservationRequired: Boolean = false,
     val status: String = "open",
     val image: String? = null,
     val gallery: List<String> = emptyList()
-)
+) {
+    fun localizedTitle(langCode: String): String =
+        if (langCode == "zh") nameZh.ifBlank { nameJa } else nameJa.ifBlank { nameZh }
+
+    fun localizedDescription(langCode: String): String = when (langCode) {
+        "ja" -> descriptionJa?.takeIf { it.isNotBlank() } ?: description
+        "en" -> descriptionEn?.takeIf { it.isNotBlank() } ?: description
+        "ko" -> descriptionKo?.takeIf { it.isNotBlank() } ?: description
+        else -> description
+    }
+}
 
 @Serializable
 data class CategoryConfig(

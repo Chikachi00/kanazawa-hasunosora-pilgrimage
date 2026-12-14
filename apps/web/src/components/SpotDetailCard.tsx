@@ -36,7 +36,7 @@ import {
 } from '../lib/supabase';
 import { parseCoordsInput } from '../utils/geo';
 import { useI18n } from '../i18n/LocaleContext';
-import { getSpotTitle } from '../i18n/translations';
+import { getSpotDescription, getSpotTitle } from '../i18n/translations';
 
 gsap.registerPlugin(useGSAP);
 
@@ -346,7 +346,7 @@ export function SpotDetailCard({
             <div className="flex items-center gap-2 min-w-0">
               <History className="w-4 h-4 text-rose-600 shrink-0" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-900 truncate">点位修改记录</div>
+                <div className="text-xs font-bold text-slate-900 truncate">{t.spotEditHistoryTitle}</div>
                 <div className="text-[10.5px] text-slate-500 truncate">{getSpotTitle(spot, locale)}</div>
               </div>
             </div>
@@ -354,17 +354,17 @@ export function SpotDetailCard({
               type="button"
               onClick={() => setShowEditHistory(false)}
               className="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
-              aria-label="返回详情"
+              aria-label="Close"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-3.5 space-y-2">
             {loadingLogs ? (
-              <div className="py-10 text-center text-xs text-slate-400">正在加载修改记录…</div>
+              <div className="py-10 text-center text-xs text-slate-400">{t.loadingLogs}</div>
             ) : spotLogs.length === 0 ? (
               <div className="py-10 text-center text-xs text-slate-400">
-                该点位暂无云端修改记录
+                {t.emptySpotLogs}
               </div>
             ) : (
               spotLogs.map((log) => (
@@ -722,7 +722,7 @@ export function SpotDetailCard({
         )}
 
         {/* Description */}
-        <div className="text-[13px] leading-relaxed text-slate-700">{spot.description}</div>
+        <div className="text-[13px] leading-relaxed text-slate-700">{getSpotDescription(spot, locale)}</div>
 
         {/* Hours & Closed days */}
         {(spot.hours || closedDaysLabel) && (
@@ -862,7 +862,7 @@ export function SpotDetailCard({
                   ) : (
                     <MapPin className="w-3 h-3" />
                   )}
-                  <span>Google 自动校准</span>
+                  <span>{t.googleAutoCalibrate}</span>
                 </button>
                 <button
                   type="button"
@@ -874,7 +874,7 @@ export function SpotDetailCard({
                   }`}
                 >
                   <Crosshair className="w-3 h-3" />
-                  <span>{coordPickMode ? '点选模式中…' : '地图点选'}</span>
+                  <span>{coordPickMode ? t.mapPickingBtn : t.mapPickBtn}</span>
                 </button>
               </div>
             </div>

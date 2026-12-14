@@ -81,7 +81,7 @@ export function SettingsModal({
               }`}
             >
               <History className="w-3.5 h-3.5 text-rose-600" />
-              <span>修改日志</span>
+              <span>{t.editLogsTab}</span>
             </button>
           </div>
           <button
@@ -97,10 +97,10 @@ export function SettingsModal({
         {tab === 'logs' ? (
           <div className="p-4 max-h-[65vh] overflow-y-auto space-y-2">
             {loadingLogs ? (
-              <div className="py-10 text-center text-xs text-slate-400">正在加载全站修改日志…</div>
+              <div className="py-10 text-center text-xs text-slate-400">{t.loadingLogs}</div>
             ) : logs.length === 0 ? (
               <div className="py-10 text-center text-xs text-slate-400">
-                暂无云端修改日志（协作者上传/删除图片或校准坐标后会自动记录）
+                {t.emptyLogs}
               </div>
             ) : (
               logs.map((log) => (

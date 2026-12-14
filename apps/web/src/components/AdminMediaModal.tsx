@@ -28,6 +28,7 @@ import {
   type CollaboratorRequestRow,
   type SpotMediaOverride
 } from '../lib/supabase';
+import { useI18n } from '../i18n/LocaleContext';
 
 interface AdminMediaModalProps {
   spots: Spot[];
@@ -54,6 +55,7 @@ export function AdminMediaModal({
   onJumpToSpot,
   onClose
 }: AdminMediaModalProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<'media' | 'team'>(isOwner ? initialTab : 'media');
   const [query, setQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'overridden' | 'default'>('all');
@@ -278,7 +280,7 @@ export function AdminMediaModal({
                 className="h-8 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>新增地点</span>
+                <span>{t.addSpotBtn}</span>
               </button>
             )}
             {isOwner && (

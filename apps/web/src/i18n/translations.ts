@@ -85,6 +85,45 @@ export interface TranslationBundle {
   useGoogleNav: string;
   devBadge: string;
   editorBadge: string;
+  // Edit logs & Spot history
+  editLogsTab: string;
+  spotEditHistoryTitle: string;
+  loadingLogs: string;
+  emptyLogs: string;
+  emptySpotLogs: string;
+  googleAutoCalibrate: string;
+  mapPickBtn: string;
+  mapPickingBtn: string;
+  // Account, Avatar & Collaborator
+  accountTitle: string;
+  signInTitle: string;
+  nicknameLabel: string;
+  handleLabel: string;
+  customAvatarLabel: string;
+  restoreGoogleAvatar: string;
+  uploadAvatarPrompt: string;
+  uploadAvatarHint: string;
+  uploadingAvatar: string;
+  selectBtn: string;
+  saveProfileBtn: string;
+  syncBtn: string;
+  signOutBtn: string;
+  syncedTag: string;
+  syncingTag: string;
+  applyCollabTitle: string;
+  applyCollabHint: string;
+  applyCollabPending: string;
+  applyCollabRejected: string;
+  applyNowBtn: string;
+  reapplyBtn: string;
+  pendingBadge: string;
+  submitBtn: string;
+  manageCollabBtn: string;
+  // Add Spot
+  addSpotBtn: string;
+  addSpotTitle: string;
+  saveAndPublishBtn: string;
+  cancelBtn: string;
   statusLabels: Record<string, string>;
   weekdays: Record<WeekdayCode, string>;
   basemaps: Record<BasemapId, string>;
@@ -151,6 +190,42 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     useGoogleNav: '使用谷歌导航',
     devBadge: 'DEV',
     editorBadge: '协作者',
+    editLogsTab: '修改日志',
+    spotEditHistoryTitle: '点位修改记录',
+    loadingLogs: '正在加载修改记录…',
+    emptyLogs: '暂无云端修改日志（协作者上传/删除图片或校准坐标后会自动记录）',
+    emptySpotLogs: '该点位暂无云端修改记录',
+    googleAutoCalibrate: 'Google 自动校准',
+    mapPickBtn: '地图点选',
+    mapPickingBtn: '点选模式中…',
+    accountTitle: '个人账号与资料设置',
+    signInTitle: '登录同步巡礼进度',
+    nicknameLabel: '昵称',
+    handleLabel: '个人 ID',
+    customAvatarLabel: '自定义头像图片',
+    restoreGoogleAvatar: '恢复谷歌默认',
+    uploadAvatarPrompt: '点击或拖入本地图片导入头像',
+    uploadAvatarHint: '自动居中裁剪为高清正方形，Web 与安卓端同步',
+    uploadingAvatar: '正在裁剪并上传头像…',
+    selectBtn: '选择',
+    saveProfileBtn: '保存资料',
+    syncBtn: '同步',
+    signOutBtn: '退出',
+    syncedTag: '已云端同步',
+    syncingTag: '同步中…',
+    applyCollabTitle: '申请成为图库协作者',
+    applyCollabHint: '审核通过后可协助上传/修改巡礼点位图片',
+    applyCollabPending: '已提交申请，等待主开发者审核通过',
+    applyCollabRejected: '上次申请未通过，可补充说明重新申请',
+    applyNowBtn: '立即申请',
+    reapplyBtn: '重新申请',
+    pendingBadge: '审核中',
+    submitBtn: '提交',
+    manageCollabBtn: '管理协作者',
+    addSpotBtn: '新增地点',
+    addSpotTitle: '新增巡礼地点（全站即时生效）',
+    saveAndPublishBtn: '保存并发布到全站',
+    cancelBtn: '取消',
     statusLabels: {
       closed_permanently: '现已停业',
       renovating: '整修/震后部分关闭',
@@ -232,6 +307,42 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     useGoogleNav: 'Google で案内',
     devBadge: 'DEV',
     editorBadge: '編集者',
+    editLogsTab: '編集履歴',
+    spotEditHistoryTitle: 'スポット編集履歴',
+    loadingLogs: '編集履歴を読み込み中…',
+    emptyLogs: 'まだ編集履歴はありません（画像の追加・削除や座標補正が自動記録されます）',
+    emptySpotLogs: 'このスポットの編集履歴はまだありません',
+    googleAutoCalibrate: 'Google 自動補正',
+    mapPickBtn: '地図で選択',
+    mapPickingBtn: '選択モード中…',
+    accountTitle: 'アカウントとプロフィール設定',
+    signInTitle: 'ログインして巡礼記録を同期',
+    nicknameLabel: 'ニックネーム',
+    handleLabel: 'ユーザー ID',
+    customAvatarLabel: 'プロフィール画像',
+    restoreGoogleAvatar: 'Google 既定に戻す',
+    uploadAvatarPrompt: 'クリックまたはドロップで画像を選択',
+    uploadAvatarHint: '自動で正方形にトリミングし、Web・Android 間で同期されます',
+    uploadingAvatar: 'トリミングしてアップロード中…',
+    selectBtn: '選択',
+    saveProfileBtn: '保存',
+    syncBtn: '同期',
+    signOutBtn: 'ログアウト',
+    syncedTag: 'クラウド同期済',
+    syncingTag: '同期中…',
+    applyCollabTitle: '編集者（コラボレーター）に応募',
+    applyCollabHint: '承認されると聖地スポットの画像追加・編集が可能になります',
+    applyCollabPending: '申請済みです。開発者の承認をお待ちください',
+    applyCollabRejected: '前回の申請は承認されませんでした。再申請できます',
+    applyNowBtn: '申請する',
+    reapplyBtn: '再申請',
+    pendingBadge: '審査中',
+    submitBtn: '送信',
+    manageCollabBtn: 'メンバー管理',
+    addSpotBtn: 'スポット追加',
+    addSpotTitle: '新しい聖地スポットを追加',
+    saveAndPublishBtn: '保存して公開',
+    cancelBtn: 'キャンセル',
     statusLabels: {
       closed_permanently: '閉店・営業終了',
       renovating: '改修中 / 一部休業',
@@ -313,6 +424,42 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     useGoogleNav: 'Google Maps',
     devBadge: 'DEV',
     editorBadge: 'EDITOR',
+    editLogsTab: 'Edit Logs',
+    spotEditHistoryTitle: 'Spot Edit History',
+    loadingLogs: 'Loading edit history…',
+    emptyLogs: 'No edit logs yet (photo edits and pin calibrations are recorded automatically)',
+    emptySpotLogs: 'No edit history for this spot yet',
+    googleAutoCalibrate: 'Google Auto-Fix',
+    mapPickBtn: 'Pick on Map',
+    mapPickingBtn: 'Picking…',
+    accountTitle: 'Account & Profile',
+    signInTitle: 'Sign in to Sync Progress',
+    nicknameLabel: 'Nickname',
+    handleLabel: 'User ID',
+    customAvatarLabel: 'Profile Avatar Photo',
+    restoreGoogleAvatar: 'Use Google Default',
+    uploadAvatarPrompt: 'Click or drop a local photo to set avatar',
+    uploadAvatarHint: 'Auto-cropped to HD square & synced across Web and Android',
+    uploadingAvatar: 'Cropping & uploading…',
+    selectBtn: 'Choose',
+    saveProfileBtn: 'Save Profile',
+    syncBtn: 'Sync',
+    signOutBtn: 'Sign out',
+    syncedTag: 'Cloud Synced',
+    syncingTag: 'Syncing…',
+    applyCollabTitle: 'Apply to be a Collaborator',
+    applyCollabHint: 'Upload & update pilgrimage spot photos once approved',
+    applyCollabPending: 'Application submitted, waiting for owner review',
+    applyCollabRejected: 'Previous request declined; you may reapply with a note',
+    applyNowBtn: 'Apply',
+    reapplyBtn: 'Reapply',
+    pendingBadge: 'Pending',
+    submitBtn: 'Submit',
+    manageCollabBtn: 'Manage Team',
+    addSpotBtn: 'Add Spot',
+    addSpotTitle: 'Add Pilgrimage Spot (Live Globally)',
+    saveAndPublishBtn: 'Save & Publish',
+    cancelBtn: 'Cancel',
     statusLabels: {
       closed_permanently: 'Permanently Closed',
       renovating: 'Renovating / Partial Closure',
@@ -394,6 +541,42 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     useGoogleNav: 'Google 길찾기',
     devBadge: 'DEV',
     editorBadge: '협업자',
+    editLogsTab: '수정 로그',
+    spotEditHistoryTitle: '장소 수정 기록',
+    loadingLogs: '수정 기록을 불러오는 중…',
+    emptyLogs: '아직 수정 로그가 없습니다 (사진 편집 및 좌표 보정 시 자동 기록됩니다)',
+    emptySpotLogs: '이 장소의 수정 기록이 아직 없습니다',
+    googleAutoCalibrate: 'Google 자동 보정',
+    mapPickBtn: '지도에서 선택',
+    mapPickingBtn: '선택 모드…',
+    accountTitle: '계정 및 프로필 설정',
+    signInTitle: '로그인하여 순례 기록 동기화',
+    nicknameLabel: '닉네임',
+    handleLabel: '사용자 ID',
+    customAvatarLabel: '프로필 이미지',
+    restoreGoogleAvatar: 'Google 기본값 복원',
+    uploadAvatarPrompt: '클릭하거나 이미지를 드래그하여 업로드',
+    uploadAvatarHint: '자동 정사각형 크롭 후 Web·Android 실시간 동기화',
+    uploadingAvatar: '크롭 및 업로드 중…',
+    selectBtn: '선택',
+    saveProfileBtn: '저장',
+    syncBtn: '동기화',
+    signOutBtn: '로그아웃',
+    syncedTag: '클라우드 동기화됨',
+    syncingTag: '동기화 중…',
+    applyCollabTitle: '갤러리 협업자 신청',
+    applyCollabHint: '승인되면 성지 스팟 사진 업로드 및 수정 권한이 부여됩니다',
+    applyCollabPending: '신청이 접수되었습니다. 개발자 승인을 기다려주세요',
+    applyCollabRejected: '이전 신청이 반려되었습니다. 다시 신청할 수 있습니다',
+    applyNowBtn: '신청하기',
+    reapplyBtn: '다시 신청',
+    pendingBadge: '심사 중',
+    submitBtn: '제출',
+    manageCollabBtn: '협업자 관리',
+    addSpotBtn: '장소 추가',
+    addSpotTitle: '새 성지 장소 추가 (전체 즉시 반영)',
+    saveAndPublishBtn: '저장 및 게시',
+    cancelBtn: '취소',
     statusLabels: {
       closed_permanently: '폐업 / 영업 종료',
       renovating: '보수 공사 / 일부 휴관',
@@ -424,4 +607,11 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
 export function getSpotTitle(spot: Spot, locale: Locale): string {
   if (locale === 'zh') return spot.nameZh || spot.nameJa;
   return spot.nameJa || spot.nameZh;
+}
+
+export function getSpotDescription(spot: Spot, locale: Locale): string {
+  if (locale === 'ja' && spot.descriptionJa) return spot.descriptionJa;
+  if (locale === 'en' && spot.descriptionEn) return spot.descriptionEn;
+  if (locale === 'ko' && spot.descriptionKo) return spot.descriptionKo;
+  return spot.description;
 }

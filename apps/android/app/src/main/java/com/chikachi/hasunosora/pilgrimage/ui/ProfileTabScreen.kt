@@ -329,7 +329,7 @@ fun ProfileTabScreen(
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = if (adminRole == "owner") "✦ 开发者" else "✦ 协作者",
+                                text = if (adminRole == "owner") strings.devBadge else strings.editorBadge,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -384,9 +384,9 @@ fun ProfileTabScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text("金泽巡礼地图", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                        Text(strings.kanazawaMapCardTitle, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                         Spacer(Modifier.height(2.dp))
-                        Text("共 ${allSpots.size} 处圣地", fontSize = 11.sp, color = Color(0xFF64748B))
+                        Text("${allSpots.size}", fontSize = 11.sp, color = Color(0xFF64748B))
                     }
                     Icon(
                         imageVector = Icons.Default.Explore,
@@ -414,9 +414,9 @@ fun ProfileTabScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text("${todayLabel}定休速查", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                        Text(strings.closedLookupTitle, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                         Spacer(Modifier.height(2.dp))
-                        Text("金泽 $closedTodayCount 家休息", fontSize = 11.sp, color = Color(0xFFD97706))
+                        Text("${strings.weekdays[todayCode] ?: todayLabel} · $closedTodayCount", fontSize = 11.sp, color = Color(0xFFD97706))
                     }
                     Icon(
                         imageVector = Icons.Default.CalendarMonth,
@@ -578,13 +578,13 @@ fun ProfileTabScreen(
                 ) {
                     Column {
                         Text(
-                            text = "金泽定休速查",
+                            text = strings.closedLookupTitle,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
                         )
                         Text(
-                            text = "${activeDayLabel}共 ${closedList.size} 处圣地不营业",
+                            text = "${strings.weekdays[activeDay] ?: activeDayLabel} · ${closedList.size}",
                             fontSize = 12.sp,
                             color = Color(0xFFD97706),
                             fontWeight = FontWeight.SemiBold
@@ -601,7 +601,7 @@ fun ProfileTabScreen(
                             }
                     ) {
                         Text(
-                            text = "地图高亮查看",
+                            text = strings.highlightOnMapBtn,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFFBE123C),
@@ -743,7 +743,7 @@ fun ProfileTabScreen(
                                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             Text(
-                                                text = "定位",
+                                                text = strings.jumpLocateBtn,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = Color(0xFFE11D48)
@@ -799,7 +799,7 @@ fun ProfileTabScreen(
                             )
                         }
                         Text(
-                            text = "全站修改日志",
+                            text = strings.globalEditLogsTitle,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
@@ -807,14 +807,14 @@ fun ProfileTabScreen(
                     }
                     if (loadingGlobalLogs) {
                         Text(
-                            text = "正在加载全站修改日志…",
+                            text = strings.loadingLogs,
                             fontSize = 13.sp,
                             color = Color(0xFF94A3B8),
                             modifier = Modifier.padding(vertical = 24.dp)
                         )
                     } else if (globalLogs.isEmpty()) {
                         Text(
-                            text = "暂无云端修改记录（协作者上传/删除图片或校准坐标后会自动记录）",
+                            text = strings.emptyGlobalLogs,
                             fontSize = 13.sp,
                             color = Color(0xFF94A3B8),
                             modifier = Modifier.padding(vertical = 24.dp)
@@ -874,7 +874,7 @@ fun ProfileTabScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
-                        text = "系统设置",
+                        text = strings.systemSettingsTitle,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF0F172A)
@@ -893,20 +893,20 @@ fun ProfileTabScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "SUPABASE 云同步",
+                                text = strings.supabaseSyncEyebrow,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFE11D48)
                             )
                             if (authSession != null) {
                                 Text(
-                                    text = "已登录：${authSession.email.ifBlank { authSession.userId }}",
+                                    text = "${strings.loggedInPrefix}${authSession.email.ifBlank { authSession.userId }}",
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF0F172A)
                                 )
                                 Text(
-                                    text = "与金泽莲之空网页版共用同一数据库，打卡、收藏与头像自动双向同步。",
+                                    text = strings.syncDescLoggedIn,
                                     fontSize = 12.sp,
                                     color = Color(0xFF64748B),
                                     lineHeight = 18.sp
@@ -917,7 +917,7 @@ fun ProfileTabScreen(
                                         shape = RoundedCornerShape(999.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
                                     ) {
-                                        Text("立即同步云端", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                        Text(strings.syncNowBtn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                                     }
                                     OutlinedButton(
                                         onClick = {
@@ -926,18 +926,18 @@ fun ProfileTabScreen(
                                         },
                                         shape = RoundedCornerShape(999.dp)
                                     ) {
-                                        Text("退出登录", fontSize = 12.sp, color = Color(0xFFE11D48))
+                                        Text(strings.signOutBtn, fontSize = 12.sp, color = Color(0xFFE11D48))
                                     }
                                 }
                             } else {
                                 Text(
-                                    text = "登录云端账号",
+                                    text = strings.loginCloudTitle,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF0F172A)
                                 )
                                 Text(
-                                    text = "登录 Google 或邮箱后，打卡、收藏与自定义头像将在网页端和手机端自动双向同步。",
+                                    text = strings.syncDescLoggedOut,
                                     fontSize = 12.sp,
                                     color = Color(0xFF64748B),
                                     lineHeight = 18.sp
@@ -951,7 +951,7 @@ fun ProfileTabScreen(
                                         shape = RoundedCornerShape(999.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
                                     ) {
-                                        Text("Google 一键登录", fontSize = 12.sp, color = Color.White)
+                                        Text(strings.googleLoginBtn, fontSize = 12.sp, color = Color.White)
                                     }
                                     OutlinedButton(
                                         onClick = {
@@ -960,7 +960,7 @@ fun ProfileTabScreen(
                                         },
                                         shape = RoundedCornerShape(999.dp)
                                     ) {
-                                        Text("邮箱登录", fontSize = 12.sp, color = Color(0xFF0F172A))
+                                        Text(strings.emailLoginBtn, fontSize = 12.sp, color = Color(0xFF0F172A))
                                     }
                                 }
                             }
@@ -991,13 +991,13 @@ fun ProfileTabScreen(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "全站修改日志",
+                                    text = strings.globalEditLogsTitle,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF0F172A)
                                 )
                                 Text(
-                                    text = "查看协作者对各巡礼点位的图片与坐标修改记录",
+                                    text = strings.globalEditLogsHint,
                                     fontSize = 11.sp,
                                     color = Color(0xFF64748B)
                                 )
@@ -1029,16 +1029,16 @@ fun ProfileTabScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "申请成为图库协作者",
+                                        text = strings.applyCollabTitle,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF0F172A)
                                     )
                                     Text(
                                         text = when (collabRequestStatus) {
-                                            "pending" -> "已提交申请，等待主开发者审核"
-                                            "rejected" -> "上次未通过，可补充说明重新申请"
-                                            else -> "审核通过后可协助上传/修改点位图片"
+                                            "pending" -> strings.applyCollabPending
+                                            "rejected" -> strings.applyCollabRejected
+                                            else -> strings.applyCollabHint
                                         },
                                         fontSize = 11.sp,
                                         color = Color(0xFF64748B)
@@ -1050,7 +1050,7 @@ fun ProfileTabScreen(
                                         color = Color(0xFFFEF3C7)
                                     ) {
                                         Text(
-                                            text = "审核中",
+                                            text = strings.pendingBadge,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFFB45309),
@@ -1067,7 +1067,7 @@ fun ProfileTabScreen(
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
                                     ) {
                                         Text(
-                                            text = if (collabRequestStatus == "rejected") "重新申请" else "申请",
+                                            text = if (collabRequestStatus == "rejected") strings.reapplyBtn else strings.applyBtn,
                                             fontSize = 12.sp,
                                             color = Color.White
                                         )
@@ -1176,7 +1176,7 @@ fun ProfileTabScreen(
                             .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
-                            Text("离线点位包", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                            Text(strings.offlinePackTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = "已内置莲之空 20250903 名录全量 ${allSpots.size} 处地标、营业时间与定休日信息，无网环境也可随时查阅与打卡。",
@@ -1295,7 +1295,7 @@ fun ProfileTabScreen(
             shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
-                    "编辑个人资料",
+                    strings.editProfileTitle,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0F172A)
@@ -1308,14 +1308,14 @@ fun ProfileTabScreen(
                         onValueChange = { draftName = it },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
-                        label = { Text("昵称") }
+                        label = { Text(strings.nicknameLabel) }
                     )
                     OutlinedTextField(
                         value = draftHandle,
                         onValueChange = { draftHandle = it },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
-                        label = { Text("个人 ID") },
+                        label = { Text(strings.handleLabel) },
                         prefix = { Text("@") }
                     )
                     // Local photo avatar picker (replaces raw URL input)
@@ -1354,13 +1354,13 @@ fun ProfileTabScreen(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (uploadingAvatar) "正在导入并上传头像…" else "自定义头像图片",
+                                    text = if (uploadingAvatar) "…" else strings.customAvatarTitle,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = Color(0xFF0F172A)
                                 )
                                 Text(
-                                    text = "从手机相册选择，自动裁剪并云端同步",
+                                    text = strings.customAvatarHint,
                                     fontSize = 11.sp,
                                     color = Color(0xFF64748B)
                                 )
@@ -1374,7 +1374,7 @@ fun ProfileTabScreen(
                                 enabled = !uploadingAvatar,
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("选择图片", fontSize = 12.sp, color = Color(0xFFE11D48))
+                                Text(strings.pickImageBtn, fontSize = 12.sp, color = Color(0xFFE11D48))
                             }
                         }
                     }
@@ -1384,7 +1384,7 @@ fun ProfileTabScreen(
                             draftAvatar = gUrl
                             onSaveProfile(draftName, draftHandle, gUrl)
                         }) {
-                            Text("恢复谷歌默认头像", fontSize = 12.sp, color = Color(0xFF64748B))
+                            Text(strings.restoreGoogleAvatar, fontSize = 12.sp, color = Color(0xFF64748B))
                         }
                     }
                 }
@@ -1398,12 +1398,12 @@ fun ProfileTabScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
                 ) {
-                    Text("保存", color = Color.White)
+                    Text(strings.saveBtn, color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { editingProfile = false }) {
-                    Text("取消", color = Color(0xFF64748B))
+                    Text(strings.cancelBtn, color = Color(0xFF64748B))
                 }
             }
         )

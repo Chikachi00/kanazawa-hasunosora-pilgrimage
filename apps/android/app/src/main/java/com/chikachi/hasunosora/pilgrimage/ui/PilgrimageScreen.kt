@@ -997,7 +997,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     color = Color(0xFFF1F5F9)
                                 ) {
                                     Row(modifier = Modifier.padding(3.dp)) {
-                                        listOf("探索 (${visibleSpots.size})", "想去 (${favoriteIds.size})").forEachIndexed { i, title ->
+                                        listOf("${strings.exploreLabel} (${visibleSpots.size})", "${strings.wishlistLabel} (${favoriteIds.size})").forEachIndexed { i, title ->
                                             val active = sheetMode == i
                                             Box(
                                                 modifier = Modifier
@@ -1030,7 +1030,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = if (isSheetOpen) "收起" else "上拉展开",
+                                        text = if (isSheetOpen) strings.collapseDownLabel else strings.expandUpLabel,
                                         fontSize = 12.sp,
                                         color = Color(0xFF64748B)
                                     )
@@ -1556,7 +1556,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
 
                     Text(
-                        text = detailSpot.nameZh.ifBlank { detailSpot.nameJa },
+                        text = detailSpot.localizedTitle(strings.code),
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF0F172A)
@@ -1594,7 +1594,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
 
                     Text(
-                        text = detailSpot.description,
+                        text = detailSpot.localizedDescription(strings.code),
                         fontSize = 14.sp,
                         lineHeight = 21.sp,
                         color = Color(0xFF334155)
@@ -2007,7 +2007,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "点位修改记录",
+                        text = strings.spotEditHistoryTitle,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF0F172A)
@@ -2019,14 +2019,14 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     )
                     if (loadingSpotHistory) {
                         Text(
-                            text = "正在加载修改记录…",
+                            text = strings.loadingLogs,
                             fontSize = 13.sp,
                             color = Color(0xFF94A3B8),
                             modifier = Modifier.padding(vertical = 20.dp)
                         )
                     } else if (spotHistoryLogs.isEmpty()) {
                         Text(
-                            text = "该点位暂无云端修改记录",
+                            text = strings.emptySpotLogs,
                             fontSize = 13.sp,
                             color = Color(0xFF94A3B8),
                             modifier = Modifier.padding(vertical = 20.dp)
@@ -2096,6 +2096,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             ) {
                 ImageActionSheetContent(
                     isFavorite = targetIsFavorite,
+                    favLabel = if (targetIsFavorite) strings.actionUnfavorite else strings.actionFavorite,
+                    saveLabel = strings.actionSaveToGallery,
                     onToggleFavorite = {
                         pendingImageAction = null
                         scope.launch { repository.toggleFavorite(targetSpotId) }
@@ -2338,6 +2340,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             Spacer(Modifier.height(10.dp))
                             ImageActionSheetContent(
                                 isFavorite = isCurrentFavorite,
+                                favLabel = if (isCurrentFavorite) strings.actionUnfavorite else strings.actionFavorite,
+                                saveLabel = strings.actionSaveToGallery,
                                 onToggleFavorite = if (currentSpotId != null) {
                                     {
                                         showLightboxActionSheet = false
@@ -2470,6 +2474,8 @@ private fun RemoteSpotImageCard(
 @Composable
 private fun ImageActionSheetContent(
     isFavorite: Boolean,
+    favLabel: String,
+    saveLabel: String,
     onToggleFavorite: (() -> Unit)?,
     onSaveToGallery: () -> Unit
 ) {
@@ -2485,7 +2491,7 @@ private fun ImageActionSheetContent(
                 icon = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                 iconTint = if (isFavorite) Color(0xFFE11D48) else Color(0xFF57534E),
                 iconBg = if (isFavorite) Color(0xFFFFF1F2) else Color(0xFFF3F2EE),
-                label = if (isFavorite) "取消收藏" else "收藏",
+                label = favLabel,
                 onClick = onToggleFavorite
             )
         }
@@ -2494,7 +2500,7 @@ private fun ImageActionSheetContent(
             icon = Icons.Default.Download,
             iconTint = Color(0xFF57534E),
             iconBg = Color(0xFFF3F2EE),
-            label = "保存到系统相册",
+            label = saveLabel,
             onClick = onSaveToGallery
         )
     }

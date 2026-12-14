@@ -12,6 +12,7 @@ import type { CategoryConfig, PlaceType, RegionConfig, SourceTagId, WeekdayCode 
 import { PLACE_TYPE_META, WEEKDAYS } from '../constants/basemaps';
 import { calibratePlaceWithGoogle } from '../lib/supabase';
 import { parseCoordsInput } from '../utils/geo';
+import { useI18n } from '../i18n/LocaleContext';
 
 export interface NewSpotFormData {
   nameZh: string;
@@ -40,6 +41,7 @@ export function AddSpotModal({
   onSubmit,
   onClose
 }: AddSpotModalProps) {
+  const { t } = useI18n();
   const [nameZh, setNameZh] = useState('');
   const [nameJa, setNameJa] = useState('');
   const [sourceTag, setSourceTag] = useState<SourceTagId>('activity');
@@ -179,7 +181,7 @@ export function AddSpotModal({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 shrink-0">
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-rose-600" />
-            <h2 className="text-sm font-bold text-slate-900">新增巡礼地点（全站即时生效）</h2>
+            <h2 className="text-sm font-bold text-slate-900">{t.addSpotTitle}</h2>
           </div>
           <button
             type="button"
@@ -280,7 +282,7 @@ export function AddSpotModal({
                 className="h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 {calibrating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-                <span>Google API 自动校准</span>
+                <span>{t.googleAutoCalibrate}</span>
               </button>
               <div className="flex-1 min-w-[180px] flex items-center gap-1">
                 <input
@@ -427,7 +429,7 @@ export function AddSpotModal({
               onClick={onClose}
               className="h-9 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
             >
-              取消
+              {t.cancelBtn}
             </button>
             <button
               type="submit"
@@ -435,7 +437,7 @@ export function AddSpotModal({
               className="h-9 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>保存并发布到全站</span>
+              <span>{t.saveAndPublishBtn}</span>
             </button>
           </div>
         </form>

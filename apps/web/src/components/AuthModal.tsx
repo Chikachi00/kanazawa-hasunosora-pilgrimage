@@ -9,6 +9,7 @@ import {
   type CollaboratorRequestRow,
   type UserProfile
 } from '../lib/supabase';
+import { useI18n } from '../i18n/LocaleContext';
 
 async function resizeAvatarToSquareJpeg(file: File, maxDim = 512): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
@@ -57,6 +58,7 @@ export function AuthModal({
   onOpenTeamManager,
   onClose
 }: AuthModalProps) {
+  const { t } = useI18n();
   const isAdmin = adminRole !== null;
   const isOwner = adminRole === 'owner';
   const [email, setEmail] = useState('');
@@ -224,7 +226,7 @@ export function AuthModal({
           <div className="flex items-center gap-2">
             <Cloud className="w-4 h-4 text-rose-600" />
             <h2 className="text-sm font-bold text-slate-900">
-              {user ? '个人账号与资料设置' : '登录同步巡礼进度'}
+              {user ? t.accountTitle : t.signInTitle}
             </h2>
           </div>
           <button
@@ -296,7 +298,7 @@ export function AuthModal({
                     <div className="flex items-center gap-2 pt-1 text-[11px]">
                       <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        {syncStatus === 'syncing' ? '同步中…' : '已云端同步'}
+                        {syncStatus === 'syncing' ? t.syncingTag : t.syncedTag}
                       </span>
                       <span className="text-slate-400">
                         · 打卡 {checkedCount} · 想去 {favoriteCount}
@@ -323,7 +325,7 @@ export function AuthModal({
                         className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-semibold cursor-pointer transition-colors"
                       >
                         <Users className="w-2.5 h-2.5" />
-                        <span>管理协作者</span>
+                        <span>{t.manageCollabBtn}</span>
                       </button>
                     ) : (
                       <span className="font-mono text-[9px] text-amber-600 font-bold shrink-0">EDITOR</span>
@@ -335,20 +337,20 @@ export function AuthModal({
                       <div className="min-w-0">
                         <div className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
                           <Users className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-                          <span>申请成为图库协作者</span>
+                          <span>{t.applyCollabTitle}</span>
                         </div>
                         <div className="text-[10px] text-slate-500">
                           {collabReq?.status === 'pending'
-                            ? '已提交申请，等待主开发者审核通过'
+                            ? t.applyCollabPending
                             : collabReq?.status === 'rejected'
-                              ? '上次申请未通过，可补充说明重新申请'
-                              : '审核通过后可协助上传/修改巡礼点位图片'}
+                              ? t.applyCollabRejected
+                              : t.applyCollabHint}
                         </div>
                       </div>
                       {collabReq?.status === 'pending' ? (
                         <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-semibold">
                           <Clock className="w-3 h-3" />
-                          <span>审核中</span>
+                          <span>{t.pendingBadge}</span>
                         </span>
                       ) : (
                         <button
@@ -356,7 +358,7 @@ export function AuthModal({
                           onClick={() => setShowApplyForm((v) => !v)}
                           className="shrink-0 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10.5px] font-semibold cursor-pointer transition-colors"
                         >
-                          {showApplyForm ? '收起' : collabReq?.status === 'rejected' ? '重新申请' : '立即申请'}
+                          {showApplyForm ? t.cancelBtn : collabReq?.status === 'rejected' ? t.reapplyBtn : t.applyNowBtn}
                         </button>
                       )}
                     </div>
@@ -380,7 +382,7 @@ export function AuthModal({
                           ) : (
                             <Send className="w-3 h-3" />
                           )}
-                          <span>提交</span>
+                          <span>{t.submitBtn}</span>
                         </button>
                       </div>
                     )}
@@ -390,7 +392,7 @@ export function AuthModal({
 
               {/* Nickname */}
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-slate-600">昵称</label>
+                <label className="text-[11px] font-semibold text-slate-600">{t.nicknameLabel}</label>
                 <input
                   type="text"
                   value={nicknameDraft}
@@ -402,7 +404,7 @@ export function AuthModal({
 
               {/* User ID / Handle */}
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-slate-600">个人 ID</label>
+                <label className="text-[11px] font-semibold text-slate-600">{t.handleLabel}</label>
                 <div className="flex items-center h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 focus-within:border-rose-400">
                   <span className="text-xs text-slate-400 mr-1">@</span>
                   <input
@@ -419,7 +421,7 @@ export function AuthModal({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-semibold text-slate-600">
-                    自定义头像图片
+                    {t.customAvatarLabel}
                   </label>
                   {googleAvatar && avatarDraft !== googleAvatar && (
                     <button
@@ -435,7 +437,7 @@ export function AuthModal({
                       className="inline-flex items-center gap-0.5 text-[11px] text-sky-600 hover:text-sky-700 font-medium cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
-                      <span>恢复谷歌默认</span>
+                      <span>{t.restoreGoogleAvatar}</span>
                     </button>
                   )}
                 </div>
@@ -479,16 +481,16 @@ export function AuthModal({
                     </span>
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-slate-800">
-                        {uploadingAvatar ? '正在裁剪并上传头像…' : '点击或拖入本地图片导入头像'}
+                        {uploadingAvatar ? t.uploadingAvatar : t.uploadAvatarPrompt}
                       </div>
                       <div className="text-[10px] text-slate-400">
-                        自动居中裁剪为高清正方形，Web 与安卓端同步
+                        {t.uploadAvatarHint}
                       </div>
                     </div>
                   </div>
                   <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-rose-600">
                     <Upload className="w-3 h-3" />
-                    <span>选择</span>
+                    <span>{t.selectBtn}</span>
                   </span>
                 </div>
                 {errorMsg && (
@@ -508,14 +510,14 @@ export function AuthModal({
                   className="flex-1 h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>保存资料</span>
+                  <span>{t.saveProfileBtn}</span>
                 </button>
                 <button
                   type="button"
                   onClick={onSyncNow}
                   className="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
                 >
-                  同步
+                  {t.syncBtn}
                 </button>
                 <button
                   type="button"
@@ -523,7 +525,7 @@ export function AuthModal({
                   className="h-9 px-3 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>退出</span>
+                  <span>{t.signOutBtn}</span>
                 </button>
               </div>
             </form>

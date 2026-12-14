@@ -14,7 +14,10 @@
     "hours": "新干线运营时间内",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "東京方面へ向かって撮ると活動記録と同じアングルの写真が撮れる。ホームの柱にある金色の台形パーツが、4thライブ石川公演のスリーズブーケのクイズコーナーで話題になった金箔。",
+    "descriptionEn": "Facing toward Tokyo lets you recreate the exact camera angle from the Activity Record. The gold trapezoid panels on the platform pillars are the gold leaf mentioned during Cerise Bouquet's quiz segment at the 4th Live Ishikawa show.",
+    "descriptionKo": "도쿄 방면을 향해 찍으면 활동기록과 같은 구도의 사진을 찍을 수 있다. 승강장 기둥에 있는 금색 사다리꼴 장식이 4th 라이브 이시카와 공연의 스리즈 부케 퀴즈 코너에서 언급된 금박이다."
   },
   {
     "id": "kz-station-tsuchiku",
@@ -30,7 +33,10 @@
     "hours": "9:00-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "With×Meets（2024/5/6）でみらくらぱーく！がゴールデンウィークに食べに行ったと言及していたたい焼き店。デフォルメキャラの目印や期間限定コラボがあるほか、厨房内にも蓮ノ空関連グッズがたくさん飾られているので、焼き上がりを待つ間に眺めてみるのもおすすめ。",
+    "descriptionEn": "The taiyaki shop Mira-Cra Park! mentioned visiting during Golden Week in With×Meets (2024/5/6). Features chibi character markers and occasional collaborations; the kitchen inside is also packed with Hasunosora items, worth checking out while waiting for your order.",
+    "descriptionKo": "With×Meets(2024/5/6)에서 미라크라 파크!가 골든위크에 먹으러 갔다고 언급한 붕어빵(타이야키) 가게. SD 캐릭터 표식과 기간 한정 콜라보가 있으며, 주방 안에도 하스노소라 관련 굿즈가 많이 놓여 있어 주문 후 기다리며 구경하기 좋다."
   },
   {
     "id": "kz-station-8ban",
@@ -46,7 +52,10 @@
     "hours": "10:00-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Hachiban_Shop.JPG/960px-Hachiban_Shop.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Hachiban_Shop.JPG/960px-Hachiban_Shop.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "LoveLive!Days 2025年10月号で小鈴が8番らーめんを食べていた店舗（注文したのは塩らーめんと思われる）。",
+    "descriptionEn": "The 8ban Ramen location where Kosuzu ate in the October 2025 issue of LoveLive!Days (likely the salt ramen).",
+    "descriptionKo": "LoveLive!Days 2025년 10월호에서 코스즈가 8번 라멘을 먹은 지점(먹은 메뉴는 시오 라멘으로 추정)."
   },
   {
     "id": "kz-station-jizakegura",
@@ -62,7 +71,10 @@
     "hours": "8:30-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "店内の透明アクリル板にキャラクターのイラストが描かれており、1枚だけではない（7月中旬時点で3枚確認）。",
+    "descriptionEn": "Features character illustrations drawn on clear acrylic panels inside the shop—more than one (3 confirmed as of mid-July).",
+    "descriptionKo": "매장 내 투명 아크릴판에 캐릭터 일러스트가 그려져 있으며 한 장이 아니다(7월 중순 기준 3장 확인)."
   },
   {
     "id": "kz-station-ongakudo",
@@ -78,7 +90,10 @@
     "hours": "以演出时间为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Ishikawa_Kenritsu_Ongakudo.jpg/960px-Ishikawa_Kenritsu_Ongakudo.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Ishikawa_Kenritsu_Ongakudo.jpg/960px-Ishikawa_Kenritsu_Ongakudo.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "コンサートホールはFes×Liveの会場「音楽堂ライブステージ」のモデル。公演がある日のみ入場可能。",
+    "descriptionEn": "Its Concert Hall is the model for the Fes×Live venue \"Ongakudo Live Stage.\" Entry is only permitted when a performance is taking place.",
+    "descriptionKo": "콘서트홀은 Fes×Live 무대 '음악당 라이브 스테이지'의 모델. 공연이 있는 날에만 입장할 수 있다."
   },
   {
     "id": "kz-station-forus",
@@ -94,7 +109,10 @@
     "hours": "10:00-20:00（餐饮/影院另计）",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Kanazawa_Forus.JPG/960px-Kanazawa_Forus.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Kanazawa_Forus.JPG/960px-Kanazawa_Forus.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "金沢駅東口のすぐ隣にある大型商業施設。金沢ゲーマーズ（5F）、幸せのパンケーキ（6F）、ジェラートピケカフェ（1F）、レモニカ、イオンシネマ（7F）の5つの巡礼スポットが入っている。",
+    "descriptionEn": "Large shopping mall right next to Kanazawa Station's East Exit, housing 5 pilgrimage spots: Kanazawa Gamers (5F), A Happy Pancake (6F), Gelato Pique Cafe (1F), Lemonica, and AEON CINEMA (7F).",
+    "descriptionKo": "가나자와역 동쪽 출구 바로 옆의 대형 쇼핑몰. 가나자와 게이머즈(5F), 시아와세노 팬케이크(6F), 젤라또 피케 카페(1F), 레모니카, 이온 시네마(7F) 등 5곳의 성지순례 스팟이 모여 있다."
   },
   {
     "id": "kz-station-gamers",
@@ -112,7 +130,10 @@
     "hours": "10:00-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Kanazawa_Forus.JPG/960px-Kanazawa_Forus.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Kanazawa_Forus.JPG/960px-Kanazawa_Forus.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空公式コラボのメイン拠点となっている店舗。金沢フォーラス5Fにある。",
+    "descriptionEn": "The main hub store for official Hasunosora collaborations, located on the 5th floor of Kanazawa FORUS.",
+    "descriptionKo": "하스노소라 공식 콜라보의 메인 거점 매장. 가나자와 FORUS 5층에 위치해 있다."
   },
   {
     "id": "kz-station-pancake",
@@ -130,7 +151,10 @@
     "hours": "平日 11:00-20:00；土日祝 11:00-20:30",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Kanazawa_Forus.JPG/960px-Kanazawa_Forus.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Kanazawa_Forus.JPG/960px-Kanazawa_Forus.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "スリーズブーケのWith×Meets（2024/9/5）で食べに行ったと言及されたお店。",
+    "descriptionEn": "Mentioned by Cerise Bouquet in With×Meets (2024/9/5) as a place they went to eat.",
+    "descriptionKo": "스리즈 부케가 With×Meets(2024/9/5)에서 먹으러 갔다고 언급한 가게."
   },
   {
     "id": "kz-station-gelatopique",
@@ -148,7 +172,10 @@
     "hours": "10:00-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://pique-cafe.com/img/og.png"
+    "image": "https://pique-cafe.com/img/og.png",
+    "descriptionJa": "103期4コマ第24話の2コマ目に登場するクレープ店。",
+    "descriptionEn": "The crepe shop appearing in the 2nd panel of the 103rd term 4-koma, Episode 24.",
+    "descriptionKo": "103기 4컷 만화 24화 두 번째 컷에 등장하는 크레페 가게."
   },
   {
     "id": "kz-station-lemonica",
@@ -166,7 +193,10 @@
     "hours": "1F店 10:00-20:00；6F店 11:00-22:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/LEMONADE_by_Lemonica.png/960px-LEMONADE_by_Lemonica.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/LEMONADE_by_Lemonica.png/960px-LEMONADE_by_Lemonica.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "金沢フォーラス内に2店舗あり、かつて蓮ノ空とコラボしてコラボステッカーを展開していた。",
+    "descriptionEn": "Has two locations inside Kanazawa FORUS; previously collaborated with Hasunosora and featured collaboration stickers.",
+    "descriptionKo": "가나자와 FORUS 내에 두 개 지점이 있으며, 과거 하스노소라와 콜라보를 진행해 콜라보 스티커가 있었다."
   },
   {
     "id": "kz-station-aeoncinema",
@@ -184,7 +214,10 @@
     "hours": "以影院场次为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Kanazawa_Forus.JPG/960px-Kanazawa_Forus.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Kanazawa_Forus.JPG/960px-Kanazawa_Forus.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録103期第18話PART6で慈が貸し切った映画館。",
+    "descriptionEn": "The movie theater Megumi rented out in Activity Record 103rd Term, Episode 18, Part 6.",
+    "descriptionKo": "활동기록 103기 18화 Part 6에서 메구미가 대관한 영화관."
   },
   {
     "id": "kz-station-tsuzumimon",
@@ -201,7 +234,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "金沢駅東口の象徴・鼓門。活動記録、PV、Fes×Live、せーはすなど、あらゆる場面で登場する。",
+    "descriptionEn": "The iconic Tsuzumi-mon Gate at Kanazawa Station's East Exit, appearing everywhere across Activity Records, PVs, Fes×Live, Sehasu, and more.",
+    "descriptionKo": "가나자와역 동쪽 출구의 상징인 츠즈미몬. 활동기록, PV, Fes×Live, 세하스 등 수많은 매체에 등장한다."
   },
   {
     "id": "kz-station-motenashi",
@@ -217,7 +253,10 @@
     "hours": "5:30-23:30",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "寝そべりぬいぐるみを乗せて撮影できる鼓門模型があるほか、地下通路にはサイン色紙（金沢フィルムコレクション蓮ノ空11人サイン＋6人Deepnessサイン入りポスター。A-6・7出口へ上がる階段の手前を右に曲がった通路内）が展示されている。",
+    "descriptionEn": "Features a miniature Tsuzumi-mon model (great for taking photos with nesoberi plushies) and signed shikishi boards in the underground passage (Kanazawa Film Collection 11-member Hasunosora signatures + 6-member Deepness signed poster, in the passage to the right just before the stairs up to Exits A-6 & A-7).",
+    "descriptionKo": "네소베리 인형을 올려두고 사진을 찍을 수 있는 츠즈미몬 모형이 있으며, 지하 통로에는 사인 색지(가나자와 필름 컬렉션 하스노소라 11인 사인 + 6인 Deepness 사인 포스터, A-6·7 출구로 올라가는 계단 직전 우측 통로 내부)가 전시되어 있다."
   },
   {
     "id": "kz-station-gameparadise",
@@ -234,7 +273,10 @@
     "hours": "10:00-22:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Kanazawa-STA_Kenrokuen-entrance.jpg/960px-Kanazawa-STA_Kenrokuen-entrance.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "LoveLive!Days 2023年4月号（2/28発売）のみらくらぱーく！イラストのロケ地（2024/1/1の地震後に店内の筐体配置が変わっており、同じアングルでの撮影は難しい可能性あり）。",
+    "descriptionEn": "Location of the Mira-Cra Park! illustration in the April 2023 issue of LoveLive!Days (released 2/28). Note that the arcade layout changed after the January 1, 2024 earthquake, so matching the exact photo may no longer be possible.",
+    "descriptionKo": "LoveLive!Days 2023년 4월호(2/28 발매) 미라크라 파크! 일러스트의 배경지(2024/1/1 지진 이후 오락실 내부 배치가 바뀌어 동일한 구도로 촬영하기 어려울 수 있음)."
   },
   {
     "id": "kz-omicho-teraoka",
@@ -252,7 +294,10 @@
       "Tue"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/r9PrqOhTOjM/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/r9PrqOhTOjM/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#40でスリーズブーケが食べた能登牛弁当のお店。",
+    "descriptionEn": "The shop where Cerise Bouquet ate Noto beef bento in Sehasu 104th Term #40.",
+    "descriptionKo": "세하스 104기 40화에서 스리즈 부케가 먹은 노토규 도시락 가게."
   },
   {
     "id": "kz-omicho-kurumi",
@@ -274,7 +319,10 @@
     ],
     "reservationRequired": true,
     "status": "open",
-    "image": "https://i.ytimg.com/vi/zBiW5RIW8vs/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/zBiW5RIW8vs/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#41でDOLLCHESTRAが水引体験をした工房。",
+    "descriptionEn": "The workshop where DOLLCHESTRA tried making mizuhiki in Sehasu 104th Term #41.",
+    "descriptionKo": "세하스 104기 41화에서 DOLLCHESTRA가 미즈히키 공예를 체험한 공방."
   },
   {
     "id": "kz-omicho-sakura",
@@ -292,7 +340,10 @@
       "Tue"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空コミック『flowers』第18話に登場。",
+    "descriptionEn": "Appears in Chapter 18 of the Hasunosora \"flowers\" manga.",
+    "descriptionKo": "하스노소라 flowers 만화 18화에 등장."
   },
   {
     "id": "kz-omicho-koya",
@@ -311,7 +362,10 @@
       "Tue"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/d41OqniC-vA/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/d41OqniC-vA/hqdefault.jpg",
+    "descriptionJa": "せーはす103期#31でスリーズブーケが香道体験をしたお店。",
+    "descriptionEn": "Where Cerise Bouquet experienced Kodo (incense appreciation) in Sehasu 103rd Term #31.",
+    "descriptionKo": "세하스 103기 31화에서 스리즈 부케가 향도 체험을 한 곳."
   },
   {
     "id": "kz-omicho-musashi-cross",
@@ -328,7 +382,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Musashigatsuji.jpg/960px-Musashigatsuji.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Musashigatsuji.jpg/960px-Musashigatsuji.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "交差点のアーケード下から百万石通り（近江町市場方面）に向けて撮影するスポット。位置の目安は (36.571964, 136.655569)。活動記録に何度も登場しており、最近では活動記録105期第4話PART5に登場。",
+    "descriptionEn": "Shoot from under the arcade roof at the intersection looking down Hyakumangoku-dori toward Omicho Market (approx. 36.571964, 136.655569). Appears multiple times in Activity Records, most recently in 105th Term, Episode 4, Part 5.",
+    "descriptionKo": "교차로 아케이드 지붕 아래에서 햐쿠만고쿠도리(오미초 시장 방면)를 향해 촬영하는 스팟. 위치는 대략 (36.571964, 136.655569)이며 활동기록에 여러 번 등장했고, 최근에는 활동기록 105기 4화 Part 5에 나왔다."
   },
   {
     "id": "kz-omicho-hakomachi",
@@ -344,7 +401,10 @@
     "hours": "10:00-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "LoveLive!Days 2023年7月号のイラストに登場。",
+    "descriptionEn": "Featured in an illustration in the July 2023 issue of LoveLive!Days.",
+    "descriptionKo": "LoveLive!Days 2023년 7월호 일러스트에 등장."
   },
   {
     "id": "kz-omicho-market",
@@ -360,7 +420,10 @@
     "hours": "约 9:00-17:00（各店不同）",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空で頻繁に登場する市場。近江町市場エムザ口、買物通り口（さやかが花を抱えるカードイラスト）、パーキング口、いちば館広場、新通り、ひら井、いっぷくやなど多数のサブスポットが集まっている。",
+    "descriptionEn": "A market that appears frequently in Hasunosora, encompassing many sub-spots including the M'ZA Exit, Kaimono-dori Exit (Sayaka holding flowers card), Parking Exit, Ichibakan Plaza, Shintori, Hirai, and Ippukuya.",
+    "descriptionKo": "하스노소라에 자주 등장하는 시장. 오미초 시장 엠자(M'ZA) 출구, 카이모노도리 출구(사야카 꽃 안은 카드 일러스트), 주차장 출구, 이치바칸 광장, 신도리, 히라이, 잇푸쿠야 등 수많은 세부 스팟이 모여 있다."
   },
   {
     "id": "kz-omicho-emza-exit",
@@ -377,7 +440,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録に何度も登場する入口（例：活動記録103期第18話PART4）。",
+    "descriptionEn": "Appears multiple times in Activity Records, such as 103rd Term, Episode 18, Part 4.",
+    "descriptionKo": "활동기록에 여러 차례 등장하는 입구(예: 활동기록 103기 18화 Part 4)."
   },
   {
     "id": "kz-omicho-kaimono-exit",
@@ -394,7 +460,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "さやかが花を抱えているカードイラストの聖地。",
+    "descriptionEn": "The backdrop for the card illustration of Sayaka holding flowers.",
+    "descriptionKo": "사야카가 꽃을 안고 있는 카드 일러스트의 배경지."
   },
   {
     "id": "kz-omicho-parking-exit",
@@ -411,7 +480,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/J2lPgBUIECI/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/J2lPgBUIECI/hqdefault.jpg",
+    "descriptionJa": "せーはす103期#27でDOLLCHESTRAが市場へ入る際に氷を触っていた場所。",
+    "descriptionEn": "Where DOLLCHESTRA touched the ice while entering the market in Sehasu 103rd Term #27.",
+    "descriptionKo": "세하스 103기 27화에서 DOLLCHESTRA가 시장에 들어가며 얼음을 만졌던 곳."
   },
   {
     "id": "kz-omicho-ichibakan",
@@ -428,7 +500,10 @@
     "hours": "9:00-18:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "石川県×蓮ノ空 第1弾コラボでさやかのスタンディパネルが設置された場所。",
+    "descriptionEn": "Location of Sayaka's standee panel during the 1st Ishikawa Prefecture × Hasunosora collaboration.",
+    "descriptionKo": "이시카와현×하스노소라 1차 콜라보 당시 사야카 등신대가 설치되었던 곳."
   },
   {
     "id": "kz-omicho-kawaki",
@@ -448,7 +523,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "「石川大観光」試聴動画MVに登場（川木商店で海鮮を食べていたテーブル）。",
+    "descriptionEn": "Appears in the \"Ishikawa Daikanko\" preview MV (the table where they ate seafood at Kawaki Shoten).",
+    "descriptionKo": "'이시카와 대관광' 시청 영상 MV에 등장(카와키 상점에서 해산물을 먹던 테이블)."
   },
   {
     "id": "kz-omicho-rekireki",
@@ -468,7 +546,10 @@
       "Tue"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "かんかん（菅叶和）が4thライブ石川公演の後に訪れたお店（2025/5/17のポスト）。",
+    "descriptionEn": "The restaurant Kan (Kanna Kan) visited after the 4th Live Ishikawa show (posted on 2025/5/17).",
+    "descriptionKo": "칸칸(칸 칸나)이 4th 라이브 이시카와 공연 이후 방문한 식당(2025/5/17 게시물)."
   },
   {
     "id": "kz-omicho-higashide",
@@ -488,7 +569,10 @@
       "Sun"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "With×Meets（2023/07/23）で話題に上がった喫茶店。特にプリンとコーヒーが絶賛されていた。",
+    "descriptionEn": "A coffee shop mentioned in With×Meets (2023/07/23), with special praise for its caramel pudding and coffee.",
+    "descriptionKo": "With×Meets(2023/07/23)에서 언급된 카페. 특히 푸딩과 커피가 강조되어 소개되었다."
   },
   {
     "id": "kz-omicho-shintori",
@@ -506,7 +590,10 @@
     "hours": "市场开放时间",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録でよく登場する近江町市場内の通り（例：103期第5話）。「世界の食品ダイヤモンド LⅡ」（および隣のコロッケ店）付近から反対側へ向かって撮ると同じ構図になる。",
+    "descriptionEn": "A lane inside Omicho Market that frequently appears in Activity Records (e.g., 103rd Term, Episode 5). Stand near Sekai no Shokuhin Diamond LII (and the adjacent croquette shop) and shoot down the lane to match the shot.",
+    "descriptionKo": "활동기록에 자주 나오는 오미초 시장 내부 거리(예: 103기 5화). '세계의 식품 다이아몬드 LⅡ'(및 옆 고로케 가게) 부근에서 반대편을 향해 찍으면 성지 인증 구도가 나온다."
   },
   {
     "id": "kz-omicho-croquette",
@@ -523,7 +610,10 @@
     "hours": "8:00-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "『るるぶ×LoveLive!Days』特別号のおすすめグルメ紹介で取り上げられたお店。",
+    "descriptionEn": "Featured in the food recommendation section of the Rurubu × LoveLive!Days special issue.",
+    "descriptionKo": "『루루부×LoveLive!Days』 특별호의 추천 음식 코너에서 소개된 가게."
   },
   {
     "id": "kz-omicho-omatsu",
@@ -543,7 +633,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録103期第5話に登場。",
+    "descriptionEn": "Appears in Activity Record 103rd Term, Episode 5.",
+    "descriptionKo": "활동기록 103기 5화에 등장."
   },
   {
     "id": "kz-omicho-maki",
@@ -563,7 +656,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg",
+    "descriptionJa": "せーはす103期#28でみらくらぱーく！がぶどうを買った果物店。",
+    "descriptionEn": "The fruit shop where Mira-Cra Park! bought grapes in Sehasu 103rd Term #28.",
+    "descriptionKo": "세하스 103기 28화에서 미라크라 파크!가 포도를 산 과일 가게."
   },
   {
     "id": "kz-omicho-hirai",
@@ -580,7 +676,10 @@
     "hours": "周一二四五 11:00-17:00；周三 11:00-15:30；周末 10:30-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/J2lPgBUIECI/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/J2lPgBUIECI/hqdefault.jpg",
+    "descriptionJa": "せーはす103期#27・28でみらくらぱーく！が海鮮丼（能登丼・大トロ丼）を食べたお店。かんかんも来店（近江町市場丼）。活動記録ではさやかのバイト先として金のヤカンとともに登場。店頭のポスターにはかんこなのサイン入り。",
+    "descriptionEn": "Where Mira-Cra Park! ate seafood bowls (Noto-don & Otoro-don) in Sehasu 103rd Term #27–28; Kan also visited (Omicho Ichiba-don). In Activity Records, Sayaka works part-time here and the golden kettle appears. The poster by the entrance is signed by Kan and Kona.",
+    "descriptionKo": "세하스 103기 27~28화에서 미라크라 파크!가 해산물 덮밥(노토동 & 오토로동)을 먹은 가게. 칸칸도 방문했다(오미초 시장동). 활동기록에서는 사야카의 아르바이트 장소로 황금 주전자와 함께 등장하며, 매장 입구 포스터에는 칸코나의 사인이 있다."
   },
   {
     "id": "kz-omicho-ippukuya",
@@ -600,7 +699,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/J2lPgBUIECI/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/J2lPgBUIECI/hqdefault.jpg",
+    "descriptionJa": "せーはす103期#27・28でDOLLCHESTRAがおでん（赤巻・ふかし・車麩・貝）を食べたお店。活動記録103期第5話PART4・5、SR［AWOKE］綴理、UR［COMPASS］小鈴のカードイラストの聖地でもある。",
+    "descriptionEn": "Where DOLLCHESTRA ate oden (akamaki, fukashi, kurumafu, and shellfish) in Sehasu 103rd Term #27–28. Also appears in Activity Record 103rd Term, Episode 5, Parts 4–5, and is the location for SR [AWOKE] Tsuzuri and UR [COMPASS] Kosuzu cards.",
+    "descriptionKo": "세하스 103기 27~28화에서 DOLLCHESTRA가 오뎅(아카마키, 후카시, 쿠루마후, 조개)을 먹은 가게. 활동기록 103기 5화 Part 4·5 및 SR [AWOKE] 츠즈리, UR [COMPASS] 코스즈 카드 일러스트의 배경지이기도 하다."
   },
   {
     "id": "kz-omicho-fureaikan",
@@ -617,7 +719,10 @@
     "hours": "9:00-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG/960px-Omicho-ichiba_%E8%BF%91%E6%B1%9F%E7%94%BA%E5%B8%82%E5%A0%B4_A091185.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "石川県×蓮ノ空 第2弾コラボ（加賀友禅コラボ第1弾）でさやかのスタンディパネルが設置された場所。",
+    "descriptionEn": "Location of Sayaka's standee panel during the 2nd Ishikawa Prefecture × Hasunosora collaboration (1st Kaga Yuzen collaboration).",
+    "descriptionKo": "이시카와현×하스노소라 2차 콜라보(가가 유젠 1차 콜라보) 당시 사야카 등신대가 설치되었던 곳."
   },
   {
     "id": "kz-omicho-ichibazushi",
@@ -634,7 +739,10 @@
     "hours": "8:30-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://www.kumatoriyusuke.com/wp-content/uploads/2026/02/%E3%82%AA%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3%E3%82%AB%E3%82%B8%E3%83%8E.jpg"
+    "image": "https://www.kumatoriyusuke.com/wp-content/uploads/2026/02/%E3%82%AA%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3%E3%82%AB%E3%82%B8%E3%83%8E.jpg",
+    "descriptionJa": "「石川大観光」試聴動画MVに登場（のど黒・ウニ入りぜいたく握り）。",
+    "descriptionEn": "Appears in the \"Ishikawa Daikanko\" preview MV (the Nodoguro & Uni luxury nigiri).",
+    "descriptionKo": "'이시카와 대관광' 시청 영상 MV에 등장(노도구로·우니 럭셔리 니기리)."
   },
   {
     "id": "kz-kenroku-oyama",
@@ -650,7 +758,10 @@
     "hours": "境内全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Ishikawa_Kanazawa_Oyama03.jpg/960px-Ishikawa_Kanazawa_Oyama03.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Ishikawa_Kanazawa_Oyama03.jpg/960px-Ishikawa_Kanazawa_Oyama03.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "かるた吟子カードイラストの聖地。せーはすでスリーズブーケが写真撮影＆おみくじを引いた場所であり、第3弾コラボポスターの吟子の背景にも使用。「石川大観光」の歌詞や、4thライブ石川公演のクイズコーナー（神門屋根の日本最古の避雷針）でも言及されている。",
+    "descriptionEn": "Backdrop of Ginko's Karuta card; where Cerise Bouquet took photos and drew omikuji in Sehasu; Ginko's background in the 3rd collaboration poster; mentioned in the lyrics of \"Ishikawa Daikanko\" and in the 4th Live Ishikawa quiz segment (Japan's oldest lightning rod atop the Shinmon Gate).",
+    "descriptionKo": "카루타 긴코 카드 일러스트 배경지. 세하스에서 스리즈 부케가 사진 촬영과 오미쿠지를 뽑은 곳이며 3차 콜라보 포스터의 긴코 배경으로도 쓰였다. '이시카와 대관광' 가사 및 4th 라이브 이시카와 공연 퀴즈(신몬 지붕의 일본 최고(最古) 피뢰침)에서도 언급되었다."
   },
   {
     "id": "kz-kenroku-chuo-annai",
@@ -666,7 +777,10 @@
     "hours": "10:00-21:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "第1弾コラボで瑠璃乃、第2・3弾コラボで慈のスタンディパネルが設置された場所。館内には103期・104期キャストのサイン入りポスターも展示されている。",
+    "descriptionEn": "Hosted Rurino's standee panel in the 1st collaboration and Megumi's in the 2nd and 3rd collaborations. Signed posters from the 103rd and 104th term voice cast are also displayed inside.",
+    "descriptionKo": "1차 콜라보 루리노 등신대, 2·3차 콜라보 메구미 등신대가 설치되었던 곳. 내부에는 103기·104기 성우진의 사인 포스터도 전시되어 있다."
   },
   {
     "id": "kz-kenroku-mariya",
@@ -685,7 +799,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "石川県×蓮ノ空 第3弾コラボ（伝統工芸コラボ）で綴理のスタンディパネルが設置された場所。",
+    "descriptionEn": "Location of Tsuzuri's standee panel during the 3rd Ishikawa Prefecture × Hasunosora collaboration (traditional crafts collaboration).",
+    "descriptionKo": "이시카와현×하스노소라 3차 콜라보(전통공예 콜라보) 당시 츠즈리 등신대가 설치되었던 곳."
   },
   {
     "id": "kz-kenroku-cafedeh",
@@ -702,7 +819,10 @@
     "hours": "10:00-18:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "103期4コマ第24話の3コマ目で花帆がクレープを食べていたカフェ。",
+    "descriptionEn": "The cafe where Kaho eats a crepe in the 3rd panel of the 103rd term 4-koma, Episode 24.",
+    "descriptionKo": "103기 4컷 만화 24화 세 번째 컷에서 카호가 크레페를 먹던 카페."
   },
   {
     "id": "kz-kenroku-kanazawaya",
@@ -720,7 +840,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "LoveLive!Days 2025年9月号で吟子がコーヒーを飲んでいたお店。",
+    "descriptionEn": "The cafe where Ginko drank coffee in the September 2025 issue of LoveLive!Days.",
+    "descriptionKo": "LoveLive!Days 2025년 9월호에서 긴코가 커피를 마신 곳."
   },
   {
     "id": "kz-kenroku-castle",
@@ -736,7 +859,10 @@
     "hours": "春秋季 5:00-18:00；夏季 4:00-18:00；冬季 6:00-18:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "鼠多門、玉泉院丸庭園、新丸広場、菱櫓・五十間長屋（103期11月度Fes×Live会場）、鶴の丸休憩館、石川門など数多くの聖地が集まる公園。",
+    "descriptionEn": "Park encompassing numerous pilgrimage spots including Nezumita-mon Gate, Gyokusen'inmaru Garden, Shinmaru Plaza, Hishi Yagura & Gojukken Nagaya (103rd Term Nov Fes×Live venue), Tsurunomaru Rest House, and Ishikawa-mon Gate.",
+    "descriptionKo": "네즈미타몬, 교쿠센인마루 정원, 신마루 광장, 히시야구라·고줏켄나가야(103기 11월 Fes×Live 무대), 츠루노마루 휴게관, 이시카와몬 등 수많은 성지가 모여 있는 공원."
   },
   {
     "id": "kz-kenroku-nezumitamon",
@@ -753,7 +879,10 @@
     "hours": "同金泽城公园",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/X4PjyfN74GE/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/X4PjyfN74GE/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#34でスリーズブーケが金沢城を出た門。",
+    "descriptionEn": "The gate Cerise Bouquet exited Kanazawa Castle through in Sehasu 104th Term #34.",
+    "descriptionKo": "세하스 104기 34화에서 스리즈 부케가 가나자와성을 빠져나온 문."
   },
   {
     "id": "kz-kenroku-gyokuseninmaru",
@@ -770,7 +899,10 @@
     "hours": "同金泽城公园",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/X4PjyfN74GE/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/X4PjyfN74GE/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#34で全員のスタート地点となった庭園。",
+    "descriptionEn": "The starting point for all members in Sehasu 104th Term #34.",
+    "descriptionKo": "세하스 104기 34화에서 전원 출발 지점이 된 정원."
   },
   {
     "id": "kz-kenroku-shinmaru",
@@ -787,7 +919,10 @@
     "hours": "同金泽城公园",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録103期第14話PART6に登場。LoveLive!Days 2023年4月号で梢と花帆がストレッチしていた場所でもある。",
+    "descriptionEn": "Appears in Activity Record 103rd Term, Episode 14, Part 6; also where Kozue and Kaho stretched in the April 2023 issue of LoveLive!Days.",
+    "descriptionKo": "활동기록 103기 14화 Part 6에 등장. LoveLive!Days 2023년 4월호에서 코즈에와 카호가 스트레칭을 하던 장소이기도 하다."
   },
   {
     "id": "kz-kenroku-hishiyagura",
@@ -804,7 +939,10 @@
     "hours": "9:00-16:30（外观同公园时间）",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "103期11月度Fes×Liveの会場。せーはす104期#35でみらくらぱーく！が写真撮影をしたスポットであり、「石川大観光」の歌詞にも登場。",
+    "descriptionEn": "Venue of the 103rd Term November Fes×Live; photo spot for Mira-Cra Park! in Sehasu 104th Term #35; also mentioned in the lyrics of \"Ishikawa Daikanko.\"",
+    "descriptionKo": "103기 11월 Fes×Live 무대. 세하스 104기 35화에서 미라크라 파크!가 사진을 찍은 장소이며 '이시카와 대관광' 가사에도 언급된다."
   },
   {
     "id": "kz-kenroku-tsurunomaru",
@@ -821,7 +959,10 @@
     "hours": "9:00-16:30",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "第1弾コラボで梢、第2弾コラボで瑠璃乃のスタンディパネルが設置された場所。",
+    "descriptionEn": "Location of Kozue's standee panel in the 1st collaboration and Rurino's in the 2nd collaboration.",
+    "descriptionKo": "1차 콜라보 코즈에 등신대, 2차 콜라보 루리노 등신대가 설치되었던 곳."
   },
   {
     "id": "kz-kenroku-ishikawamon",
@@ -838,7 +979,10 @@
     "hours": "同金泽城公园",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "かるた瑠璃乃カードイラストの聖地。せーはす104期#35でみらくらぱーく！が写真撮影をしたスポットであり、「石川大観光」の歌詞にも登場。",
+    "descriptionEn": "Backdrop of Rurino's Karuta card; photo spot for Mira-Cra Park! in Sehasu 104th Term #35; also mentioned in the lyrics of \"Ishikawa Daikanko.\"",
+    "descriptionKo": "카루타 루리노 카드 일러스트 배경지. 세하스 104기 35화에서 미라크라 파크!가 사진을 찍은 장소이며 '이시카와 대관광' 가사에도 언급된다."
   },
   {
     "id": "kz-kenroku-castle-walk",
@@ -856,7 +1000,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Kanazawa-M-5932.jpg/960px-Kanazawa-M-5932.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "SR［喫茶ハスノソラ］瑠璃乃のカードイラスト聖地。具体的な位置の目安は (36.564442, 136.661154)。",
+    "descriptionEn": "Location of the SR [Kissa Hasunosora] Rurino card illustration; exact spot is around (36.564442, 136.661154).",
+    "descriptionKo": "SR [킷사 하스노소라] 루리노 카드 일러스트의 배경지. 구체적인 위치는 대략 (36.564442, 136.661154) 부근."
   },
   {
     "id": "kz-kenroku-garden",
@@ -872,7 +1019,10 @@
     "hours": "同金泽城（凌晨免费入园须在正式开园前出园：冬 8:00 / 春夏秋 7:00）",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "日本三名園のひとつ。徽軫灯籠、花見橋、日本武尊像、噴水、兼六亭、菊桜、紺屋坂など多数の巡礼スポットがある。",
+    "descriptionEn": "One of Japan's Three Great Gardens, home to many pilgrimage spots including Kotoji-toro Lantern, Hanamibashi Bridge, Yamato Takeru Statue, the Fountain, Kenrokutei, Kikuzakura, and Konyazaka.",
+    "descriptionKo": "일본 3대 명원 중 하나. 고토지 등롱, 하나미바시, 야마토 타케루 동상, 분수, 겐로쿠테이, 기쿠자쿠라, 곤야자카 등 수많은 성지순례 스팟이 있다."
   },
   {
     "id": "kz-kenroku-kotojitoro",
@@ -889,7 +1039,10 @@
     "hours": "同兼六园",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "かるたさやかカードイラストの聖地。せーはす104期#35でDOLLCHESTRAが写真撮影をしたスポットで、せーはす103期#27でひゃくまんさんと集合した場所もすぐ外側の通りにある。",
+    "descriptionEn": "Backdrop of Sayaka's Karuta card; photo spot for DOLLCHESTRA in Sehasu 104th Term #35; the spot where they met up with Hyakuman-san in Sehasu 103rd Term #27 is right on the road outside.",
+    "descriptionKo": "카루타 사야카 카드 일러스트 배경지. 세하스 104기 35화에서 DOLLCHESTRA가 사진을 찍은 곳이며, 세하스 103기 27화에서 햐쿠만상과 합류한 장소도 바로 바깥쪽 길에 있다."
   },
   {
     "id": "kz-kenroku-hanamibashi",
@@ -906,7 +1059,10 @@
     "hours": "同兼六园",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "「石川大観光」試聴動画・MVに登場。",
+    "descriptionEn": "Featured in the Ishikawa Daikanko preview video / MV.",
+    "descriptionKo": "「이시카와 대관광」 시청 영상 및 MV에 등장."
   },
   {
     "id": "kz-kenroku-yamatotakeru",
@@ -923,7 +1079,10 @@
     "hours": "同兼六园",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/J2lPgBUIECI/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/J2lPgBUIECI/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #27 でスリーズブーケが写真撮影した場所。",
+    "descriptionEn": "Photo spot for Cerise Bouquet in Sehasu 103rd Term #27.",
+    "descriptionKo": "세하스 103기 #27에서 스리즈 부케가 사진을 찍은 장소."
   },
   {
     "id": "kz-kenroku-funsui",
@@ -940,7 +1099,10 @@
     "hours": "同兼六园",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "4th Live 石川公演のスリーズブーケのクイズコーナーで「日本最古の噴水」として登場。",
+    "descriptionEn": "Featured as \"Japan's oldest fountain\" in Cerise Bouquet's quiz segment at the 4th Live Ishikawa show.",
+    "descriptionKo": "4th 라이브 이시카와 공연 스리즈 부케 퀴즈 코너에 '일본에서 가장 오래된 분수'로 등장."
   },
   {
     "id": "kz-kenroku-kenrokutei",
@@ -957,7 +1119,10 @@
     "hours": "9:00-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/X4PjyfN74GE/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/X4PjyfN74GE/hqdefault.jpg",
+    "descriptionJa": "『せーはす』104期 #34 でお腹を空かせた佐々木琴子（こっちゃん）が思わず吸い寄せられそうになったお店。『LoveLive!Days』2025年7月号イラストで瑠璃乃がスイーツを食べていた場所（兼六園セット＋兼六コーラ）。",
+    "descriptionEn": "The shop that nearly lured in a hungry Kotoko Sasaki in Sehasu 104th Term #34; also where Rurino enjoys sweets (Kenrokuen Set + Kenroku Cola) in the LoveLive!Days July 2025 illustration.",
+    "descriptionKo": "세하스 104기 #34에서 배고픈 사사키 코토코가 홀릴 뻔한 곳. 러브라이브! 데이즈 2025년 7월호 일러스트에서 루리노가 간식을 먹은 장소(겐로쿠엔 세트 + 겐로쿠 콜라)."
   },
   {
     "id": "kz-kenroku-kikuzakura",
@@ -974,7 +1139,10 @@
     "hours": "同兼六园",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "『LoveLive!Days』2023年6月号のイラストで慈と花帆がお花見をしていた場所。",
+    "descriptionEn": "Where Megumi and Kaho go cherry-blossom viewing in the LoveLive!Days June 2023 illustration.",
+    "descriptionKo": "러브라이브! 데이즈 2023년 6월호 일러스트에서 메구미와 카호가 꽃구경을 한 장소."
   },
   {
     "id": "kz-kenroku-konyazaka",
@@ -991,7 +1159,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kenrokuen10-r.jpg/960px-Kenrokuen10-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "SR【喫茶ハスノソラ】綴理のカードイラスト背景。",
+    "descriptionEn": "Background of Tsuzuri's SR [Kissa Hasunosora] card illustration.",
+    "descriptionKo": "SR 【喫茶ハスノソラ(킷사 하스노소라)】 츠즈리 카드 일러스트 배경."
   },
   {
     "id": "kz-kenroku-bussankan",
@@ -1009,7 +1180,10 @@
       "Tue"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Ishikawa_kanko_bussan.jpg/960px-Ishikawa_kanko_bussan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Ishikawa_kanko_bussan.jpg/960px-Ishikawa_kanko_bussan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "石川県×蓮ノ空 第1弾コラボで綴理のスタンディパネルが設置された場所。",
+    "descriptionEn": "Location of Tsuzuri's standee panel during the 1st Ishikawa Prefecture × Hasunosora collaboration.",
+    "descriptionKo": "이시카와현×하스노소라 1차 콜라보 당시 츠즈리 등신대 패널이 설치된 장소."
   },
   {
     "id": "kz-kenroku-yuzenkaikan",
@@ -1027,7 +1201,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/UhilXWIfiHI/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/UhilXWIfiHI/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #26 訪問地（B1にキャストのサインと作品を展示）。第3弾コラボの花帆パネル設置場所、加賀友禅コラボ展開催地、活動記録104期 第4話 Part4 の体験スポット（B1）。",
+    "descriptionEn": "Visited in Sehasu 103rd Term #26 (cast autographs and works displayed on B1); Kaho's standee panel spot for the 3rd collab; venue for the Kaga Yuzen collab exhibition; and the workshop location in Activity Record 104th Term Ep. 4 Part 4 (B1).",
+    "descriptionKo": "세하스 103기 #26 방문지(B1에 성우 사인과 작품 전시). 3차 콜라보 카호 등신대 패널 설치 장소, 가가 유젠 콜라보 전시회장, 활동기록 104기 4화 Part4 체험 장소(B1)."
   },
   {
     "id": "kz-kenroku-shiinoki",
@@ -1043,7 +1220,10 @@
     "hours": "9:00-22:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Shiinoki_Geihinkan.jpg/960px-Shiinoki_Geihinkan.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Shiinoki_Geihinkan.jpg/960px-Shiinoki_Geihinkan.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "第2弾コラボで綴理のパネル、第3弾コラボで小鈴のパネルが設置された場所。",
+    "descriptionEn": "Standee panel location for Tsuzuri in the 2nd collab and Kosuzu in the 3rd collab.",
+    "descriptionKo": "2차 콜라보 츠즈리 등신대 패널 및 3차 콜라보 코스즈 등신대 패널 설치 장소."
   },
   {
     "id": "kz-kenroku-dentosangyo",
@@ -1061,7 +1241,10 @@
       "Thu"
     ],
     "status": "open",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/f/f2/%E7%9F%B3%E5%B7%9D%E7%9C%8C%E7%AB%8B%E4%BC%9D%E7%B5%B1%E7%94%A3%E6%A5%AD%E5%B7%A5%E8%8A%B8%E9%A4%A8.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "https://upload.wikimedia.org/wikipedia/commons/f/f2/%E7%9F%B3%E5%B7%9D%E7%9C%8C%E7%AB%8B%E4%BC%9D%E7%B5%B1%E7%94%A3%E6%A5%AD%E5%B7%A5%E8%8A%B8%E9%A4%A8.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "descriptionJa": "石川県×蓮ノ空 第3弾コラボ（伝統工芸コラボ）で瑠璃乃のパネルが設置された場所。",
+    "descriptionEn": "Location of Rurino's standee panel for the 3rd Ishikawa Prefecture × Hasunosora collaboration (Traditional Crafts Collab).",
+    "descriptionKo": "이시카와현×하스노소라 3차 콜라보(전통 공예 콜라보) 루리노 등신대 패널 설치 장소."
   },
   {
     "id": "kz-kenroku-shiyakusho",
@@ -1080,7 +1263,10 @@
       "Sun"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/%E9%87%91%E6%B2%A2%E5%B8%82%E5%BD%B9%E6%89%80%E6%9C%AC%E5%BA%81%E8%88%8E001.jpg/960px-%E9%87%91%E6%B2%A2%E5%B8%82%E5%BD%B9%E6%89%80%E6%9C%AC%E5%BA%81%E8%88%8E001.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/%E9%87%91%E6%B2%A2%E5%B8%82%E5%BD%B9%E6%89%80%E6%9C%AC%E5%BA%81%E8%88%8E001.jpg/960px-%E9%87%91%E6%B2%A2%E5%B8%82%E5%BD%B9%E6%89%80%E6%9C%AC%E5%BA%81%E8%88%8E001.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録104期 第8話 Part3 に登場（綴理の職場体験先。背景部分は撮影不可の可能性あり）。",
+    "descriptionEn": "Appears in Activity Record 104th Term Ep. 8 Part 3 (Tsuzuri's workplace experience site; photography of the background area is likely prohibited).",
+    "descriptionKo": "활동기록 104기 8화 Part3에 등장(츠즈리의 직업 체험 장소. 배경 구역은 촬영 불가할 수 있음)."
   },
   {
     "id": "kz-kenroku-kogei",
@@ -1098,7 +1284,10 @@
       "Mon"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/National_Crafts_Museum_in_Kanazawa_20201116-001.jpg/960px-National_Crafts_Museum_in_Kanazawa_20201116-001.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/National_Crafts_Museum_in_Kanazawa_20201116-001.jpg/960px-National_Crafts_Museum_in_Kanazawa_20201116-001.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "石川県×蓮ノ空 第1弾コラボのさやか缶バッジの背景。",
+    "descriptionEn": "Background of Sayaka's can badge from the 1st Ishikawa Prefecture × Hasunosora collaboration.",
+    "descriptionKo": "이시카와현×하스노소라 1차 콜라보 사야카 캔뱃지 배경."
   },
   {
     "id": "kz-kenroku-rekihaku",
@@ -1114,7 +1303,10 @@
     "hours": "9:00-17:00（不定休，详查官网）",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Ishikawa-ken_History_Museum03s3s4272b.jpg/960px-Ishikawa-ken_History_Museum03s3s4272b.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Ishikawa-ken_History_Museum03s3s4272b.jpg/960px-Ishikawa-ken_History_Museum03s3s4272b.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空歌留多・花帆のカードイラスト背景（入館してすぐの大階段）。",
+    "descriptionEn": "Background of Kaho's Hasunosora Karuta card illustration (the grand staircase just inside the entrance).",
+    "descriptionKo": "하스노소라 카루타 카호 카드 일러스트 배경(입관 후 바로 보이는 대계단)."
   },
   {
     "id": "kz-kenroku-ishiura",
@@ -1130,7 +1322,10 @@
     "hours": "境内全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Ishikawa_Kanazawa_Ishiura00.jpg/960px-Ishikawa_Kanazawa_Ishiura00.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Ishikawa_Kanazawa_Ishiura00.jpg/960px-Ishikawa_Kanazawa_Ishiura00.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "『るるぶ×LoveLive!Days』特別号で楡井希実（ちゅけ）と櫻井陽菜が訪れた場所。",
+    "descriptionEn": "Visited by Nozomi Nirei (Chuke) and Hina Sakurai in the Rurubu × LoveLive!Days special issue.",
+    "descriptionKo": "『루루부×러브라이브! 데이즈』 특별호에서 니레이 노조미(츄케)와 사쿠라이 히나가 방문한 장소."
   },
   {
     "id": "kz-korinbo-starbucks",
@@ -1147,7 +1342,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Korinbo_2012.jpg/960px-Korinbo_2012.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Korinbo_2012.jpg/960px-Korinbo_2012.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "UR【プチパティシエール】瑠璃乃のカードイラスト背景（冬期12月〜2月はイルミネーション点灯）。",
+    "descriptionEn": "Background of Rurino's UR [Petit Pâtissière] card illustration (illuminations are lit in winter from Dec to Feb).",
+    "descriptionKo": "UR 【プチパティシエール(프티 파티시에르)】 루리노 카드 일러스트 배경(겨울철 12월~2월 일루미네이션 점등)."
   },
   {
     "id": "kz-korinbo-nagamachi",
@@ -1163,7 +1361,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/qJcFOa0Eptc/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/qJcFOa0Eptc/hqdefault.jpg",
+    "descriptionJa": "蓮ノ空歌留多・綴理のカードイラスト背景（金沢市眺望点「長町二の橋」から少し奥へ入った位置で撮影）。『せーはす』104期 #36 のDOLLCHESTRA撮影スポット。",
+    "descriptionEn": "Background of Tsuzuri's Hasunosora Karuta card illustration (taken slightly past the Kanazawa scenic viewpoint \"Nagamachi Nino-hashi\"); also DOLLCHESTRA's photo spot in Sehasu 104th Term #36.",
+    "descriptionKo": "하스노소라 카루타 츠즈리 카드 일러스트 배경(가나자와시 조망점 '나가마치 니노하시'에서 안쪽으로 조금 더 들어가 촬영). 세하스 104기 #36 DOLLCHESTRA 촬영 장소."
   },
   {
     "id": "kz-korinbo-murakami",
@@ -1179,7 +1380,10 @@
     "hours": "10:00-17:30",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Ly8nGcbkI9M/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Ly8nGcbkI9M/hqdefault.jpg",
+    "descriptionJa": "『せーはす』104期 #44 で102期生キャスト＋櫻井陽菜が和菓子を食べに訪れたお店。入口ドアに『せーはす』の場面写真が貼られている。",
+    "descriptionEn": "The wagashi shop visited by the 102nd-year cast and Hina Sakurai in Sehasu 104th Term #44. Screenshots from Sehasu are posted on the entrance door.",
+    "descriptionKo": "세하스 104기 #44에서 102기생 성우진과 사쿠라이 히나가 화과자를 먹으러 방문한 가게. 출입문에 세하스 방송 캡처가 붙어 있음."
   },
   {
     "id": "kz-korinbo-otsuka",
@@ -1197,7 +1401,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/J2lPgBUIECI/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/J2lPgBUIECI/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #27〜28 でスリーズブーケがハントンライスを食べたお店（中央の6人掛けテーブル）。『LoveLive!Days』2025年6月号の花帆イラストにも登場（入口入って右手の窓際1〜2人席）。",
+    "descriptionEn": "Where Cerise Bouquet ate Hanton Rice in Sehasu 103rd Term #27–28 (the central 6-person table); also featured in Kaho's LoveLive!Days June 2025 illustration (1–2 person window seat on the right upon entering).",
+    "descriptionKo": "세하스 103기 #27~28에서 스리즈 부케가 한톤라이스를 먹은 곳(가운데 6인석). 러브라이브! 데이즈 2025년 6월호 카호 일러스트에도 등장(입구 오른쪽 창가 1~2인석)."
   },
   {
     "id": "kz-korinbo-itaru",
@@ -1215,7 +1422,10 @@
       "Sun"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/qJcFOa0Eptc/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/qJcFOa0Eptc/hqdefault.jpg",
+    "descriptionJa": "『LoveLive!Days』2025年7月号で泉が食事をしているイラストの舞台。",
+    "descriptionEn": "Featured in the LoveLive!Days July 2025 illustration showing Izumi dining here.",
+    "descriptionKo": "러브라이브! 데이즈 2025년 7월호에서 이즈미가 식사하는 일러스트의 배경."
   },
   {
     "id": "kz-korinbo-tatemachi",
@@ -1231,7 +1441,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Tatemachi_Street.jpg/960px-Tatemachi_Street.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Tatemachi_Street.jpg/960px-Tatemachi_Street.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録でおなじみの商店街。WING金沢店、TALKタテマチ、BELSELなどがある。",
+    "descriptionEn": "A recurring shopping street in Activity Record, home to WING Kanazawa, TALK Tatemachi, and BELSEL.",
+    "descriptionKo": "활동기록의 단골 상점가. WING 가나자와점, TALK 타테마치, BELSEL 등이 위치."
   },
   {
     "id": "kz-korinbo-wing",
@@ -1248,7 +1461,10 @@
     "hours": "外观全天可见",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/DhtBuHs7KcU/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/DhtBuHs7KcU/hqdefault.jpg",
+    "descriptionJa": "『せーはす』104期 #35 のスリーズブーケ撮影スポット（店舗前の配電盤付近）。活動記録104期 第1話 Part6 にも登場。",
+    "descriptionEn": "Photo spot for Cerise Bouquet in Sehasu 104th Term #35 (by the utility box in front of the store); also appears in Activity Record 104th Term Ep. 1 Part 6.",
+    "descriptionKo": "세하스 104기 #35 스리즈 부케 촬영 장소(가게 앞 배전함 부근). 활동기록 104기 1화 Part6에도 등장."
   },
   {
     "id": "kz-korinbo-talk",
@@ -1265,7 +1481,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Tatemachi_Street.jpg/960px-Tatemachi_Street.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Tatemachi_Street.jpg/960px-Tatemachi_Street.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "竪町商店街のこのビル付近。活動記録にたびたび登場（103期 第18話 Part3 など）。",
+    "descriptionEn": "The area of Tatemachi Shopping Street near this building; frequently appears in Activity Record (e.g., 103rd Term Ep. 18 Part 3).",
+    "descriptionKo": "타테마치 상점가 내 이 건물 부근. 활동기록에 자주 등장(103기 18화 Part3 등)."
   },
   {
     "id": "kz-korinbo-belsel",
@@ -1283,7 +1502,10 @@
     "hours": "11:00-20:00",
     "closedDays": [],
     "status": "no_photo",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Tatemachi_Street.jpg/960px-Tatemachi_Street.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Tatemachi_Street.jpg/960px-Tatemachi_Street.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "3Fは第1弾コラボの綴理パネル設置場所。1FはUR【PASSION!!!!!!】藤島慈のカードイラスト背景（※ゲームセンター内は撮影禁止のため、店舗での利用は非推奨との注意あり）。",
+    "descriptionEn": "3F was Tsuzuri's standee panel spot for the 1st collab; 1F is the background of Megumi Fujishima's UR [PASSION!!!!!!] card (Note: photography is prohibited in the arcade, and visitors are advised not to spend money there).",
+    "descriptionKo": "3F는 1차 콜라보 츠즈리 등신대 패널 설치 장소, 1F는 UR 【PASSION!!!!!!】 후지시마 메구미 카드 배경(주의: 오락실 내 촬영 금지이며, 해당 오락실 이용은 비추천)."
   },
   {
     "id": "kz-korinbo-akaneya",
@@ -1305,7 +1527,10 @@
       "Fri"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/qJcFOa0Eptc/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/qJcFOa0Eptc/hqdefault.jpg",
+    "descriptionJa": "活動記録（104期 第1話 Part6）、カードイラスト（UR【春風ブランコ】花帆）、『せーはす』（104期 #44）のすべてに登場。",
+    "descriptionEn": "Featured across Activity Record (104th Term Ep. 1 Part 6), card art (UR [Harukaze Buranko] Kaho), and Sehasu (104th Term #44).",
+    "descriptionKo": "활동기록(104기 1화 Part6), 카드 일러스트(UR 【春風ブランコ(봄바람 그네)】 카호), 세하스(104기 #44)에 모두 등장."
   },
   {
     "id": "kz-korinbo-oyoyo",
@@ -1323,7 +1548,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://oyoyoshorin.net/wp-content/uploads/2026/07/IMG_1782-773x1024.jpg"
+    "image": "https://oyoyoshorin.net/wp-content/uploads/2026/07/IMG_1782-773x1024.jpg",
+    "descriptionJa": "花帆が With×Meets（2023/9/7）で話題にしていた書店。",
+    "descriptionEn": "The bookstore Kaho mentioned during With×Meets (2023/9/7).",
+    "descriptionKo": "카호가 With×Meets(2023/9/7)에서 언급한 서점."
   },
   {
     "id": "kz-ishibiki-kurashi",
@@ -1341,7 +1569,10 @@
       "Mon"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録104期 第4話 Part4 に登場（外観および展示順路の最後の部屋）。第3弾コラボの吟子パネル設置場所。受付と1F休憩スペースにスリーズブーケと吟子のパネルあり。",
+    "descriptionEn": "Appears in Activity Record 104th Term Ep. 4 Part 4 (exterior and the final room along the exhibit route); Ginko's standee panel spot for the 3rd collab; Cerise Bouquet and Ginko panels are also at the reception and 1F rest area.",
+    "descriptionKo": "활동기록 104기 4화 Part4에 등장(외관 및 전시 동선 마지막 방). 3차 콜라보 긴코 등신대 패널 설치 장소. 카운터와 1층 휴게 공간에도 스리즈 부케와 긴코 패널이 있음."
   },
   {
     "id": "kz-ishibiki-bonjin",
@@ -1360,7 +1591,10 @@
     ],
     "reservationRequired": true,
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "さやかが With×Meets（2024/6/8）で休日に通っていると紹介した喫茶店。ランチメニューがおすすめ（満席になりやすいため事前予約推奨）。",
+    "descriptionEn": "The café Sayaka mentioned visiting on her days off in With×Meets (2024/6/8). The lunch menu is recommended (reservations are strongly advised as seats fill up quickly).",
+    "descriptionKo": "사야카가 With×Meets(2024/6/8)에서 쉬는 날 자주 간다고 언급한 카페. 런치 메뉴 추천(자리가 금방 차므로 사전 예약 권장)."
   },
   {
     "id": "kz-ishibiki-library",
@@ -1378,7 +1612,10 @@
       "Mon"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "103期1月 Fes×Live 会場であり、多数のUR/SRカードイラストの聖地。館内には公式フロアガイドに沿って9か所の巡礼スポットがある（1Fエントランス／屋内広場／だんだん広場／カフェ、2F企画展示、3Fブリッジ、4Fリングなど）。",
+    "descriptionEn": "Venue of the 103rd Term January Fes×Live and the setting for numerous UR/SR card illustrations, with 9 pilgrimage spots inside following the official floor guide (1F hall, Indoor Plaza, Dandan Plaza, café; 2F Special Exhibition; 3F Bridge; 4F Ring, etc.).",
+    "descriptionKo": "103기 1월 Fes×Live 회장이자 다수의 UR/SR 카드 일러스트 성지. 공식 플로어 가이드 기준 관내에 9개의 성지순례 포인트가 있음(1F 로비/실내광장/단단광장/카페, 2F 기획전시, 3F 브리지, 4F 링 등)."
   },
   {
     "id": "kz-ishibiki-lib-1f-hall",
@@ -1398,7 +1635,10 @@
       "Mon"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "103期1月 Fes×Live 会場（フロアガイド7・8番の間から奥へ向かって撮影）。案内カウンター裏は第3弾コラボのスリーズブーケのパネル設置場所。『せーはす』104期 #37 でもここで記念撮影。",
+    "descriptionEn": "103rd Term January Fes×Live venue (shoot inward from between #7 and #8 on the floor guide). Behind the information desk was the 3rd collab Cerise Bouquet panel spot; also a photo spot in Sehasu 104th Term #37.",
+    "descriptionKo": "103기 1월 Fes×Live 회장(플로어 가이드 7·8번 사이에서 안쪽을 향해 촬영). 안내 데스크 뒤편은 3차 콜라보 스리즈 부케 패널 설치 위치. 세하스 104기 #37에서도 이곳에서 촬영."
   },
   {
     "id": "kz-ishibiki-lib-1f-plaza",
@@ -1418,7 +1658,10 @@
       "Mon"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "屋内広場（1F 3番）に楡井希実（ちゅけ）のサインあり。だんだん広場（1F 2番）は2024/10/26のトークイベント会場。カフェ ハムアンドゴー（1F 6番）は図書館コラボカフェ実施店。",
+    "descriptionEn": "Indoor Plaza (1F #3) displays Nozomi Nirei's (Chuke) autograph; Dandan Plaza (1F #2) hosted her 2024/10/26 talk event; Café HUM&Go (1F #6) hosted the library collab café.",
+    "descriptionKo": "실내광장(1F 3번)에 니레이 노조미(츄케)의 사인이 있음. 단단광장(1F 2번)은 2024/10/26 츄케 토크 이벤트 회장. 카페 햄앤고(1F 6번)는 도서관 콜라보 카페 운영처."
   },
   {
     "id": "kz-ishibiki-lib-2f",
@@ -1438,7 +1681,10 @@
       "Mon"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "UR【青とシャボン】綴理・さやかの特訓後カードイラスト背景。背後の階段状書架にはかつて図書館コラボのパネルが置かれていた（現在は撤去）。",
+    "descriptionEn": "Background of Tsuzuri and Sayaka's idolized UR [Ao to Shabon] cards. The stepped bookshelves behind previously held the library standee panels (now removed).",
+    "descriptionKo": "UR 【青とシャボン(푸름과 비눗방울)】 츠즈리·사야카 특훈 후 카드 일러스트 배경. 뒤편 계단식 서가에 도서관 등신대 패널이 놓여 있었음(현재 철거됨)."
   },
   {
     "id": "kz-ishibiki-lib-3f",
@@ -1458,7 +1704,10 @@
       "Mon"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "南西側のピンクの椅子はUR【Special Thanks】梢・花帆の特訓後カード背景（『せーはす』104期 #37 で花宮初奈も再現）。南西側の書架はSR【ミルク】慈、北東側の書架はUR【ミルク】瑠璃乃の特訓後カード背景。",
+    "descriptionEn": "The pink chairs on the southwest side are the background for Kozue and Kaho's idolized UR [Special Thanks] cards (also recreated by Uina Hanamiya in Sehasu 104th Term #37). The southwest shelves are Megumi's idolized SR [Milk] and the northeast shelves are Rurino's idolized UR [Milk].",
+    "descriptionKo": "남서쪽 핑크색 의자는 UR 【Special Thanks】 코즈에·카호 특훈 후 카드 배경(세하스 104기 #37에서 하나미야 우이나도 재현). 남서쪽 서가는 SR 【ミルク(밀크)】 메구미, 북동쪽 서가는 UR 【ミルク(밀크)】 루리노 특훈 후 카드 배경."
   },
   {
     "id": "kz-ishibiki-lib-4f",
@@ -1478,7 +1727,10 @@
       "Mon"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "4F 1番の南側せり出しスペースは2023年『Dream Believers』OP映像のロケ地。図書館の斜め横からの外観は第3弾コラボのDOLLCHESTRAクリアファイル背景。",
+    "descriptionEn": "The protruding south-side platform at 4F #1 is a filming location from the 2023 Dream Believers OP video. The angled side exterior of the library is the background of DOLLCHESTRA's 3rd collab clear file.",
+    "descriptionKo": "4F 1번 남쪽 돌출 플랫폼은 2023년 『Dream Believers』 OP 영상 촬영지. 도서관 사선 측면 외관은 3차 콜라보 DOLLCHESTRA 클리어파일 배경."
   },
   {
     "id": "kz-ishibiki-imai",
@@ -1494,7 +1746,10 @@
     "hours": "10:00-17:00（不定休）",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg/960px-Ishikawa_Prefectural_Library_2022-07_ac_%282%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空公式聖地マップに掲載されているスポット（吟子の実家のモデルと推測されており、店内に吟子グッズが飾られているとのこと）。",
+    "descriptionEn": "Listed on the official Hasunosora pilgrimage map (believed to be the model for Ginko's family home; reportedly displays Ginko merch inside).",
+    "descriptionKo": "하스노소라 공식 성지순례 지도에 등재된 장소(긴코의 본가 모델로 추정되며, 매장 내부에 긴코 굿즈가 전시되어 있다고 함)."
   },
   {
     "id": "kz-nishi-chayagai",
@@ -1510,7 +1765,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #28〜30 のメインロケ地エリア。忍者武器ミュージアム、休憩室、甘納豆かわむら、西茶屋やすらぎ緑地などが集まる。",
+    "descriptionEn": "Main filming area for Sehasu 103rd Term #28–30, including the Ninja Weapon Museum, Rest House, Amanatto Kawamura, and Nishichaya Yasuragi Green Park.",
+    "descriptionKo": "세하스 103기 #28~30 핵심 촬영지 구역. 닌자 무기 뮤지엄, 휴게실, 아마낫토 카와무라, 니시차야 야스라기 녹지 등이 모여 있음."
   },
   {
     "id": "kz-nishi-ninja",
@@ -1527,7 +1785,10 @@
     "hours": "10:00-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #28 でスリーズブーケが棒手裏剣・車手裏剣を体験し、花宮初奈が2Fで鎖鎌を持って写真撮影した場所。向かいの屋根と階段は103期 #29・#38 のスリーズブーケ「かわいい10秒動画」撮影地。",
+    "descriptionEn": "In Sehasu 103rd Term #28, Cerise Bouquet tried throwing straight and star shuriken here, and Uina Hanamiya posed on the 2F with a kusarigama. The awning and stairs opposite are where Cerise Bouquet filmed their \"10-second cute video\" in #29 and #38.",
+    "descriptionKo": "세하스 103기 #28에서 스리즈 부케가 막대/십자 수리검을 체험하고, 하나미야 우이나가 2층에서 사슬낫을 들고 사진을 찍은 곳. 맞은편 지붕과 계단은 103기 #29·#38 스리즈 부케 '귀여운 10초 영상' 촬영지."
   },
   {
     "id": "kz-nishi-kyukeishitsu",
@@ -1544,7 +1805,10 @@
     "hours": "10:00-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/nRdxskVvBsg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/nRdxskVvBsg/hqdefault.jpg",
+    "descriptionJa": "忍者武器ミュージアム向かいの階段を上がった先。『せーはす』103期 #30 でみらくらぱーく！がスリーズブーケの入館を見張っていた場所。",
+    "descriptionEn": "Up the stairs across from the Ninja Weapon Museum, where Mira-Cra Park! staked out Cerise Bouquet entering the museum in Sehasu 103rd Term #30.",
+    "descriptionKo": "닌자 무기 뮤지엄 맞은편 계단을 올라간 곳. 세하스 103기 #30에서 미라크라 파크!가 스리즈 부케의 입관을 감시하던 장소."
   },
   {
     "id": "kz-nishi-kawamura",
@@ -1561,7 +1825,10 @@
     "hours": "平日 9:30-18:00；周末祝日 9:00-17:00（除1/5/12月外每月第1个周二休）",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #28 でスリーズブーケが最中を食べたお店（楡井希実はバニラ、花宮初奈は抹茶）。最中は1Fでのテイクアウト注文のみで、2Fカフェ席では注文不可。",
+    "descriptionEn": "The monaka shop Cerise Bouquet visited in Sehasu 103rd Term #28 (Nozomi Nirei had vanilla; Uina Hanamiya had matcha). Monaka is takeout-only from the 1F counter and cannot be ordered at the 2F seating.",
+    "descriptionKo": "세하스 103기 #28에서 스리즈 부케가 모나카를 먹은 가게(니레이 노조미는 바닐라, 하나미야 우이나는 말차). 모나카는 1층 테이크아웃 전용으로 2층 좌석에서는 주문 불가."
   },
   {
     "id": "kz-nishi-yasuragi",
@@ -1578,7 +1845,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #28 でスリーズブーケが最中を買ったあと座って食べたベンチのある緑地。",
+    "descriptionEn": "The green park with the bench where Cerise Bouquet sat and ate their monaka in Sehasu 103rd Term #28.",
+    "descriptionKo": "세하스 103기 #28에서 스리즈 부케가 모나카를 산 뒤 앉아서 먹은 벤치가 있는 녹지."
   },
   {
     "id": "kz-nishi-nomachi",
@@ -1594,7 +1864,10 @@
     "hours": "电车运营时间",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Nomachi_Station_2020.jpg/960px-Nomachi_Station_2020.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Nomachi_Station_2020.jpg/960px-Nomachi_Station_2020.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "UR【DEEPNESS】梢のカードイラスト背景（北陸鉄道石川線の車内、1両目と2両目の連結部）。",
+    "descriptionEn": "Background of Kozue's UR [DEEPNESS] card illustration (inside a Hokuriku Railroad Ishikawa Line train, at the gangway between the 1st and 2nd cars).",
+    "descriptionKo": "UR 【DEEPNESS】 코즈에 카드 일러스트 배경(호쿠리쿠 철도 이시카와선 열차 내 1호차와 2호차 연결 부위)."
   },
   {
     "id": "kz-nishi-fushinan",
@@ -1611,7 +1884,10 @@
     "closedDays": [],
     "reservationRequired": true,
     "status": "open",
-    "image": "https://i.ytimg.com/vi/qJcFOa0Eptc/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/qJcFOa0Eptc/hqdefault.jpg",
+    "descriptionJa": "活動記録104期 第4話 Part4 の風鈴作り体験スポット（要予約）。『せーはす』104期 #36 でみらくらぱーく！が訪れた場所。",
+    "descriptionEn": "Wind-chime making workshop from Activity Record 104th Term Ep. 4 Part 4 (reservation required); also visited by Mira-Cra Park! in Sehasu 104th Term #36.",
+    "descriptionKo": "활동기록 104기 4화 Part4 풍경(후린) 만들기 체험 장소(예약 필수). 세하스 104기 #36에서 미라크라 파크!가 방문한 곳."
   },
   {
     "id": "kz-nishi-jiyukajin",
@@ -1627,7 +1903,10 @@
     "hours": "10:00-16:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg",
+    "descriptionJa": "蓮ノ空歌留多・姫芽のカードイラスト背景。ショップエリアに蓮ノ空グッズの展示あり。",
+    "descriptionEn": "Background of Hime's Hasunosora Karuta card illustration. The shop area features a display of Hasunosora merchandise.",
+    "descriptionKo": "하스노소라 카루타 히메 카드 일러스트 배경. 매장 구역에 하스노소라 굿즈가 전시되어 있음."
   },
   {
     "id": "kz-nishi-saigawa",
@@ -1644,7 +1923,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Saigawa_River01-r.jpg/960px-Saigawa_River01-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Saigawa_River01-r.jpg/960px-Saigawa_River01-r.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "綴理とさやかが手をつないで歩いた河川敷の散歩道。2022年10月公開の蓮ノ空ティザームービーのロケ地のひとつ（対岸側）。",
+    "descriptionEn": "The riverside walkway where Tsuzuri and Sayaka walked hand in hand; also one of the locations from the October 2022 Hasunosora Teaser Movie (on the opposite bank).",
+    "descriptionKo": "츠즈리와 사야카가 손을 잡고 걸었던 강변 산책로. 2022년 10월 공개된 하스노소라 티저 무비 촬영지 중 하나(산책로 맞은편)."
   },
   {
     "id": "kz-higashi-katani",
@@ -1660,7 +1942,10 @@
     "hours": "9:00-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/0jLsRQ8zOY8/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/0jLsRQ8zOY8/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #32 でDOLLCHESTRAが金箔貼り体験をしたお店。",
+    "descriptionEn": "Where DOLLCHESTRA tried gold-leaf pasting in Sehasu 103rd Term #32.",
+    "descriptionKo": "세하스 103기 #32에서 DOLLCHESTRA가 금박 붙이기 체험을 한 곳."
   },
   {
     "id": "kz-higashi-koshiyama",
@@ -1679,7 +1964,10 @@
     ],
     "reservationRequired": true,
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録104期 第4話 Part4 の和菓子作り体験スポット（要予約）。併設の「Café Kan」も菅叶和（かんかん）と同じ名前であることから聖地として訪れるファンが多い。",
+    "descriptionEn": "Wagashi-making workshop from Activity Record 104th Term Ep. 4 Part 4 (reservation required). The attached Café Kan is also a popular fan stop for sharing its name with Kanna Kan (Kankan).",
+    "descriptionKo": "활동기록 104기 4화 Part4 화과자 만들기 체험 장소(예약 필수). 부속 카페 'Café Kan'도 칸 칸나(칸칸)와 이름이 같아 팬들이 자주 찾는 곳."
   },
   {
     "id": "kz-higashi-shichido",
@@ -1697,7 +1985,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "『るるぶ×LoveLive!Days』特別号で楡井希実（五目台湾粥セット）と櫻井陽菜（鹹豆漿セット）が食事をしたお店。",
+    "descriptionEn": "Where Nozomi Nirei (Gomoku Taiwanese Congee Set) and Hina Sakurai (Salty Soy Milk Soup Set) dined in the Rurubu × LoveLive!Days special issue.",
+    "descriptionKo": "『루루부×러브라이브! 데이즈』 특별호에서 니레이 노조미(오목 대만죽 세트)와 사쿠라이 히나(셴더우장 세트)가 식사한 가게."
   },
   {
     "id": "kz-higashi-chikuonki",
@@ -1715,7 +2006,10 @@
       "Tue"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Kanazawa_Phonograph_Museum_01.jpg/960px-Kanazawa_Phonograph_Museum_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Kanazawa_Phonograph_Museum_01.jpg/960px-Kanazawa_Phonograph_Museum_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "SR【Pleasure Feather】梢のカードイラスト背景。第2弾コラボの梢パネル・第3弾コラボのさやかパネル設置場所。11:00／14:00／16:00に蓄音機の聴き比べ実演あり。",
+    "descriptionEn": "Background of Kozue's SR [Pleasure Feather] card; standee panel spot for Kozue (2nd collab) and Sayaka (3rd collab). Phonograph listening demonstrations are held at 11:00, 14:00, and 16:00.",
+    "descriptionKo": "SR 【Pleasure Feather】 코즈에 카드 일러스트 배경. 2차 콜라보 코즈에 패널 및 3차 콜라보 사야카 패널 설치 장소. 11:00/14:00/16:00에 축음기 청음 시연 진행."
   },
   {
     "id": "kz-higashi-yaoyorozu",
@@ -1731,7 +2025,10 @@
     "hours": "10:00-18:00（不定休，详查官网）",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #28 でDOLLCHESTRA、104期 #36 でスリーズブーケとみらくらぱーく！が訪問。SR【アオクハルカ】吟子のカードイラスト背景。",
+    "descriptionEn": "Visited by DOLLCHESTRA in Sehasu 103rd Term #28, and by Cerise Bouquet and Mira-Cra Park! in 104th Term #36; also the background of Ginko's SR [Aoku Haruka] card.",
+    "descriptionKo": "세하스 103기 #28에서 DOLLCHESTRA, 104기 #36에서 스리즈 부케와 미라크라 파크!가 방문. SR 【アオクハルカ(아오쿠 하루카)】 긴코 카드 일러스트 배경."
   },
   {
     "id": "kz-higashi-kazuemachi",
@@ -1747,7 +2044,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg",
+    "descriptionJa": "活動記録にたびたび登場（103期 第5話 Part5 など）。『せーはす』103期 #28 でDOLLCHESTRAが散策・写真撮影。蓮ノ空歌留多・小鈴のカードイラスト背景。エリア内にあかり坂と暗がり坂を含む。",
+    "descriptionEn": "Frequently appears in Activity Record (e.g., 103rd Term Ep. 5 Part 5); DOLLCHESTRA strolled and took photos here in Sehasu 103rd Term #28; background of Kosuzu's Hasunosora Karuta card. Includes Akarizaka and Kuragarizaka slopes.",
+    "descriptionKo": "활동기록에 자주 등장(103기 5화 Part5 등). 세하스 103기 #28에서 DOLLCHESTRA가 산책 및 촬영. 하스노소라 카루타 코스즈 카드 일러스트 배경. 구역 내에 아카리자카와 쿠라가리자카가 포함됨."
   },
   {
     "id": "kz-higashi-akarizaka",
@@ -1764,7 +2064,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/qfsj90fpfeY/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/qfsj90fpfeY/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #29 でDOLLCHESTRAが紹介した写真（手すりを握るポーズ）の撮影スポット。",
+    "descriptionEn": "Photo spot for the picture DOLLCHESTRA showed in Sehasu 103rd Term #29 (holding onto the handrail).",
+    "descriptionKo": "세하스 103기 #29에서 DOLLCHESTRA가 공개한 사진(난간을 잡은 포즈)의 촬영 장소."
   },
   {
     "id": "kz-higashi-kuragarizaka",
@@ -1781,7 +2084,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg",
+    "descriptionJa": "『せーはす』103期 #28 で野中ここなが踊っていた場所。",
+    "descriptionEn": "Where Kokona Nonaka danced in Sehasu 103rd Term #28.",
+    "descriptionKo": "세하스 103기 #28에서 노나카 코코나가 춤을 춘 장소."
   },
   {
     "id": "kz-higashi-nakanohashi",
@@ -1798,7 +2104,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Asanogawa.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Asanogawa.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "descriptionJa": "『眩曜夜行』の聖地となった橋。",
+    "descriptionEn": "The bridge featured in \"Genyo Yako\".",
+    "descriptionKo": "《현요야행》의 배경이 된 다리."
   },
   {
     "id": "kz-higashi-asanogawa-ohashi",
@@ -1814,7 +2123,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Asanogawa_Ohashi_2015.JPG/960px-Asanogawa_Ohashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Asanogawa_Ohashi_2015.JPG/960px-Asanogawa_Ohashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "「石川大観光」試聴動画MVに登場（橋の北西側から対岸へ向かって橋脚を撮影）。『眩曜夜行』の灯ろう流しを鑑賞する絶好のスポットでもある。",
+    "descriptionEn": "Featured in the \"Ishikawa Daikanko\" preview MV (shot from the northwest side of the bridge toward the bridge piers on the opposite bank). Also an ideal spot to watch the Genyo Yako lantern floating (Toro Nagashi).",
+    "descriptionKo": "「이시카와 대관광」 시청 영상 MV에 등장(다리 북서쪽 방향에서 건너편 교각을 향해 촬영). 《현요야행》의 등불 띄우기(도로 나가시)를 감상하기에도 최고의 명소."
   },
   {
     "id": "kz-higashi-yatsuhashi",
@@ -1830,7 +2142,10 @@
     "hours": "外观全天可见",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "「石川大観光」試聴動画MVに登場（道路を挟んだ反対側の横断歩道から店舗を撮影）。",
+    "descriptionEn": "Featured in the \"Ishikawa Daikanko\" preview MV (shot from the crosswalk across the street facing the shop).",
+    "descriptionKo": "「이시카와 대관광」 시청 영상 MV에 등장(길 건너편 횡단보도에서 가게를 향해 촬영)."
   },
   {
     "id": "kz-higashi-tenjinbashi",
@@ -1847,7 +2162,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Asanogawa.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Asanogawa.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "descriptionJa": "2023年5月公開の『Link！Like！ラブライブ！』紹介PVに登場。",
+    "descriptionEn": "Featured in the May 2023 Link! Like! Love Live! introduction PV.",
+    "descriptionKo": "2023년 5월 공개된 Link! Like! 러브라이브! 소개 PV에 등장."
   },
   {
     "id": "kz-higashi-chayagai",
@@ -1863,7 +2181,10 @@
     "hours": "街区全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録、『Dream Believers』OP、UR【Trick & Cute】花帆のカードイラスト、『るるぶ』聖地巡礼特集の表紙にもなった中核エリア。蓮ノ空ゆかりの名店が10店舗集まっている。",
+    "descriptionEn": "A core area featured in the Activity Record, the \"Dream Believers\" OP, UR [Trick & Cute] Kaho's card art, and the cover of the Rurubu pilgrimage magazine, home to 10 Hasunosora-related shops.",
+    "descriptionKo": "활동기록, 《Dream Believers》 OP, UR 【Trick & Cute】 카호 카드 일러스트, 루루부 성지순례 잡지 표지의 핵심 거리. 하스노소라 관련 명소 가게 10곳이 모여 있다."
   },
   {
     "id": "kz-higashi-ukeian",
@@ -1880,7 +2201,10 @@
     "hours": "9:30-17:00（不定休，详查官网）",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空キャストがよく話題にする烏骨鶏ソフトクリームや烏骨鶏かすていらのお店。",
+    "descriptionEn": "The shop behind the silkie chicken soft serve and castella frequently mentioned by the Hasunosora cast.",
+    "descriptionKo": "하스노소라 성우들이 자주 언급하는 오골계 소프트아이스크림과 오골계 카스텔라의 가게."
   },
   {
     "id": "kz-higashi-kazunakashima",
@@ -1899,7 +2223,10 @@
       "Thu"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/qfsj90fpfeY/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/qfsj90fpfeY/hqdefault.jpg",
+    "descriptionJa": "蓮ノ空キャストお気に入りのフルーツ大福店。かんかんとこなちは4th石川公演後にも再訪しており、せーはす103期#29で琴子とここなが持参した大福もこのお店のもの。",
+    "descriptionEn": "The Hasunosora cast's favorite fruit daifuku shop—Kanna and Kona went back after the 4th Live Ishikawa show, and the daifuku Kotoko and Kokona brought in Sehasu 103rd Term #29 came from here.",
+    "descriptionKo": "하스노소라 성우들이 가장 좋아하는 과일 다이후쿠 가게. 칸칸과 코나치는 4th 이시카와 공연 이후에도 다시 방문했으며, 세하스 103기 29화에서 코토코와 코코나가 가져온 다이후쿠도 이곳 제품이다."
   },
   {
     "id": "kz-higashi-yanagian",
@@ -1917,7 +2244,10 @@
     "hours": "9:00-18:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/wuIN5rCe6tE/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/wuIN5rCe6tE/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#43でりんちゃんが行きたいと話していた、みんなでスイーツを楽しんだカフェ。",
+    "descriptionEn": "The café Rin wanted to visit and where everyone enjoyed sweets together in Sehasu 104th Term #43.",
+    "descriptionKo": "세하스 104기 43화에서 린짱이 가고 싶어 했고, 다 함께 디저트를 먹은 카페."
   },
   {
     "id": "kz-higashi-soyu",
@@ -1935,7 +2265,10 @@
     "closedDays": [],
     "reservationRequired": true,
     "status": "open",
-    "image": "https://i.ytimg.com/vi/oGEeQ5sUx8s/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/oGEeQ5sUx8s/hqdefault.jpg",
+    "descriptionJa": "せーはす103期#33でみらくらぱーく！が茶道体験をした場所。",
+    "descriptionEn": "Where Mira-Cra Park! experienced a tea ceremony in Sehasu 103rd Term #33.",
+    "descriptionKo": "세하스 103기 33화에서 미라크라 파크!가 다도 체험을 한 곳."
   },
   {
     "id": "kz-higashi-kaikaro",
@@ -1952,7 +2285,10 @@
     "hours": "10:00-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "かるた慈のカードイラストのロケ地（冬は暖簾がかかるが、夏はかからない）。",
+    "descriptionEn": "Location of Megumi's Karuta card illustration (the noren curtain is hung in winter, not in summer).",
+    "descriptionKo": "카루타 메구미 카드 일러스트 배경지(겨울에는 노렌이 걸리지만 여름에는 걸리지 않는다)."
   },
   {
     "id": "kz-higashi-kanazawazushi",
@@ -1972,7 +2308,10 @@
     ],
     "reservationRequired": true,
     "status": "open",
-    "image": "https://i.ytimg.com/vi/wuIN5rCe6tE/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/wuIN5rCe6tE/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#43で押寿し作りを体験したお店（体験は要予約）。",
+    "descriptionEn": "Where they tried making pressed sushi (oshizushi) in Sehasu 104th Term #43 (reservation required for the experience).",
+    "descriptionKo": "세하스 104기 43화에서 오시즈시 만들기를 체험한 가게(체험은 예약 필수)."
   },
   {
     "id": "kz-higashi-wagurishiratsuyu",
@@ -1989,7 +2328,10 @@
     "hours": "11:00-17:00（不定休）",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/r9PrqOhTOjM/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/r9PrqOhTOjM/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#40でスリーズブーケがモンブランを食べたお店。",
+    "descriptionEn": "The shop where Cerise Bouquet ate Mont Blanc in Sehasu 104th Term #40.",
+    "descriptionKo": "세하스 104기 40화에서 스리즈 부케가 몽블랑을 먹은 가게."
   },
   {
     "id": "kz-higashi-ritsuka",
@@ -2007,7 +2349,10 @@
     "hours": "经常变化，需参照官方 Instagram",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/Rx1pNjcbmMg/hqdefault.jpg",
+    "descriptionJa": "せーはす103期#28でDOLLCHESTRAがかき氷を食べたお店。",
+    "descriptionEn": "The shaved ice shop DOLLCHESTRA visited in Sehasu 103rd Term #28.",
+    "descriptionKo": "세하스 103기 28화에서 DOLLCHESTRA가 빙수를 먹은 가게."
   },
   {
     "id": "kz-higashi-kingyoan",
@@ -2026,7 +2371,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "『LoveLive!Days』2024年12月号の梢イラストの舞台。SR【朝顔令嬢】梢のカードイラストも、こちらの金魚鉢ソーダが元ネタと言われている。",
+    "descriptionEn": "Featured in Kozue's illustration in LoveLive!Days Dec 2024; the shop's goldfish bowl soda is also said to have inspired SR [Morning Glory Lady] Kozue's card art.",
+    "descriptionKo": "LoveLive!Days 2024년 12월호 코즈에 일러스트 배경지. SR 【나팔꽃 영애】 코즈에 카드 일러스트도 이곳의 금붕어 어항 소다에서 영감을 받았다는 이야기가 있다."
   },
   {
     "id": "kz-higashi-purin",
@@ -2043,7 +2391,10 @@
     "hours": "10:00-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "店主が瑠璃乃推しらしく、店内にも関連グッズや装飾が置かれている。",
+    "descriptionEn": "The shop owner seems to be a Rurino fan, with Rurino-related decorations inside the store.",
+    "descriptionKo": "점주가 루리노 팬인 듯하며, 가게 안에도 관련 장식이 꾸며져 있다."
   },
   {
     "id": "kz-higashi-yasue",
@@ -2061,7 +2412,10 @@
       "Tue"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Yasuekinpakukogeikan003.jpg/960px-Yasuekinpakukogeikan003.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Yasuekinpakukogeikan003.jpg/960px-Yasuekinpakukogeikan003.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "石川県×蓮ノ空コラボ第3弾（伝統工芸コラボ）の姫芽スタンディパネル設置場所。",
+    "descriptionEn": "Location of Hime's standee panel for the 3rd Ishikawa × Hasunosora collaboration (traditional crafts collab).",
+    "descriptionKo": "이시카와현×하스노소라 3차 콜라보(전통공예 콜라보) 히메 등신대 패널 설치 장소."
   },
   {
     "id": "kz-higashi-yoshihashi",
@@ -2078,7 +2432,10 @@
     "hours": "经常变动，详查 Google 地图或官方 Instagram",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Higashiyamahigashi_2015.JPG/960px-Higashiyamahigashi_2015.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "With×Meetsで梢が紹介した和菓子店（上生菓子の購入は要事前予約）と、隣にある姉妹店「豆半」（かき氷がメイン）。",
+    "descriptionEn": "The wagashi shop Kozue mentioned on With×Meets (advance reservation required for jonamagashi), along with its neighboring sister shop Mamehan (specializing in shaved ice).",
+    "descriptionKo": "With×Meets에서 코즈에가 언급한 화과자 가게(조나마가시 구매는 사전 예약 필요)와 바로 옆 자매점 마메한(빙수 전문)."
   },
   {
     "id": "kz-utatsu-kosaka",
@@ -2094,7 +2451,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/%E6%B4%A5%E5%B3%B6%E7%A5%9E%E7%A4%BE_%28%E4%B8%8B%E5%91%82%E5%B8%82%E5%B0%8F%E5%9D%82%E7%94%BA%E5%B0%8F%E5%9D%82%E7%94%BA%29.jpg/960px-%E6%B4%A5%E5%B3%B6%E7%A5%9E%E7%A4%BE_%28%E4%B8%8B%E5%91%82%E5%B8%82%E5%B0%8F%E5%9D%82%E7%94%BA%E5%B0%8F%E5%9D%82%E7%94%BA%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/%E6%B4%A5%E5%B3%B6%E7%A5%9E%E7%A4%BE_%28%E4%B8%8B%E5%91%82%E5%B8%82%E5%B0%8F%E5%9D%82%E7%94%BA%E5%B0%8F%E5%9D%82%E7%94%BA%29.jpg/960px-%E6%B4%A5%E5%B3%B6%E7%A5%9E%E7%A4%BE_%28%E4%B8%8B%E5%91%82%E5%B8%82%E5%B0%8F%E5%9D%82%E7%94%BA%E5%B0%8F%E5%9D%82%E7%94%BA%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "2023年5月公開の『Link！Like！ラブライブ！』紹介PVに登場。",
+    "descriptionEn": "Featured in the May 2023 Link! Like! Love Live! introduction PV.",
+    "descriptionKo": "2023년 5월 공개된 Link! Like! 러브라이브! 소개 PV에 등장."
   },
   {
     "id": "kz-utatsu-saryo",
@@ -2110,7 +2470,10 @@
     "hours": "不定休；体验 10:00/13:00/16:00（每次2小时限6人）；咖啡 10:00-18:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg/960px-%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg/960px-%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "『るるぶ×LoveLive!Days』特別号でちゅけとひーちゃんが塗り体験をした場所。カフェ利用だけでも可能。",
+    "descriptionEn": "Where Nozomi (Chuke) and Hina tried lacquer painting in the Rurubu × LoveLive!Days special issue; you can also visit just for coffee.",
+    "descriptionKo": "루루부×LoveLive!Days 특별호에서 츄케와 히나가 옻칠 체험을 한 곳. 가볍게 커피만 마시러 들를 수도 있다."
   },
   {
     "id": "kz-utatsu-miharashidai",
@@ -2126,7 +2489,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg/960px-%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg/960px-%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空随一の聖地！活動記録やポスター、PVなどに幾度となく登場。夕景アングルに加え、左を向けば「梢と花帆がこっそり朝日を見た」構図も撮れる。2022年ティザーPVのベンチや、展望台前の眺望スポット（2023年5月LLLL紹介PV）もここ。",
+    "descriptionEn": "Hasunosora's #1 pilgrimage spot, appearing countless times in the Activity Record, posters, and PVs. Besides the sunset view, looking left gives the angle where Kozue and Kaho snuck out to watch the sunrise; also features the 2022 teaser PV bench and the lookout in front of the deck (May 2023 LLLL PV).",
+    "descriptionKo": "하스노소라 제1의 성지! 활동기록, 포스터, PV 등에 수없이 등장한다. 노을 구도 외에도 왼쪽을 바라보면 '코즈에와 카호가 몰래 일출을 본' 각도가 나오며, 2022년 티저 PV의 벤치와 전망대 앞 조망 포인트(2023년 5월 LLLL PV)도 이곳에 있다."
   },
   {
     "id": "kz-utatsu-fureai",
@@ -2142,7 +2508,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg/960px-%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg/960px-%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "103期4月および104期4月のFes×Live会場。",
+    "descriptionEn": "Venue for the 103rd Term April and 104th Term April Fes×Live.",
+    "descriptionKo": "103기 4월 및 104기 4월 Fes×Live 개최지."
   },
   {
     "id": "kz-utatsu-oku",
@@ -2158,7 +2527,10 @@
     "hours": "部分区域震后关闭",
     "closedDays": [],
     "status": "renovating",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg/960px-%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg/960px-%E5%8D%AF%E8%BE%B0%E5%B1%B1%E5%85%AC%E5%9C%92%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "さくらひろばは『Dream Believers』ジャケットのロケ地（2024年1月1日の地震の影響で閉鎖中、一部のみ見学可）。こどもひろばの滑り台は、瑠璃乃と慈が幼少期に遊んだ公園の滑り台のモデル（活動記録103期第10話Part4）。",
+    "descriptionEn": "Sakura Hiroba is the \"Dream Believers\" album cover location (closed due to the Jan 1, 2024 earthquake, with only partial views visible); the slide at Kodomo Hiroba is the model for Rurino and Megumi's childhood park slide (Activity Record 103rd Term Ep. 10 Part 4).",
+    "descriptionKo": "사쿠라 히로바는 《Dream Believers》 앨범 커버 촬영지(2024년 1월 1일 지진으로 폐쇄되어 일부 풍경만 볼 수 있음). 코도모 히로바의 미끄럼틀은 루리노와 메구미가 어릴 적 놀던 공원 미끄럼틀의 모델(활동기록 103기 10화 Part 4)."
   },
   {
     "id": "kz-other-taiyogaoka",
@@ -2175,7 +2547,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Taiyogaoka_Building_1%2C_Hokuriku_University_%28Kanazawa%2C_Ishikawa%29.jpg/960px-Taiyogaoka_Building_1%2C_Hokuriku_University_%28Kanazawa%2C_Ishikawa%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Taiyogaoka_Building_1%2C_Hokuriku_University_%28Kanazawa%2C_Ishikawa%29.jpg/960px-Taiyogaoka_Building_1%2C_Hokuriku_University_%28Kanazawa%2C_Ishikawa%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "2024年11月2日のWith×Meetsでさやかが語った秋の思い出の場所（幼い頃に姉と写真を撮った場所＆2023年秋に綴理と散歩した並木道）。バス停「太陽が丘ニュータウン」下車すぐ。",
+    "descriptionEn": "The autumn memory spot Sayaka talked about on the Nov 2, 2024 With×Meets (where she took photos with her sister as a child and strolled with Tsuzuri in autumn 2023); visible right off the Taiyogaoka New Town bus stop.",
+    "descriptionKo": "2024년 11월 2일 With×Meets에서 사야카가 언급한 가을 추억의 장소(어릴 적 언니와 사진을 찍고, 2023년 가을 츠즈리와 산책한 길). 버스로 '타이요가오카 뉴타운' 정류장에 내리면 바로 보인다."
   },
   {
     "id": "kz-other-hokuriku-univ",
@@ -2192,7 +2567,10 @@
     "hours": "校园区域请注意礼仪",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/%E9%87%91%E6%B2%A2%E6%B8%AF%EF%BC%94.jpg/960px-%E9%87%91%E6%B2%A2%E6%B8%AF%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/%E9%87%91%E6%B2%A2%E6%B8%AF%EF%BC%94.jpg/960px-%E9%87%91%E6%B2%A2%E6%B8%AF%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "Googleマップでは「薬学別館」で検索。蓮ノ空の学食のモデル。",
+    "descriptionEn": "Search \"薬学別館\" (Yakugaku Bekkan) on Google Maps; the model for Hasunosora's school cafeteria.",
+    "descriptionKo": "구글 지도에서는 '薬学別館'으로 검색해야 함. 하스노소라 학생식당의 모델."
   },
   {
     "id": "kz-other-mameda",
@@ -2208,7 +2586,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Saigawa_Bridge%2C_West_entry_-_2016-04-16T13-16-37JST_0568.jpg/960px-Saigawa_Bridge%2C_West_entry_-_2016-04-16T13-16-37JST_0568.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Saigawa_Bridge%2C_West_entry_-_2016-04-16T13-16-37JST_0568.jpg/960px-Saigawa_Bridge%2C_West_entry_-_2016-04-16T13-16-37JST_0568.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "『LoveLive!Days』2023年9月号のイラスト（綴理＆梢が北國花火大会に参加）の舞台。実際の花火大会の会場でもある。",
+    "descriptionEn": "Featured in the LoveLive!Days Sep 2023 illustration (Tsuzuri & Kozue attending the Hokkoku Fireworks Festival), and also the actual festival venue.",
+    "descriptionKo": "LoveLive!Days 2023년 9월호 일러스트(츠즈리&코즈에가 호쿠코쿠 불꽃축제에 참가) 배경지이자 실제 불꽃축제 개최지."
   },
   {
     "id": "kz-other-toan",
@@ -2226,7 +2607,10 @@
     "closedDays": [],
     "reservationRequired": true,
     "status": "open",
-    "image": "https://i.ytimg.com/vi/zBiW5RIW8vs/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/zBiW5RIW8vs/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#41でDOLLCHESTRAが九谷焼体験をした場所。",
+    "descriptionEn": "Where DOLLCHESTRA tried Kutani ware pottery in Sehasu 104th Term #41.",
+    "descriptionKo": "세하스 104기 41화에서 DOLLCHESTRA가 구타니야키 도자기 체험을 한 곳."
   },
   {
     "id": "kz-other-sangyotenjikan",
@@ -2242,7 +2626,10 @@
     "hours": "以活动时间为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Ishikawaken_Sangyo_Tenjikan_1st.jpg/960px-Ishikawaken_Sangyo_Tenjikan_1st.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Ishikawaken_Sangyo_Tenjikan_1st.jpg/960px-Ishikawaken_Sangyo_Tenjikan_1st.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空4thライブ石川公演の会場。",
+    "descriptionEn": "Venue for Hasunosora's 4th Live Ishikawa concert.",
+    "descriptionKo": "하스노소라 4th 라이브 이시카와 공연장."
   },
   {
     "id": "kz-other-taro",
@@ -2258,7 +2645,10 @@
     "hours": "9:00-18:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/MrawzqJ5h48/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/MrawzqJ5h48/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#21で賞品として登場した和菓子のお店。",
+    "descriptionEn": "The wagashi shop whose sweets were featured as prizes in Sehasu 104th Term #21.",
+    "descriptionKo": "세하스 104기 21화에서 상품으로 등장한 화과자의 가게."
   },
   {
     "id": "kz-other-kenmin-sporec",
@@ -2274,7 +2664,10 @@
     "hours": "8:30-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/CFkDPls63N8/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/CFkDPls63N8/hqdefault.jpg",
+    "descriptionJa": "活動記録103期第6話Part4でさやかが練習していたスケートリンク（受付に声をかければ2階から撮影可能）。第2弾コラボのDOLLCHESTRAスタンディ設置場所であり、せーはす104期#37でDOLLCHESTRAが記念撮影とメッセージを残した場所でもある。",
+    "descriptionEn": "The skating rink where Sayaka practiced in Activity Record 103rd Term Ep. 6 Part 4 (ask the front desk to go up to the 2nd floor for photos). Also hosted DOLLCHESTRA's 2nd collab standees and their photo/message in Sehasu 104th Term #37.",
+    "descriptionKo": "활동기록 103기 6화 Part 4에서 사야카가 연습하던 스케이트장(프런트에 양해를 구하면 2층에서 촬영 가능). 2차 콜라보 DOLLCHESTRA 등신대 설치 장소이자 세하스 104기 37화에서 DOLLCHESTRA가 사진과 메시지를 남긴 곳."
   },
   {
     "id": "kz-other-gogocurry-stadium",
@@ -2290,7 +2683,10 @@
     "hours": "以赛事为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Kanazawastadium20240309-1.jpg/960px-Kanazawastadium20240309-1.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Kanazawastadium20240309-1.jpg/960px-Kanazawastadium20240309-1.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "ツエーゲン金沢のホームスタジアム。蓮ノ空キャストとのコラボイベントが不定期で開催される。",
+    "descriptionEn": "Home stadium of Zweigen Kanazawa, which occasionally hosts collaboration events with the Hasunosora cast.",
+    "descriptionKo": "츠에겐 가나자와의 홈 경기장. 하스노소라 성우들과의 콜라보 이벤트가 비정기적으로 열린다."
   },
   {
     "id": "kz-other-onominato",
@@ -2306,7 +2702,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/d/dc/Onominato_Shrine.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "https://upload.wikimedia.org/wikipedia/commons/d/dc/Onominato_Shrine.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "descriptionJa": "『LoveLive!Days』2023年10月号のイラスト（小鈴が大野湊夏季大祭に参加）の舞台。",
+    "descriptionEn": "Featured in the LoveLive!Days Oct 2023 illustration (Kosuzu attending the Onominato Summer Grand Festival).",
+    "descriptionKo": "LoveLive!Days 2023년 10월호 일러스트(코스즈가 오노미나토 여름 대축제에 참가) 배경지."
   },
   {
     "id": "kz-other-cruise-terminal",
@@ -2322,7 +2721,10 @@
     "hours": "9:00-21:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/%E9%87%91%E6%B2%A2%E6%B8%AF%EF%BC%94.jpg/960px-%E9%87%91%E6%B2%A2%E6%B8%AF%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/%E9%87%91%E6%B2%A2%E6%B8%AF%EF%BC%94.jpg/960px-%E9%87%91%E6%B2%A2%E6%B8%AF%EF%BC%94.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空の体育館のモデル。",
+    "descriptionEn": "The model for Hasunosora's school gymnasium.",
+    "descriptionKo": "하스노소라 체육관의 모델."
   },
   {
     "id": "kz-other-moromigura",
@@ -2341,7 +2743,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/OoEDyRfl5us/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/OoEDyRfl5us/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#42でみらくらぱーく！がスイーツを食べに訪れた元醤油蔵。",
+    "descriptionEn": "The former soy sauce brewery where Mira-Cra Park! went for sweets in Sehasu 104th Term #42.",
+    "descriptionKo": "세하스 104기 42화에서 미라크라 파크!가 디저트를 먹으러 방문한 옛 간장 양조장."
   },
   {
     "id": "kz-other-onodaiba",
@@ -2357,7 +2762,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/OoEDyRfl5us/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/OoEDyRfl5us/hqdefault.jpg",
+    "descriptionJa": "せーはす104期#42でみらくらぱーく！のロケがスタートした場所。",
+    "descriptionEn": "The starting point of Mira-Cra Park!'s outing in Sehasu 104th Term #42.",
+    "descriptionKo": "세하스 104기 42화에서 미라크라 파크!의 일정이 시작된 곳."
   },
   {
     "id": "kz-other-karakuri",
@@ -2375,7 +2783,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Ono_karakuri_museum.jpg/960px-Ono_karakuri_museum.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Ono_karakuri_museum.jpg/960px-Ono_karakuri_museum.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "かるた梢のカードイラストのロケ地であり、せーはす104期#42でみらくらぱーく！が見学した場所（館内には「金沢」の地名の由来紹介もあり、4th石川公演のクイズでも言及された）。",
+    "descriptionEn": "Location of Kozue's Karuta card art and visited by Mira-Cra Park! in Sehasu 104th Term #42 (exhibits inside explain the origin of Kanazawa's name, which was mentioned in the 4th Live Ishikawa quiz).",
+    "descriptionKo": "카루타 코즈에 카드 일러스트 배경지이자 세하스 104기 42화에서 미라크라 파크!가 관람한 곳(관내에 '가나자와' 지명 유래 소개가 있으며 4th 이시카와 공연 퀴즈에서도 언급됨)."
   },
   {
     "id": "is-kango-univ",
@@ -2390,7 +2801,10 @@
     "hours": "校园区域请勿擅入",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Ishikawa_Pref_Nursing_University1.jpg/960px-Ishikawa_Pref_Nursing_University1.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Ishikawa_Pref_Nursing_University1.jpg/960px-Ishikawa_Pref_Nursing_University1.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空女学院の校舎モデルと噂されている大学。",
+    "descriptionEn": "Rumored to be the real-life model for Hasunosora Girls' High School.",
+    "descriptionKo": "하스노소라 여학원의 학교 모델로 알려진 대학교."
   },
   {
     "id": "is-uchinada",
@@ -2405,7 +2819,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Uchinada_Dune.jpg/960px-Uchinada_Dune.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Uchinada_Dune.jpg/960px-Uchinada_Dune.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "綴理のおさんぽ日記『未完成で、進行形。』で言及されている海岸。",
+    "descriptionEn": "Mentioned in Tsuzuri's Osanpo Nikki \"Mikansei de, Shinkoukei.\".",
+    "descriptionKo": "츠즈리의 산책 일기 《미완성으로, 진행형.》에서 언급된 해안."
   },
   {
     "id": "is-apina-nonoichi",
@@ -2420,7 +2837,10 @@
     "hours": "10:00-23:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/CFkDPls63N8/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/CFkDPls63N8/hqdefault.jpg",
+    "descriptionJa": "活動記録103期第9話Part4で瑠璃乃が訪れたバッティングセンター。SR【はじける☆ブルーソーダ】さやか・SR【はじける☆オレンジソーダ】花帆のカード背景であり、せーはす104期#37でみらくらぱーく！が写真撮影＆バッティングを体験（活動記録と同じ構図は4番打席、かんかんが打ったのは5番打席の95km/h）。",
+    "descriptionEn": "The batting center Rurino visited in Activity Record 103rd Term Ep. 9 Part 4; featured in SR [Sparkling☆Blue Soda] Sayaka and SR [Sparkling☆Orange Soda] Kaho's cards, and where Mira-Cra Park! took photos and batted in Sehasu 104th Term #37 (Booth #4 matches the Activity Record angle; Kanna batted in Booth #5 at 95 km/h).",
+    "descriptionKo": "활동기록 103기 9화 Part 4에서 루리노가 방문한 배팅 센터. SR 【톡 쏘는☆블루 소다】 사야카, SR 【톡 쏘는☆오렌지 소다】 카호 카드 배경지이며, 세하스 104기 37화에서 미라크라 파크!가 사진 촬영과 배팅을 했다(활동기록과 같은 각도는 4번 타석, 칸칸이 친 곳은 5번 타석 95km/h)."
   },
   {
     "id": "is-tokumitsu",
@@ -2435,7 +2855,10 @@
     "hours": "LOVE（海上ひろば）9:00-17:00；风浪大关闭；整修工程至 2026/3/31",
     "closedDays": [],
     "status": "renovating",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Uchinada_Dune.jpg/960px-Uchinada_Dune.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Uchinada_Dune.jpg/960px-Uchinada_Dune.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "『夏めきペイン』ジャケット、SR【夏めきペイン】梢、SR【Link to the FUTURE】慈、活動記録103期第10話Part3、103期8月Fes×Live、『LoveLive!Days』2024年11月号など多数登場。",
+    "descriptionEn": "Featured on the \"Natsumeki Pain\" album cover, SR [Natsumeki Pain] Kozue, SR [Link to the FUTURE] Megumi, Activity Record 103rd Term Ep. 10 Part 3, 103rd Term August Fes×Live, and LoveLive!Days Nov 2024.",
+    "descriptionKo": "《여름빛 페인》 앨범 커버, SR 【여름빛 페인】 코즈에, SR 【Link to the FUTURE】 메구미, 활동기록 103기 10화 Part 3, 103기 8월 Fes×Live, LoveLive!Days 2024년 11월호 등에 다수 등장."
   },
   {
     "id": "is-tedori",
@@ -2452,7 +2875,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tedori_Fish_Land.jpg/960px-Tedori_Fish_Land.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Tedori_Fish_Land.jpg/960px-Tedori_Fish_Land.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録104期第13話Part4でみらくらぱーく！が訪れた遊園地。",
+    "descriptionEn": "The amusement park Mira-Cra Park! visited in Activity Record 104th Term Ep. 13 Part 4.",
+    "descriptionKo": "활동기록 104기 13화 Part 4에서 미라크라 파크!가 방문한 놀이공원."
   },
   {
     "id": "is-hakusan-yoshino",
@@ -2467,7 +2893,10 @@
     "hours": "以营地季节开放为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Mount_Haku_from_Onanjimine_2011-07-17.jpg/960px-Mount_Haku_from_Onanjimine_2011-07-17.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Mount_Haku_from_Onanjimine_2011-07-17.jpg/960px-Mount_Haku_from_Onanjimine_2011-07-17.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "姫芽のおさんぽ日記『音楽と祝福の宴』でみらくらぱーく！の3人が訪れたキャンプ場。",
+    "descriptionEn": "The campsite where the three members of Mira-Cra Park! went in Hime's Osanpo Nikki \"Ongaku to Shukufuku no Utage\".",
+    "descriptionKo": "히메의 산책 일기 《음악과 축복의 연회》에서 미라크라 파크! 세 명이 방문한 캠핑장."
   },
   {
     "id": "noto-aquarium",
@@ -2482,7 +2911,10 @@
     "hours": "3/20-11/30: 9:00-17:00；12/1-3/19: 9:00-16:30",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Notojima_Suizokukan.jpg/960px-Notojima_Suizokukan.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Notojima_Suizokukan.jpg/960px-Notojima_Suizokukan.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "UR【月夜見海月】吟子・SR【月夜見海月】梢のカードイラストのロケ地。",
+    "descriptionEn": "Card art location for UR [Tsukuyomi Kurage] Ginko and SR [Tsukuyomi Kurage] Kozue.",
+    "descriptionKo": "UR 【달밤의 해파리】 긴코, SR 【달밤의 해파리】 코즈에 카드 일러스트 배경지."
   },
   {
     "id": "noto-umiduri",
@@ -2498,7 +2930,10 @@
     "hours": "与のとじま水族館相同",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Notojima_Suizokukan.jpg/960px-Notojima_Suizokukan.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Notojima_Suizokukan.jpg/960px-Notojima_Suizokukan.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録104期第6話Part4で瑠璃乃と姫芽が釣りをした場所。Googleマップでは直接検索できないため、のとじま水族館の脇から回り込む必要がある。",
+    "descriptionEn": "Where Rurino and Hime went fishing in Activity Record 104th Term Ep. 6 Part 4; it cannot be searched directly on Google Maps, so head around the side of Notojima Aquarium.",
+    "descriptionKo": "활동기록 104기 6화 Part 4에서 루리노와 히메가 낚시한 곳. 구글 지도에서 바로 검색되지 않으므로 노토지마 수족관 옆길로 돌아 들어가야 한다."
   },
   {
     "id": "komatsu-kabulet",
@@ -2513,7 +2948,10 @@
     "hours": "7:00-21:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/%E5%B0%8F%E6%9D%BE%E9%A7%85_%E6%9D%B1%E5%8F%A3_-_panoramio_%281%29.jpg/960px-%E5%B0%8F%E6%9D%BE%E9%A7%85_%E6%9D%B1%E5%8F%A3_-_panoramio_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/%E5%B0%8F%E6%9D%BE%E9%A7%85_%E6%9D%B1%E5%8F%A3_-_panoramio_%281%29.jpg/960px-%E5%B0%8F%E6%9D%BE%E9%A7%85_%E6%9D%B1%E5%8F%A3_-_panoramio_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "第2弾コラボのみらくらぱーく！スタンディ設置場所。第3弾コラボのスタンプラリー台紙配布場所でもあり、両コラボのグッズ販売スポット。",
+    "descriptionEn": "Hosted Mira-Cra Park!'s 2nd collab standees and distributed the 3rd collab stamp rally cards; also a merch spot for both collaborations.",
+    "descriptionKo": "2차 콜라보 미라크라 파크! 등신대 설치 장소이자 3차 콜라보 스탬프 랠리 용지 수령처. 두 차례 콜라보 모두 굿즈 판매처로 운영되었다."
   },
   {
     "id": "komatsu-matsubaya",
@@ -2529,7 +2967,10 @@
     "hours": "周一二四五六 9:00-17:50；周三周日 9:00-16:00（不定休）",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/NDL-DC_1311995-Utagawa_Kunisada-%E6%9D%BE%E8%91%89%E5%B1%8B%E6%96%87%E4%B8%89%E3%83%BB%E6%9D%BE%E8%91%89%E5%B1%8B%E3%81%AE%E6%9D%BE%E5%B1%B1-%E5%AE%89%E6%94%BF4-cmb.jpg/960px-NDL-DC_1311995-Utagawa_Kunisada-%E6%9D%BE%E8%91%89%E5%B1%8B%E6%96%87%E4%B8%89%E3%83%BB%E6%9D%BE%E8%91%89%E5%B1%8B%E3%81%AE%E6%9D%BE%E5%B1%B1-%E5%AE%89%E6%94%BF4-cmb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/NDL-DC_1311995-Utagawa_Kunisada-%E6%9D%BE%E8%91%89%E5%B1%8B%E6%96%87%E4%B8%89%E3%83%BB%E6%9D%BE%E8%91%89%E5%B1%8B%E3%81%AE%E6%9D%BE%E5%B1%B1-%E5%AE%89%E6%94%BF4-cmb.jpg/960px-NDL-DC_1311995-Utagawa_Kunisada-%E6%9D%BE%E8%91%89%E5%B1%8B%E6%96%87%E4%B8%89%E3%83%BB%E6%9D%BE%E8%91%89%E5%B1%8B%E3%81%AE%E6%9D%BE%E5%B1%B1-%E5%AE%89%E6%94%BF4-cmb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空×ツエーゲン金沢コラボの指定羊羹店（名物「ひめくるみ」が姫芽との語呂合わせで人気）。右手の展示スペースはほぼ蓮ノ空一色で、ファンから「小松ゲーマーズ」とも呼ばれている。",
+    "descriptionEn": "Official yokan provider for the Hasunosora × Zweigen Kanazawa collab (their \"Hime Kurumi\" is popular for its pun on Hime's name). The exhibition area on the right is practically all Hasunosora, earning it the nickname \"Komatsu Gamers\".",
+    "descriptionKo": "하스노소라×츠에겐 가나자와 콜라보 지정 양갱 가게('히메쿠루미'가 히메와 발음이 비슷해 인기). 오른쪽 전시 공간이 거의 하스노소라로 가득 차 있어 팬들 사이에서 '고마쓰 게이머즈'라고 불린다."
   },
   {
     "id": "komatsu-airport",
@@ -2544,7 +2985,10 @@
     "hours": "机场运营时间",
     "closedDays": [],
     "status": "open",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Komatsu_airport_terminal_building.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Komatsu_airport_terminal_building.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "descriptionJa": "活動記録103期第9話Part1で瑠璃乃が到着した空港。SR【にゅーかまー！】瑠璃乃のカード背景（国際線到着口向かいの横断歩道の後方）。",
+    "descriptionEn": "The airport where Rurino landed in Activity Record 103rd Term Ep. 9 Part 1, and the backdrop for SR [Newcomer!] Rurino (behind the crosswalk across from the international arrivals exit).",
+    "descriptionKo": "활동기록 103기 9화 Part 1에서 루리노가 도착한 공항. SR 【뉴커머!】 루리노 카드 배경지(국제선 도착구 맞은편 횡단보도 뒤쪽)."
   },
   {
     "id": "kaga-hyakusengai",
@@ -2559,7 +3003,10 @@
     "hours": "9:30-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/%E5%8A%A0%E8%B3%80%E6%B8%A9%E6%B3%89%E9%A7%85_-_panoramio.jpg/960px-%E5%8A%A0%E8%B3%80%E6%B8%A9%E6%B3%89%E9%A7%85_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/%E5%8A%A0%E8%B3%80%E6%B8%A9%E6%B3%89%E9%A7%85_-_panoramio.jpg/960px-%E5%8A%A0%E8%B3%80%E6%B8%A9%E6%B3%89%E9%A7%85_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "第2弾コラボのスリーズブーケスタンディ設置場所、第3弾コラボのDOLLCHESTRAスタンディ設置場所。",
+    "descriptionEn": "Hosted Cerise Bouquet's standees for the 2nd collab and DOLLCHESTRA's standees for the 3rd collab.",
+    "descriptionKo": "2차 콜라보 스리즈 부케 등신대 설치 장소, 3차 콜라보 DOLLCHESTRA 등신대 설치 장소."
   },
   {
     "id": "kaga-yunokuni-tensho",
@@ -2575,7 +3022,10 @@
     "hours": "旅馆及温泉时间见官网",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Yamashiro_Onsen_260124_12.jpg/960px-Yamashiro_Onsen_260124_12.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Yamashiro_Onsen_260124_12.jpg/960px-Yamashiro_Onsen_260124_12.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "活動記録103期第11話Part2〜5に登場（外観・標準客室・ロビー・ラウンジゆのはな・大浴場※撮影禁止・白雲の間）。SR【ゆのくにガールズ！】瑠璃乃（ロビー）＆藤島慈（露天仕切湯※撮影禁止）の背景でもあり、103期天祥コラボのスタンディも設置。",
+    "descriptionEn": "Featured in Activity Record 103rd Term Ep. 11 Parts 2–5 (exterior, standard room, lobby, Lounge Yunohana, large bath [no photos], Hakuun Hall), plus SR [Yunokuni Girls!] Rurino (lobby) & Megumi Fujishima (open-air bath [no photos]); also features 103rd Term Tensho collab standees.",
+    "descriptionKo": "활동기록 103기 11화 Part 2~5에 등장(외관, 일반 객실, 로비, 라운지 유노하나, 대욕장 촬영 금지, 하쿠운 홀). SR 【유노쿠니 걸즈!】 루리노(로비) & 후지시마 메구미(노천탕 촬영 금지) 카드 배경지이며, 103기 텐쇼 콜라보 등신대도 있다."
   },
   {
     "id": "kaga-korogibashi",
@@ -2590,7 +3040,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Korogi_bashi_2021.jpg/960px-Korogi_bashi_2021.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Korogi_bashi_2021.jpg/960px-Korogi_bashi_2021.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "2023年の『Dream Believers』OP映像に登場。",
+    "descriptionEn": "Featured in the 2023 \"Dream Believers\" OP video.",
+    "descriptionKo": "2023년 《Dream Believers》 OP 영상에 등장."
   },
   {
     "id": "kaga-yunokuninomori",
@@ -2607,7 +3060,10 @@
       "Thu"
     ],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Yunokuni_no_mori_echizen_no_yakata.jpg/960px-Yunokuni_no_mori_echizen_no_yakata.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Yunokuni_no_mori_echizen_no_yakata.jpg/960px-Yunokuni_no_mori_echizen_no_yakata.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "オルゴールの館に蓮ノ空コーナーがあり、『抱きしめる花びら』と『ツバサ・ラ・リベルテ』のオルゴールを販売。園内のアンブレラスカイは活動記録103期第13話Part7の傘プロジェクトの元ネタとも言われている。",
+    "descriptionEn": "The Music Box Hall has a Hasunosora corner selling \"Dakishimeru Hanabira\" and \"Tsubasa la Liberte\" music boxes. The park's umbrella sky walkway is thought to have inspired the umbrella project in Activity Record 103rd Term Ep. 13 Part 7.",
+    "descriptionKo": "오르골관에 하스노소라 코너가 있어 《끌어안는 꽃잎》과 《츠바사 라 리베르테》 오르골을 판매한다. 원내 우산 거리는 활동기록 103기 13화 Part 7 우산 프로젝트의 모티브로 추정된다."
   },
   {
     "id": "fukui-shinkansen",
@@ -2622,7 +3078,10 @@
     "hours": "运营时间",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/JR_Fukui_Station_2026.jpg/960px-JR_Fukui_Station_2026.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/JR_Fukui_Station_2026.jpg/960px-JR_Fukui_Station_2026.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録104期第2話Part5に登場。",
+    "descriptionEn": "Featured in Activity Record 104th Term Ep. 2 Part 5.",
+    "descriptionKo": "활동기록 104기 2화 Part 5에 등장."
   },
   {
     "id": "fukui-ekimae",
@@ -2637,7 +3096,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/JR_Fukui_Station_2026.jpg/960px-JR_Fukui_Station_2026.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/JR_Fukui_Station_2026.jpg/960px-JR_Fukui_Station_2026.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録 104期 第2話 PART5 に登場（花帆・吟子・小鈴）。具体的な場所は恐竜広場外の歩道上。",
+    "descriptionEn": "Appears in Activity Record 104th Term Ep. 2 Part 5 (Kaho, Ginko, Kosuzu); located on the sidewalk just outside Dinosaur Plaza.",
+    "descriptionKo": "활동기록 104기 2화 Part 5에 등장(카호, 긴코, 코스즈). 구체적인 위치는 공룡 광장 바깥 인도 위입니다."
   },
   {
     "id": "fukui-dino",
@@ -2652,7 +3114,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/JR_Fukui_Station_2026.jpg/960px-JR_Fukui_Station_2026.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/JR_Fukui_Station_2026.jpg/960px-JR_Fukui_Station_2026.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録 104期 第2話の描き下ろしグッズで、福井ライブへ向かった103・104期生6人が訪れた場所。",
+    "descriptionEn": "Location depicted in the Activity Record 104th Term Ep. 2 newly illustrated merch featuring the six 103rd/104th Term members who traveled to Fukui for their live.",
+    "descriptionKo": "활동기록 104기 2화 신규 일러스트 굿즈에서 후쿠이 라이브를 위해 방문한 103·104기 6인이 서 있던 장소입니다."
   },
   {
     "id": "matsumoto-cityhall",
@@ -2667,7 +3132,10 @@
     "hours": "外观全天可见",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Matsumoto_City_Office_2018.jpg/960px-Matsumoto_City_Office_2018.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Matsumoto_City_Office_2018.jpg/960px-Matsumoto_City_Office_2018.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録 104期 第11話 PART3 でさやか・綴理・瑠璃乃が訪れた市役所。",
+    "descriptionEn": "City hall visited by Sayaka, Tsuzuri, and Rurino in Activity Record 104th Term Ep. 11 Part 3.",
+    "descriptionKo": "활동기록 104기 11화 Part 3에서 사야카, 츠즈리, 루리노가 방문한 시청입니다."
   },
   {
     "id": "matsumoto-hata",
@@ -2682,7 +3150,10 @@
     "hours": "运营时间",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Hata_sta2.JPG/960px-Hata_sta2.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Hata_sta2.JPG/960px-Hata_sta2.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "活動記録 104期 第11話 PART4 で小鈴・さやか・吟子が訪れた駅。UR【AURORA FLOWER】小鈴のカードイラスト聖地。",
+    "descriptionEn": "Station visited by Kosuzu, Sayaka, and Ginko in Activity Record 104th Term Ep. 11 Part 4; also the card art location for UR [AURORA FLOWER] Kosuzu.",
+    "descriptionKo": "활동기록 104기 11화 Part 4에서 코스즈, 사야카, 긴코가 방문한 역이자 UR 【AURORA FLOWER】 코스즈 카드 일러스트 배경지입니다."
   },
   {
     "id": "tk-ethel",
@@ -2700,7 +3171,10 @@
       "Tue"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/JRyYuE_0xEs/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/JRyYuE_0xEs/hqdefault.jpg",
+    "descriptionJa": "せーはす 104期 #5・#6 でスリーズブーケが訪れたカフェ。",
+    "descriptionEn": "Cafe visited by Cerise Bouquet in Sehasu 104th Term #5 and #6.",
+    "descriptionKo": "세하스 104기 #5, #6에서 스리즈 부케가 방문한 카페입니다."
   },
   {
     "id": "tk-hiromachi",
@@ -2715,7 +3189,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/2KLR1wGXDtk/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/2KLR1wGXDtk/hqdefault.jpg",
+    "descriptionJa": "せーはす 104期 #9 のみらくらぱーく！回が始まった公園。",
+    "descriptionEn": "Park where the Mira-Cra Park! episode opens in Sehasu 104th Term #9.",
+    "descriptionKo": "세하스 104기 #9 미라크라 파크! 편이 시작된 공원입니다."
   },
   {
     "id": "tk-sushiro-honancho",
@@ -2730,7 +3207,10 @@
     "hours": "11:00-23:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/2KLR1wGXDtk/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/2KLR1wGXDtk/hqdefault.jpg",
+    "descriptionJa": "せーはす 104期 #9・#10 でみらくらぱーく！が食事したスシロー（62番テーブル）。",
+    "descriptionEn": "Sushiro branch where Mira-Cra Park! dined in Sehasu 104th Term #9 and #10 (Table 62).",
+    "descriptionKo": "세하스 104기 #9, #10에서 미라크라 파크!가 식사한 스시로 지점(62번 테이블)입니다."
   },
   {
     "id": "tk-sayanoyudokoro",
@@ -2745,7 +3225,10 @@
     "hours": "9:00-0:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Saya_no_yudokoro.JPG/960px-Saya_no_yudokoro.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Saya_no_yudokoro.JPG/960px-Saya_no_yudokoro.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "2024年6月8日の With×Meets アフターのお便りで紹介された、さや（さやか）と同じ名前の温泉。",
+    "descriptionEn": "Hot spring recommended in a fan letter during the June 8, 2024 With×Meets After, sharing the name \"Saya\" with Sayaka.",
+    "descriptionKo": "2024년 6월 8일 With×Meets 애프터 사연으로 추천된, 사야(사야카)와 같은 이름의 온천입니다."
   },
   {
     "id": "tk-sunshine-aquarium",
@@ -2760,7 +3243,10 @@
     "hours": "9:00-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/CQVjZsqQsLU/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/CQVjZsqQsLU/hqdefault.jpg",
+    "descriptionJa": "せーはす 104期 #25 で103期生が訪れた水族館。",
+    "descriptionEn": "Aquarium visited by the 103rd Term members in Sehasu 104th Term #25.",
+    "descriptionKo": "세하스 104기 #25에서 103기생이 방문한 수족관입니다."
   },
   {
     "id": "tk-namjatown",
@@ -2775,7 +3261,10 @@
     "hours": "10:00-21:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/hgBtzdZbLUw/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/hgBtzdZbLUw/hqdefault.jpg",
+    "descriptionJa": "せーはす 104期 #26・#27 で103期生が訪れた屋内テーマパーク。",
+    "descriptionEn": "Indoor theme park visited by the 103rd Term members in Sehasu 104th Term #26 and #27.",
+    "descriptionKo": "세하스 104기 #26, #27에서 103기생이 방문한 실내 테마파크입니다."
   },
   {
     "id": "tk-mystery-circus",
@@ -2790,7 +3279,10 @@
     "hours": "以场次为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/qqcN5HkTx0o/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/qqcN5HkTx0o/hqdefault.jpg",
+    "descriptionJa": "せーはす 105期 #12（およびメンバーシップ限定 #16）でちゅけとひなが謎解きに挑戦した場所。",
+    "descriptionEn": "Puzzle venue where Chuke and Hina took on an escape game in Sehasu 105th Term #12 (and Members-only #16).",
+    "descriptionKo": "세하스 105기 #12(및 멤버십 한정 #16)에서 츄케와 히나가 방탈출 추리에 도전한 장소입니다."
   },
   {
     "id": "tk-laforet",
@@ -2806,7 +3298,10 @@
     "hours": "11:00-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "descriptionJa": "UR【365 Days】慈のカードイラスト聖地（裏口、35°40'09.3\"N 139°42'18.0\"E）。",
+    "descriptionEn": "Card art location for UR [365 Days] Megumi (rear entrance, 35°40'09.3\"N 139°42'18.0\"E).",
+    "descriptionKo": "UR 【365 Days】 메구미 카드 일러스트 배경지입니다(후문, 35°40'09.3\"N 139°42'18.0\"E)."
   },
   {
     "id": "tk-shibuyasky",
@@ -2821,7 +3316,10 @@
     "hours": "10:00-22:30",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/SHIBUYA_SCRAMBLE_SQUARE_East_Tower.jpg/960px-SHIBUYA_SCRAMBLE_SQUARE_East_Tower.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/SHIBUYA_SCRAMBLE_SQUARE_East_Tower.jpg/960px-SHIBUYA_SCRAMBLE_SQUARE_East_Tower.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "UR【Her-bath-rium】花帆のカードイラスト聖地。",
+    "descriptionEn": "Card art location for UR [Her-bath-rium] Kaho.",
+    "descriptionKo": "UR 【Her-bath-rium】 카호 카드 일러스트 배경지입니다."
   },
   {
     "id": "tk-chaleur",
@@ -2837,7 +3335,10 @@
     "closedDays": [],
     "reservationRequired": true,
     "status": "open",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "descriptionJa": "1st Live BD 特典のせーはす特別編でキャストがBBQをした場所（要予約）。",
+    "descriptionEn": "Venue where the cast held a BBQ in the Sehasu special included with the 1st Live Blu-ray (reservation required).",
+    "descriptionKo": "1st Live BD 특전 세하스 특별편에서 성우들이 BBQ를 즐긴 장소입니다(예약 필수)."
   },
   {
     "id": "tk-boyoro",
@@ -2854,7 +3355,10 @@
       "Wed"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/7nFlR_s1F9c/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/7nFlR_s1F9c/hqdefault.jpg",
+    "descriptionJa": "せーはす 104期 #6・#7 で DOLLCHESTRA が訪れた福井料理店。",
+    "descriptionEn": "Fukui cuisine restaurant visited by DOLLCHESTRA in Sehasu 104th Term #6 and #7.",
+    "descriptionKo": "세하스 104기 #6, #7에서 DOLLCHESTRA가 방문한 후쿠이 요리 전문점입니다."
   },
   {
     "id": "tk-shinkoen",
@@ -2870,7 +3374,10 @@
     "hours": "平日 11:00-15:30, 17:00-22:30；周六 11:00-23:00；周日 11:00-22:30",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/OU1768YJIFY/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/OU1768YJIFY/hqdefault.jpg",
+    "descriptionJa": "せーはす 103期 #48・#49 で訪れた焼肉店。",
+    "descriptionEn": "Yakiniku restaurant visited in Sehasu 103rd Term #48 and #49.",
+    "descriptionKo": "세하스 103기 #48, #49에서 방문한 야키니쿠 전문점입니다."
   },
   {
     "id": "tk-kandamyojin",
@@ -2885,7 +3392,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Kanda-Myojin_2012.JPG/960px-Kanda-Myojin_2012.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Kanda-Myojin_2012.JPG/960px-Kanda-Myojin_2012.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "UR【365 Days】梢（隨神門）、UR【Celebration！】花帆（男坂）、UR【WAWO！】姫芽（正面）の聖地。活動記録 105期 第2話 PART8 にも登場。",
+    "descriptionEn": "Card art location for UR [365 Days] Kozue (main gate), UR [Celebration!] Kaho (Otokozaka stairs), and UR [WAWO!] Hime (front view); also appears in Activity Record 105th Term Ep. 2 Part 8.",
+    "descriptionKo": "UR 【365 Days】 코즈에(정문), UR 【Celebration!】 카호(오토코자카), UR 【WAWO!】 히메(정면) 카드 배경지이며, 활동기록 105기 2화 Part 8에도 등장합니다."
   },
   {
     "id": "tk-okashiland",
@@ -2900,7 +3410,10 @@
     "hours": "9:00-21:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Underground_path_connecting_for_First_Avenue_Tokyo_Station_.jpg/960px-Underground_path_connecting_for_First_Avenue_Tokyo_Station_.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Underground_path_connecting_for_First_Avenue_Tokyo_Station_.jpg/960px-Underground_path_connecting_for_First_Avenue_Tokyo_Station_.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "descriptionJa": "2025年5月29日の With×Meets で、小鈴が東京に行ったら巨大ラムネを買いたいと話していた場所。",
+    "descriptionEn": "Spot mentioned by Kosuzu in the May 29, 2025 With×Meets as where she wants to buy a giant Ramune candy when visiting Tokyo.",
+    "descriptionKo": "2025년 5월 29일 With×Meets에서 코스즈가 도쿄에 가면 초대형 라무네 사탕을 사고 싶다고 언급한 장소입니다."
   },
   {
     "id": "tk-satosample",
@@ -2917,7 +3430,10 @@
       "Fri"
     ],
     "status": "removed",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "descriptionJa": "SR【365 Days】綴理のカードイラスト聖地（店舗移転により陳列が変わったため、同じ構図での撮影は不可）。",
+    "descriptionEn": "Card art location for SR [365 Days] Tsuzuri (the shop has since relocated and changed its display, so the exact same view can no longer be photographed).",
+    "descriptionKo": "SR 【365 Days】 츠즈리 카드 일러스트 배경지입니다(매장 이전으로 진열이 바뀌어 동일한 구도로 촬영하기는 어렵습니다)."
   },
   {
     "id": "tk-ameshin",
@@ -2935,7 +3451,10 @@
     ],
     "reservationRequired": true,
     "status": "open",
-    "image": "https://i.ytimg.com/vi/3IlltDxZQtM/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/3IlltDxZQtM/hqdefault.jpg",
+    "descriptionJa": "せーはす 103期 #13 でスリーズブーケが飴細工体験をしたお店（体験は要予約）。",
+    "descriptionEn": "Shop where Cerise Bouquet tried traditional candy sculpting in Sehasu 103rd Term #13 (reservation required for workshops).",
+    "descriptionKo": "세하스 103기 #13에서 스리즈 부케가 수제 사탕 공예 체험을 한 가게입니다(체험은 예약 필수)."
   },
   {
     "id": "tk-okachimachi",
@@ -2950,7 +3469,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/JROkachimachiStation-northexit-2018-3-11.jpg/960px-JROkachimachiStation-northexit-2018-3-11.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/JROkachimachiStation-northexit-2018-3-11.jpg/960px-JROkachimachiStation-northexit-2018-3-11.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "徒町小鈴（小鈴）を好きにならない人なんている？",
+    "descriptionEn": "Who could resist visiting a station sharing its name with Kosuzu Kachimachi?",
+    "descriptionKo": "카치마치 코스즈(코스즈)를 좋아하지 않는 사람이 있을까요?"
   },
   {
     "id": "tk-hulic-hall",
@@ -2965,7 +3487,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Yurakucho-hankyu_sep2006.jpg/960px-Yurakucho-hankyu_sep2006.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Yurakucho-hankyu_sep2006.jpg/960px-Yurakucho-hankyu_sep2006.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "みらくらぱーく！ラジオの公開録音会場。",
+    "descriptionEn": "Venue for the Mira-Cra Park! Radio public recording.",
+    "descriptionKo": "미라크라 파크! 라디오 공개 녹음 행사장입니다."
   },
   {
     "id": "tk-ryogoku",
@@ -2980,7 +3505,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Ryogoku_Kokugikan_%28taken_from_Kokugikan_Street%29.jpg/960px-Ryogoku_Kokugikan_%28taken_from_Kokugikan_Street%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Ryogoku_Kokugikan_%28taken_from_Kokugikan_Street%29.jpg/960px-Ryogoku_Kokugikan_%28taken_from_Kokugikan_Street%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "3rd FMT の会場。",
+    "descriptionEn": "Venue for the 3rd FMT.",
+    "descriptionKo": "3rd FMT 공연장입니다."
   },
   {
     "id": "tk-kinshicho",
@@ -2995,7 +3523,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/%E9%8C%A6%E7%B3%B8%E7%94%BA%E9%A7%85%E5%8D%97%E5%8F%A3%28TERMINA%29.jpg/960px-%E9%8C%A6%E7%B3%B8%E7%94%BA%E9%A7%85%E5%8D%97%E5%8F%A3%28TERMINA%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/%E9%8C%A6%E7%B3%B8%E7%94%BA%E9%A7%85%E5%8D%97%E5%8F%A3%28TERMINA%29.jpg/960px-%E9%8C%A6%E7%B3%B8%E7%94%BA%E9%A7%85%E5%8D%97%E5%8F%A3%28TERMINA%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "『ハッピー至上主義！』の歌詞「禁止条例」との語呂合わせから、ファンの間で自発的に聖地となった駅。",
+    "descriptionEn": "Became an unofficial fan pilgrimage spot due to the pun between \"Kinshichō\" and \"kinshi jōrei\" (prohibition ordinance) in the lyrics of \"Happy Shijō Shugi!\".",
+    "descriptionKo": "『해피 지상주의!』의 가사 '금지 조례(킨시죠레이)'와의 발음 유희 덕분에 팬들 사이에서 자발적으로 성지가 된 역입니다."
   },
   {
     "id": "tk-menya-tsuzuri",
@@ -3010,7 +3541,10 @@
     "hours": "11:30-15:00, 17:30-0:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "image": "https://upload.wikimedia.org/wikipedia/commons/8/87/Laforet-Harajuku-Tokyo-01.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "descriptionJa": "綴理と同じ「綴」を名に冠するラーメン店。店内には小さな蓮ノ空展示コーナーがある。",
+    "descriptionEn": "Ramen shop sharing the name \"Tsuzuri\" with Tsuzuri; features a small Hasunosora display corner inside.",
+    "descriptionKo": "츠즈리와 같은 이름(綴)을 가진 라멘집으로, 매장 안에 작은 하스노소라 전시 공간이 마련되어 있습니다."
   },
   {
     "id": "tk-nyankuru-kamata",
@@ -3025,7 +3559,10 @@
     "hours": "平日 11:00-13:00；周末 11:00-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/9HA1NAEg-Nw/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/9HA1NAEg-Nw/hqdefault.jpg",
+    "descriptionJa": "せーはす 103期 #14 で DOLLCHESTRA が猫と触れ合った猫カフェ。",
+    "descriptionEn": "Cat cafe where DOLLCHESTRA spent time with cats in Sehasu 103rd Term #14.",
+    "descriptionKo": "세하스 103기 #14에서 DOLLCHESTRA가 고양이들과 놀았던 고양이 카페입니다."
   },
   {
     "id": "tk-ac-batting-kamata",
@@ -3040,7 +3577,10 @@
     "hours": "现已停业",
     "closedDays": [],
     "status": "closed_permanently",
-    "image": "https://i.ytimg.com/vi/yaX490hY9ZQ/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/yaX490hY9ZQ/hqdefault.jpg",
+    "descriptionJa": "せーはす 103期 #15 でみらくらぱーく！が訪れたバッティングセンター（現在は閉店）。",
+    "descriptionEn": "Batting center visited by Mira-Cra Park! in Sehasu 103rd Term #15 (now permanently closed).",
+    "descriptionKo": "세하스 103기 #15에서 미라크라 파크!가 방문한 배팅 센터입니다(현재 폐업)."
   },
   {
     "id": "tk-keihinjima",
@@ -3057,7 +3597,10 @@
       "Sun"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/p01v-er31IU/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/p01v-er31IU/hqdefault.jpg",
+    "descriptionJa": "せーはす 104期 #17〜#22 で運動会が開催された体育館。",
+    "descriptionEn": "Gymnasium where the sports festival was held in Sehasu 104th Term #17–22.",
+    "descriptionKo": "세하스 104기 #17~22에서 운동회가 열린 체육관입니다."
   },
   {
     "id": "tk-taneya",
@@ -3072,7 +3615,10 @@
     "hours": "8:00-20:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/w3ZDm8Fxp9s/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/w3ZDm8Fxp9s/hqdefault.jpg",
+    "descriptionJa": "せーはす 105期 #13 でここなとふーちゃんが訪れた駄菓子屋。",
+    "descriptionEn": "Snack shop visited by Kokona and Fu-chan in Sehasu 105th Term #13.",
+    "descriptionKo": "세하스 105기 #13에서 코코나와 후짱이 방문한 과자 가게입니다."
   },
   {
     "id": "tk-ajinomoto-futsal",
@@ -3087,7 +3633,10 @@
     "hours": "需租借场地",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/VI9cu-5Zb6c/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/VI9cu-5Zb6c/hqdefault.jpg",
+    "descriptionJa": "せーはす 103期 #5〜#8 で運動能力チェックとチームワーク力チェックを行った場所。",
+    "descriptionEn": "Venue where the athletic ability check and teamwork check took place in Sehasu 103rd Term #5–8.",
+    "descriptionKo": "세하스 103기 #5~8에서 운동 능력 체크와 팀워크력 체크를 진행한 장소입니다."
   },
   {
     "id": "tk-keio-arena",
@@ -3102,7 +3651,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/EASL_2025-26_season_Group_C_%E3%82%A2%E3%83%AB%E3%83%90%E3%83%AB%E3%82%AF%E6%9D%B1%E4%BA%AC_vs_%D0%A5%D0%B0%D1%81%D1%8B%D0%BD_%D0%A5%D2%AF%D0%BB%D1%8D%D0%B3%D2%AF%D2%AF%D0%B4_%E4%BA%AC%E7%8E%8B%E3%82%A2%E3%83%AA%E3%83%BC%E3%83%8ATOKYO_2025%E5%B9%B410%E6%9C%888%E6%97%A5%E3%81%AE%E6%9D%B1%E4%BA%AC%E9%83%BD_202510081716_IMG_6143.jpg/960px-EASL_2025-26_season_Group_C_%E3%82%A2%E3%83%AB%E3%83%90%E3%83%AB%E3%82%AF%E6%9D%B1%E4%BA%AC_vs_%D0%A5%D0%B0%D1%81%D1%8B%D0%BD_%D0%A5%D2%AF%D0%BB%D1%8D%D0%B3%D2%AF%D2%AF%D0%B4_%E4%BA%AC%E7%8E%8B%E3%82%A2%E3%83%AA%E3%83%BC%E3%83%8ATOKYO_2025%E5%B9%B410%E6%9C%888%E6%97%A5%E3%81%AE%E6%9D%B1%E4%BA%AC%E9%83%BD_202510081716_IMG_6143.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/EASL_2025-26_season_Group_C_%E3%82%A2%E3%83%AB%E3%83%90%E3%83%AB%E3%82%AF%E6%9D%B1%E4%BA%AC_vs_%D0%A5%D0%B0%D1%81%D1%8B%D0%BD_%D0%A5%D2%AF%D0%BB%D1%8D%D0%B3%D2%AF%D2%AF%D0%B4_%E4%BA%AC%E7%8E%8B%E3%82%A2%E3%83%AA%E3%83%BC%E3%83%8ATOKYO_2025%E5%B9%B410%E6%9C%888%E6%97%A5%E3%81%AE%E6%9D%B1%E4%BA%AC%E9%83%BD_202510081716_IMG_6143.jpg/960px-EASL_2025-26_season_Group_C_%E3%82%A2%E3%83%AB%E3%83%90%E3%83%AB%E3%82%AF%E6%9D%B1%E4%BA%AC_vs_%D0%A5%D0%B0%D1%81%D1%8B%D0%BD_%D0%A5%D2%AF%D0%BB%D1%8D%D0%B3%D2%AF%D2%AF%D0%B4_%E4%BA%AC%E7%8E%8B%E3%82%A2%E3%83%AA%E3%83%BC%E3%83%8ATOKYO_2025%E5%B9%B410%E6%9C%888%E6%97%A5%E3%81%AE%E6%9D%B1%E4%BA%AC%E9%83%BD_202510081716_IMG_6143.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 1st Live 東京公演の会場。",
+    "descriptionEn": "Venue for the Hasunosora 1st Live Tokyo concert.",
+    "descriptionKo": "하스노소라 1st Live 도쿄 공연장입니다."
   },
   {
     "id": "tk-tachikawa-north",
@@ -3118,7 +3670,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Tachikawa_sta_N_20210725.jpg/960px-Tachikawa_sta_N_20210725.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Tachikawa_sta_N_20210725.jpg/960px-Tachikawa_sta_N_20210725.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "UR【ジョーショーキリュー】瑠璃乃のカードイラスト聖地。お散歩日記『藤島慈、史上最大の戦い』にも登場（実際の場所は北口上方の歩道橋上）。",
+    "descriptionEn": "Card art location for UR [Joushou Kiryuu] Rurino; also appears in Megumi's Osanpo Nikki \"Fujishima Megumi, Shijō Saidai no Tatakai\" (exact spot is on the pedestrian deck above the North Exit).",
+    "descriptionKo": "UR 【상승기류(ジョーショーキリュー)】 루리노 카드 일러스트 배경지이자, 메구미 산책 일기 『후지시마 메구미, 사상 최대의 싸움』에도 등장합니다(실제 위치는 북쪽 출구 위 육교)."
   },
   {
     "id": "tk-tachikawa-stage",
@@ -3133,7 +3688,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Tachikawa_Stage_Garden_Logo.svg/960px-Tachikawa_Stage_Garden_Logo.svg.png?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Tachikawa_Stage_Garden_Logo.svg/960px-Tachikawa_Stage_Garden_Logo.svg.png?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 3rd Live Tour みらくらぱーく！公演の会場。",
+    "descriptionEn": "Venue for the Hasunosora 3rd Live Tour Mira-Cra Park! concert.",
+    "descriptionKo": "하스노소라 3rd Live Tour 미라크라 파크! 공연장입니다."
   },
   {
     "id": "tk-makuhari",
@@ -3148,7 +3706,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Makuhari_Messe%2C_North_hall_1%28cropped%29.jpg/960px-Makuhari_Messe%2C_North_hall_1%28cropped%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Makuhari_Messe%2C_North_hall_1%28cropped%29.jpg/960px-Makuhari_Messe%2C_North_hall_1%28cropped%29.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 2nd Live 千葉公演の会場。",
+    "descriptionEn": "Venue for the Hasunosora 2nd Live Chiba concert.",
+    "descriptionKo": "하스노소라 2nd Live 치바 공연장입니다."
   },
   {
     "id": "tk-doitsumura",
@@ -3163,7 +3724,10 @@
     "hours": "9:30-17:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/%E3%83%89%E3%82%A4%E3%83%84%E6%9D%91%E3%82%A4%E3%83%AB%E3%83%9F.jpg/960px-%E3%83%89%E3%82%A4%E3%83%84%E6%9D%91%E3%82%A4%E3%83%AB%E3%83%9F.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/%E3%83%89%E3%82%A4%E3%83%84%E6%9D%91%E3%82%A4%E3%83%AB%E3%83%9F.jpg/960px-%E3%83%89%E3%82%A4%E3%83%84%E6%9D%91%E3%82%A4%E3%83%AB%E3%83%9F.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "1st Live BD 特典のせーはす特別編で訪れたテーマパーク（せーはす 104期 #23 にも一部収録）。",
+    "descriptionEn": "Theme park visited in the 1st Live Blu-ray Sehasu special (partially featured in Sehasu 104th Term #23).",
+    "descriptionKo": "1st Live BD 특전 세하스 특별편에서 방문한 테마파크입니다(세하스 104기 #23에도 일부 수록)."
   },
   {
     "id": "tk-palmvillage",
@@ -3178,7 +3742,10 @@
     "hours": "预约制",
     "closedDays": [],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/O0C2MY0zHq8/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/O0C2MY0zHq8/hqdefault.jpg",
+    "descriptionJa": "せーはす 103期 #16〜#20 でサマーパーティーを開催した場所。",
+    "descriptionEn": "Location where the summer party was held in Sehasu 103rd Term #16–20.",
+    "descriptionKo": "세하스 103기 #16~20에서 서머 파티를 연 장소입니다."
   },
   {
     "id": "tk-yokohama-arena",
@@ -3193,7 +3760,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Yokohama_Arena%2C_2026.jpg/960px-Yokohama_Arena%2C_2026.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Yokohama_Arena%2C_2026.jpg/960px-Yokohama_Arena%2C_2026.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 3rd Live Tour 全員公演の会場。",
+    "descriptionEn": "Venue for the Hasunosora 3rd Live Tour full-cast concert.",
+    "descriptionKo": "하스노소라 3rd Live Tour 전원 공연장입니다."
   },
   {
     "id": "tk-k-arena",
@@ -3208,7 +3778,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/K-arena_yokohama_logo.svg/960px-K-arena_yokohama_logo.svg.png?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/K-arena_yokohama_logo.svg/960px-K-arena_yokohama_logo.svg.png?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 4th Live 卒業公演の会場。",
+    "descriptionEn": "Venue for the Hasunosora 4th Live Graduation concert.",
+    "descriptionKo": "하스노소라 4th Live 졸업 라이브 공연장입니다."
   },
   {
     "id": "tk-kannonzaki",
@@ -3223,7 +3796,10 @@
     "hours": "平日 9:00-16:00；周末 8:30-16:00",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Kannonzaki_Lighthouse.jpg/960px-Kannonzaki_Lighthouse.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Kannonzaki_Lighthouse.jpg/960px-Kannonzaki_Lighthouse.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "『Proof』ジャケット写真に描かれた灯台のモデル。",
+    "descriptionEn": "Real-life lighthouse featured on the cover art of \"Proof\".",
+    "descriptionKo": "『Proof』 앨범 재킷에 등장하는 등대의 모티브입니다."
   },
   {
     "id": "tk-moffle-sagamihara",
@@ -3240,7 +3816,10 @@
       "Mon"
     ],
     "status": "open",
-    "image": "https://i.ytimg.com/vi/6lbgytfTEYM/hqdefault.jpg"
+    "image": "https://i.ytimg.com/vi/6lbgytfTEYM/hqdefault.jpg",
+    "descriptionJa": "せーはす 105期 #14 でかんかんとりんが大型犬と触れ合ったカフェ。",
+    "descriptionEn": "Large-dog cafe visited by Kankan and Rin in Sehasu 105th Term #14.",
+    "descriptionKo": "세하스 105기 #14에서 칸칸과 린이 대형견들과 교감한 카페입니다."
   },
   {
     "id": "jp-century-hall",
@@ -3255,7 +3834,10 @@
     "hours": "临时休业至 2027/3/31",
     "closedDays": [],
     "status": "renovating",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Nagoya_Congress_Center_in_Shirotori_Park_%281%29%2C_Atsuta-nishimachi_Atsuta_Ward_Nagoya_2022.jpg/960px-Nagoya_Congress_Center_in_Shirotori_Park_%281%29%2C_Atsuta-nishimachi_Atsuta_Ward_Nagoya_2022.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Nagoya_Congress_Center_in_Shirotori_Park_%281%29%2C_Atsuta-nishimachi_Atsuta_Ward_Nagoya_2022.jpg/960px-Nagoya_Congress_Center_in_Shirotori_Park_%281%29%2C_Atsuta-nishimachi_Atsuta_Ward_Nagoya_2022.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 3rd Live Tour スリーズブーケ公演の会場（2027年3月31日まで一時休館中）。",
+    "descriptionEn": "Venue for the Hasunosora 3rd Live Tour Cerise Bouquet concert (temporarily closed until March 31, 2027).",
+    "descriptionKo": "하스노소라 3rd Live Tour 스리즈 부케 공연장입니다(2027년 3월 31일까지 임시 휴관)."
   },
   {
     "id": "jp-mirai-tower",
@@ -3270,7 +3852,10 @@
     "hours": "全天开放",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/View_of_Nagoya_TV_Tower_%283%29%2C_Nishiki_Naka_Ward_Nagoya_2020.jpg/960px-View_of_Nagoya_TV_Tower_%283%29%2C_Nishiki_Naka_Ward_Nagoya_2020.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/View_of_Nagoya_TV_Tower_%283%29%2C_Nishiki_Naka_Ward_Nagoya_2020.jpg/960px-View_of_Nagoya_TV_Tower_%283%29%2C_Nishiki_Naka_Ward_Nagoya_2020.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "UR【ハナムスビ】花帆のカードイラスト聖地。撮影スポットは久屋大通公園内。",
+    "descriptionEn": "Card art location for UR [Hanamusubi] Kaho; the photo spot is inside Hisaya-odori Park.",
+    "descriptionKo": "UR 【하나무스비】 카호 카드 일러스트 배경지로, 촬영 위치는 히사야오도리 공원 안입니다."
   },
   {
     "id": "jp-aichi-sky-expo",
@@ -3285,7 +3870,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Aichi_sky_expo1.jpg/960px-Aichi_sky_expo1.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Aichi_sky_expo1.jpg/960px-Aichi_sky_expo1.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 1st Live 名古屋公演の会場。",
+    "descriptionEn": "Venue for the Hasunosora 1st Live Nagoya concert.",
+    "descriptionKo": "하스노소라 1st Live 나고야 공연장입니다."
   },
   {
     "id": "jp-orix-theater",
@@ -3300,7 +3888,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/ORIX_Theater.JPG/960px-ORIX_Theater.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/ORIX_Theater.JPG/960px-ORIX_Theater.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 3rd Live Tour DOLLCHESTRA 公演の会場。",
+    "descriptionEn": "Venue for the Hasunosora 3rd Live Tour DOLLCHESTRA concert.",
+    "descriptionKo": "하스노소라 3rd Live Tour DOLLCHESTRA 공연장입니다."
   },
   {
     "id": "jp-hepfive",
@@ -3316,7 +3907,10 @@
     "hours": "11:00-22:45",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/HEP_in_201409.JPG/960px-HEP_in_201409.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/HEP_in_201409.JPG/960px-HEP_in_201409.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "UR【バアドケージ】小鈴のカードイラスト聖地。撮影スポットは阪急サン広場付近（34°42'12.7\"N 135°29'57.5\"E）。",
+    "descriptionEn": "Card art location for UR [Birdcage] Kosuzu; the photo spot is near Hankyu Sun Square (34°42'12.7\"N 135°29'57.5\"E).",
+    "descriptionKo": "UR 【버드케이지】 코스즈 카드 일러스트 배경지로, 촬영 위치는 한큐 산 히로바 부근(34°42'12.7\"N 135°29'57.5\"E)입니다."
   },
   {
     "id": "jp-world-hall",
@@ -3331,7 +3925,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/World_Memorial_Hall.JPG/960px-World_Memorial_Hall.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/World_Memorial_Hall.JPG/960px-World_Memorial_Hall.JPG?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 2nd Live 兵庫公演の会場。",
+    "descriptionEn": "Venue for the Hasunosora 2nd Live Hyogo concert.",
+    "descriptionKo": "하스노소라 2nd Live 효고 공연장입니다."
   },
   {
     "id": "jp-glion-arena",
@@ -3346,7 +3943,10 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/GLION_ARENA_KOBE_20250813.jpg/960px-GLION_ARENA_KOBE_20250813.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/GLION_ARENA_KOBE_20250813.jpg/960px-GLION_ARENA_KOBE_20250813.jpg?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 4th Live 兵庫公演の会場。",
+    "descriptionEn": "Venue for the Hasunosora 4th Live Hyogo concert.",
+    "descriptionKo": "하스노소라 4th Live 효고 공연장입니다."
   },
   {
     "id": "jp-kobe-frantz",
@@ -3361,7 +3961,10 @@
     "hours": "各分店不同",
     "closedDays": [],
     "status": "open",
-    "image": "https://frantz.co.jp/images/ogp.png"
+    "image": "https://frantz.co.jp/images/ogp.png",
+    "descriptionJa": "蓮ノ空 2nd Live 兵庫公演のMCで話題になった「神戸魔法の壺プリン」のお店。",
+    "descriptionEn": "Shop behind the \"Kobe Magic Pot Pudding\" mentioned during the MC at the Hasunosora 2nd Live Hyogo concert.",
+    "descriptionKo": "하스노소라 2nd Live 효고 공연 MC에서 언급된 '고베 마법의 항아리 푸딩' 가게입니다."
   },
   {
     "id": "jp-nishinippon",
@@ -3376,6 +3979,9 @@
     "hours": "以活动为准",
     "closedDays": [],
     "status": "open",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Wards_of_Kitakyushu_Ja.svg/960px-Wards_of_Kitakyushu_Ja.svg.png?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Wards_of_Kitakyushu_Ja.svg/960px-Wards_of_Kitakyushu_Ja.svg.png?utm_source=ja.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "descriptionJa": "蓮ノ空 1st Live 福岡公演の会場。",
+    "descriptionEn": "Venue for the Hasunosora 1st Live Fukuoka concert.",
+    "descriptionKo": "하스노소라 1st Live 후쿠오카 공연장입니다."
   }
 ]
