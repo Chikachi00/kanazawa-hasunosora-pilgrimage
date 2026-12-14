@@ -6,7 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.view.WindowCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -95,6 +97,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -117,6 +120,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -126,6 +130,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import kotlin.math.roundToInt
 import com.chikachi.hasunosora.pilgrimage.R
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
@@ -1951,8 +1956,28 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         lightboxImages = emptyList()
                     }
                 },
-                properties = DialogProperties(usePlatformDefaultWidth = false)
+                properties = DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false
+                )
             ) {
+                val dialogView = LocalView.current
+                val dialogWindow = (dialogView.parent as? DialogWindowProvider)?.window
+                SideEffect {
+                    dialogWindow?.let { w ->
+                        w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                        w.setDimAmount(0f)
+                        @Suppress("DEPRECATION")
+                        w.statusBarColor = android.graphics.Color.TRANSPARENT
+                        @Suppress("DEPRECATION")
+                        w.navigationBarColor = android.graphics.Color.TRANSPARENT
+                        WindowCompat.setDecorFitsSystemWindows(w, false)
+                        WindowCompat.getInsetsController(w, w.decorView).apply {
+                            isAppearanceLightStatusBars = false
+                            isAppearanceLightNavigationBars = false
+                        }
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -2134,7 +2159,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .navigationBarsPadding()
-                                    .padding(top = 12.dp),
+                                    .padding(top = 12.dp, bottom = 12.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(
