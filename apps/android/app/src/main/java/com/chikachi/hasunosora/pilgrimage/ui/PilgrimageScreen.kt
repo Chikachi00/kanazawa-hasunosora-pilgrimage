@@ -9,6 +9,8 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -61,12 +63,14 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -85,8 +89,10 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -94,6 +100,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -318,6 +325,45 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var pendingImageAction by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var historySpot by remember { mutableStateOf<Spot?>(null) }
     var spotHistoryLogs by remember { mutableStateOf<List<SpotEditLogItem>>(emptyList()) }
+    var uploadingSpotMedia by remember { mutableStateOf(false) }
+    var showSpotMediaManager by remember { mutableStateOf(false) }
+    var spotImageUrlInput by remember { mutableStateOf("") }
+
+    LaunchedEffect(selectedSpot?.id) {
+        showSpotMediaManager = false
+        spotImageUrlInput = ""
+    }
+
+    fun applySpotMediaUpdate(spotId: String, updatedUrls: List<String>) {
+        globalMediaOverrides = globalMediaOverrides + (spotId to updatedUrls)
+        selectedSpot?.let { cur ->
+            if (cur.id == spotId) {
+                selectedSpot = cur.copy(
+                    image = updatedUrls.firstOrNull() ?: cur.image,
+                    gallery = updatedUrls
+                )
+            }
+        }
+    }
+
+    val spotImagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetMultipleContents()
+    ) { uris ->
+        val targetSpot = selectedSpot
+        if (uris.isEmpty() || targetSpot == null || uploadingSpotMedia) return@rememberLauncherForActivityResult
+        uploadingSpotMedia = true
+        scope.launch {
+            val existing = globalMediaOverrides[targetSpot.id] ?: emptyList()
+            val res = repository.uploadSpotImagesFromUris(targetSpot, existing, uris)
+            uploadingSpotMedia = false
+            res.onSuccess { updated ->
+                applySpotMediaUpdate(targetSpot.id, updated)
+                Toast.makeText(context, "已上传 ${uris.size} 张图片并全端同步", Toast.LENGTH_SHORT).show()
+            }.onFailure { err ->
+                Toast.makeText(context, err.message ?: "上传失败", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     var loadingSpotHistory by remember { mutableStateOf(false) }
 
     LaunchedEffect(historySpot?.id) {
@@ -1551,6 +1597,242 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         .width(if (galleryUrls.size > 1) 268.dp else 320.dp)
                                         .height(176.dp)
                                 )
+                            }
+                        }
+                    }
+
+                    // Admin / Collaborator Photo Upload & Gallery Manager (synced to Supabase)
+                    if (adminRole != null) {
+                        val uploadedUrls = globalMediaOverrides[detailSpot.id] ?: emptyList()
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFFFFF1F2),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(14.dp))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Button(
+                                        onClick = { spotImagePickerLauncher.launch("image/*") },
+                                        enabled = !uploadingSpotMedia,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Color(0xFFE11D48),
+                                            contentColor = Color.White
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        shape = RoundedCornerShape(999.dp),
+                                        modifier = Modifier.height(34.dp)
+                                    ) {
+                                        if (uploadingSpotMedia) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(14.dp),
+                                                strokeWidth = 2.dp,
+                                                color = Color.White
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("上传中...", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Default.AddPhotoAlternate,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                            Spacer(Modifier.width(5.dp))
+                                            Text("从相册加图", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = { showSpotMediaManager = !showSpotMediaManager },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        shape = RoundedCornerShape(999.dp),
+                                        modifier = Modifier.height(34.dp)
+                                    ) {
+                                        Text(
+                                            text = if (showSpotMediaManager) "收起管理" else "管理图库 (${uploadedUrls.size})",
+                                            fontSize = 12.sp,
+                                            color = Color(0xFF9F1239),
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+
+                                AnimatedVisibility(visible = showSpotMediaManager) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (uploadedUrls.isNotEmpty()) {
+                                            uploadedUrls.forEachIndexed { idx, imgUrl ->
+                                                Surface(
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    color = Color.White,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(6.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        RemoteSpotImageCard(
+                                                            url = imgUrl,
+                                                            badgeText = if (idx == 0) "封面" else "${idx + 1}",
+                                                            placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
+                                                            onClick = {
+                                                                lightboxImages = uploadedUrls
+                                                                lightboxIndex = idx
+                                                                lightboxTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
+                                                                lightboxSpotId = detailSpot.id
+                                                            },
+                                                            onLongClick = {},
+                                                            modifier = Modifier
+                                                                .width(68.dp)
+                                                                .height(48.dp)
+                                                        )
+
+                                                        Column(modifier = Modifier.weight(1f)) {
+                                                            Text(
+                                                                text = if (idx == 0) "当前封面图" else "图库第 ${idx + 1} 张",
+                                                                fontSize = 12.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = Color(0xFF0F172A)
+                                                            )
+                                                            Text(
+                                                                text = if (idx == 0) "地图与列表优先显示" else "可设为封面或删除",
+                                                                fontSize = 10.sp,
+                                                                color = Color(0xFF64748B)
+                                                            )
+                                                        }
+
+                                                        if (idx > 0) {
+                                                            IconButton(
+                                                                enabled = !uploadingSpotMedia,
+                                                                onClick = {
+                                                                    uploadingSpotMedia = true
+                                                                    scope.launch {
+                                                                        val reordered = listOf(imgUrl) + uploadedUrls.filterIndexed { i, _ -> i != idx }
+                                                                        val res = repository.saveSpotGalleryWithLog(
+                                                                            spot = detailSpot,
+                                                                            updatedUrls = reordered,
+                                                                            action = "set_cover",
+                                                                            summary = "手机端将第 ${idx + 1} 张图片设为封面"
+                                                                        )
+                                                                        uploadingSpotMedia = false
+                                                                        res.onSuccess { updated ->
+                                                                            applySpotMediaUpdate(detailSpot.id, updated)
+                                                                            Toast.makeText(context, "已设为封面", Toast.LENGTH_SHORT).show()
+                                                                        }.onFailure { err ->
+                                                                            Toast.makeText(context, err.message ?: "操作失败", Toast.LENGTH_SHORT).show()
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ) {
+                                                                Icon(
+                                                                    imageVector = Icons.Default.Star,
+                                                                    contentDescription = "设为封面",
+                                                                    tint = Color(0xFFF59E0B),
+                                                                    modifier = Modifier.size(20.dp)
+                                                                )
+                                                            }
+                                                        }
+
+                                                        if (uploadedUrls.size > 1) {
+                                                            IconButton(
+                                                                enabled = !uploadingSpotMedia,
+                                                                onClick = {
+                                                                    uploadingSpotMedia = true
+                                                                    scope.launch {
+                                                                        val remaining = uploadedUrls.filterIndexed { i, _ -> i != idx }
+                                                                        val res = repository.saveSpotGalleryWithLog(
+                                                                            spot = detailSpot,
+                                                                            updatedUrls = remaining,
+                                                                            action = "delete_image",
+                                                                            summary = "手机端删除了 1 张图片（剩余 ${remaining.size} 张）"
+                                                                        )
+                                                                        uploadingSpotMedia = false
+                                                                        res.onSuccess { updated ->
+                                                                            applySpotMediaUpdate(detailSpot.id, updated)
+                                                                            Toast.makeText(context, "已删除该图片", Toast.LENGTH_SHORT).show()
+                                                                        }.onFailure { err ->
+                                                                            Toast.makeText(context, err.message ?: "删除失败", Toast.LENGTH_SHORT).show()
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ) {
+                                                                Icon(
+                                                                    imageVector = Icons.Default.DeleteOutline,
+                                                                    contentDescription = "删除图片",
+                                                                    tint = Color(0xFFDC2626),
+                                                                    modifier = Modifier.size(20.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            Text(
+                                                text = "当前为默认缩略图，点上方「从相册加图」上传高清图后将自动替换。",
+                                                fontSize = 11.sp,
+                                                color = Color(0xFF9F1239)
+                                            )
+                                        }
+
+                                        // Quick URL paste option
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            OutlinedTextField(
+                                                value = spotImageUrlInput,
+                                                onValueChange = { spotImageUrlInput = it },
+                                                placeholder = { Text("或粘贴图片链接 https://...", fontSize = 11.sp) },
+                                                singleLine = true,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Button(
+                                                enabled = !uploadingSpotMedia && spotImageUrlInput.trim().startsWith("http"),
+                                                onClick = {
+                                                    val newUrl = spotImageUrlInput.trim()
+                                                    uploadingSpotMedia = true
+                                                    scope.launch {
+                                                        val merged = (uploadedUrls + newUrl).distinct()
+                                                        val res = repository.saveSpotGalleryWithLog(
+                                                            spot = detailSpot,
+                                                            updatedUrls = merged,
+                                                            action = "add_image_url",
+                                                            summary = "手机端通过链接添加了 1 张图片（共 ${merged.size} 张）"
+                                                        )
+                                                        uploadingSpotMedia = false
+                                                        res.onSuccess { updated ->
+                                                            spotImageUrlInput = ""
+                                                            applySpotMediaUpdate(detailSpot.id, updated)
+                                                            Toast.makeText(context, "已添加图片链接", Toast.LENGTH_SHORT).show()
+                                                        }.onFailure { err ->
+                                                            Toast.makeText(context, err.message ?: "添加失败", Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    }
+                                                },
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = Color(0xFF0F172A),
+                                                    contentColor = Color.White
+                                                ),
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                                shape = RoundedCornerShape(10.dp)
+                                            ) {
+                                                Text("添加", fontSize = 12.sp)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

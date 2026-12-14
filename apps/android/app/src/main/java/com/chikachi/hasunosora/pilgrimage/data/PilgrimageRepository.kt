@@ -365,6 +365,97 @@ class PilgrimageRepository(private val context: Context) {
         }
     }
 
+    suspend fun uploadSpotImagesFromUris(
+        spot: Spot,
+        existingUrls: List<String>,
+        uris: List<Uri>
+    ): Result<List<String>> {
+        if (uris.isEmpty()) return Result.failure(IllegalArgumentException("未选择任何图片"))
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录管理员/协作者账号"))
+
+        val uploadedUrls = mutableListOf<String>()
+        for (uri in uris) {
+            val jpegBytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    val raw = context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream)
+                    } ?: error("无法读取所选图片")
+                    val maxSide = 1920
+                    val longest = maxOf(raw.width, raw.height).coerceAtLeast(1)
+                    val scaled = if (longest > maxSide) {
+                        val ratio = maxSide.toFloat() / longest.toFloat()
+                        val w = (raw.width * ratio).toInt().coerceAtLeast(1)
+                        val h = (raw.height * ratio).toInt().coerceAtLeast(1)
+                        Bitmap.createScaledBitmap(raw, w, h, true)
+                    } else {
+                        raw
+                    }
+                    val out = ByteArrayOutputStream()
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 88, out)
+                    if (scaled !== raw) scaled.recycle()
+                    raw.recycle()
+                    out.toByteArray()
+                }
+            }.getOrElse { return Result.failure(it) }
+
+            var uploadRes = supabase.uploadSpotImage(session.accessToken, spot.id, jpegBytes)
+            if (uploadRes.isFailure && uploadRes.exceptionOrNull()?.message?.contains("(401)") == true) {
+                val fresh = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                    ?: return Result.failure(IllegalStateException("登录已过期，请重新登录"))
+                session = fresh
+                uploadRes = supabase.uploadSpotImage(session.accessToken, spot.id, jpegBytes)
+            }
+            val url = uploadRes.getOrElse { return Result.failure(it) }
+            uploadedUrls.add(url)
+        }
+
+        // Put newly uploaded photos at the front if spot only had default image or append cleanly
+        val merged = (existingUrls + uploadedUrls).distinct()
+        return saveSpotGalleryWithLog(
+            spot = spot,
+            updatedUrls = merged,
+            action = "upload_image",
+            summary = "手机端上传了 ${uploadedUrls.size} 张实景图（共 ${merged.size} 张）"
+        )
+    }
+
+    suspend fun saveSpotGalleryWithLog(
+        spot: Spot,
+        updatedUrls: List<String>,
+        action: String,
+        summary: String
+    ): Result<List<String>> {
+        val clean = updatedUrls.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        if (clean.isEmpty()) return Result.failure(IllegalArgumentException("至少需要保留 1 张图片"))
+
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录管理员/协作者账号"))
+
+        var saveRes = supabase.saveGlobalSpotGallery(session.accessToken, spot.id, clean, session.userId)
+        if (saveRes.isFailure && saveRes.exceptionOrNull()?.message?.contains("(401)") == true) {
+            val fresh = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期，请重新登录"))
+            session = fresh
+            saveRes = supabase.saveGlobalSpotGallery(session.accessToken, spot.id, clean, session.userId)
+        }
+        saveRes.getOrElse { return Result.failure(it) }
+
+        val prof = profileFlow.first()
+        val spotTitle = spot.nameZh.ifBlank { spot.nameJa }
+        supabase.insertSpotEditLog(
+            accessToken = session.accessToken,
+            spotId = spot.id,
+            spotName = spotTitle,
+            action = action,
+            summary = summary,
+            actorId = session.userId,
+            actorEmail = session.email,
+            actorName = prof.nickname.ifBlank { session.email.substringBefore("@") }
+        )
+        return Result.success(clean)
+    }
+
     suspend fun signOut() {
         context.dataStore.edit { prefs ->
             prefs.remove(accessTokenKey)

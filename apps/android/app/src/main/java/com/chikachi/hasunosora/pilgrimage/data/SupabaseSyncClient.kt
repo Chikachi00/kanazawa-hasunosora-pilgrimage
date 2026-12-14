@@ -120,6 +120,26 @@ data class SpotEditLogItem(
 )
 
 @Serializable
+private data class SpotMediaUpsertPayload(
+    @SerialName("spot_id") val spotId: String,
+    @SerialName("image_url") val imageUrl: String,
+    @SerialName("image_focus") val imageFocus: String = "50% 25%",
+    val gallery: List<SpotGalleryItem>,
+    @SerialName("updated_by") val updatedBy: String
+)
+
+@Serializable
+private data class SpotEditLogInsertPayload(
+    @SerialName("spot_id") val spotId: String,
+    @SerialName("spot_name") val spotName: String,
+    val action: String,
+    val summary: String,
+    @SerialName("actor_id") val actorId: String,
+    @SerialName("actor_email") val actorEmail: String,
+    @SerialName("actor_name") val actorName: String
+)
+
+@Serializable
 data class CustomSpotRow(
     val id: String,
     @SerialName("name_zh") val nameZh: String = "",
@@ -353,6 +373,114 @@ class SupabaseSyncClient {
                 error("上传头像失败 ($code): $err")
             }
             "${SupabaseConfig.URL}/storage/v1/object/public/avatars/$objectPath"
+        }
+    }
+
+    suspend fun uploadSpotImage(
+        accessToken: String,
+        spotId: String,
+        jpegBytes: ByteArray
+    ): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val safeSpot = spotId.replace(Regex("[^a-zA-Z0-9_-]"), "_")
+            val fileName = "${System.currentTimeMillis()}-${(1000..9999).random()}.jpg"
+            val objectPath = "$safeSpot/$fileName"
+            val uploadUrl = "${SupabaseConfig.URL}/storage/v1/object/spot-images/$objectPath"
+            val conn = (URL(uploadUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "image/jpeg")
+                setRequestProperty("x-upsert", "true")
+                connectTimeout = 15000
+                readTimeout = 20000
+            }
+            conn.outputStream.use { it.write(jpegBytes) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(180) ?: "HTTP $code"
+                error("上传点位图片失败 ($code): $err")
+            }
+            "${SupabaseConfig.URL}/storage/v1/object/public/spot-images/$objectPath"
+        }
+    }
+
+    suspend fun saveGlobalSpotGallery(
+        accessToken: String,
+        spotId: String,
+        urls: List<String>,
+        userId: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val clean = urls.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+            if (clean.isEmpty()) error("至少需要保留 1 张图片")
+            val url = "${SupabaseConfig.URL}/rest/v1/spot_media_overrides?on_conflict=spot_id"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Prefer", "resolution=merge-duplicates")
+                connectTimeout = 10000
+                readTimeout = 12000
+            }
+            val payload = SpotMediaUpsertPayload(
+                spotId = spotId,
+                imageUrl = clean.first(),
+                imageFocus = "50% 25%",
+                gallery = clean.map { SpotGalleryItem(url = it, focus = "50% 25%") },
+                updatedBy = userId
+            )
+            val body = json.encodeToString(payload)
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(180) ?: "HTTP $code"
+                error("保存点位图库失败 ($code): $err")
+            }
+        }
+    }
+
+    suspend fun insertSpotEditLog(
+        accessToken: String,
+        spotId: String,
+        spotName: String,
+        action: String,
+        summary: String,
+        actorId: String,
+        actorEmail: String,
+        actorName: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = "${SupabaseConfig.URL}/rest/v1/spot_edit_logs"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            val body = json.encodeToString(
+                SpotEditLogInsertPayload(
+                    spotId = spotId,
+                    spotName = spotName,
+                    action = action,
+                    summary = summary,
+                    actorId = actorId,
+                    actorEmail = actorEmail,
+                    actorName = actorName
+                )
+            )
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(140) ?: "HTTP $code"
+                error("写入审计日志失败 ($code): $err")
+            }
         }
     }
 
