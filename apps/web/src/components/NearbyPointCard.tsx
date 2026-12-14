@@ -56,7 +56,7 @@ export function NearbyPointCard({
     <div
       role="dialog"
       aria-label="附近巡礼点"
-      className="animate-panel-enter fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[360px] bg-white/97 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden z-30"
+      className="animate-panel-enter fixed bottom-[calc(84px+env(safe-area-inset-bottom,0px))] sm:bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[360px] bg-white/97 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden z-30"
     >
       {/* Top horizontal strip of nearest pilgrimage spots with distance badges (Anitabi-style) */}
       <div className="relative bg-slate-100/90 p-2">

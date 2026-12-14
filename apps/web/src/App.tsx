@@ -22,6 +22,11 @@ import { AdminMediaModal } from './components/AdminMediaModal';
 import { AddSpotModal, type NewSpotFormData } from './components/AddSpotModal';
 import { ImageLightbox } from './components/ImageLightbox';
 import { SettingsModal } from './components/SettingsModal';
+import { MobileBottomNav, type MobileTabId } from './components/mobile/MobileBottomNav';
+import { MobileMapChrome } from './components/mobile/MobileMapChrome';
+import { MobileFavoritesView } from './components/mobile/MobileFavoritesView';
+import { MobileProfileView } from './components/mobile/MobileProfileView';
+import { MobileClosedDaysSheet } from './components/mobile/MobileClosedDaysSheet';
 import { useI18n } from './i18n/LocaleContext';
 import {
   createCustomSpot,
@@ -77,6 +82,21 @@ export default function App() {
   const [basemapMenuOpen, setBasemapMenuOpen] = useState(false);
   const basemapMenuRef = useRef<HTMLDivElement | null>(null);
   const [gridCollapsed, setGridCollapsed] = useState(false);
+
+  // Mobile Shell state (< 640px mimics the Kotlin Android app experience)
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+  const [mobileTab, setMobileTab] = useState<MobileTabId>('map');
+  const [mobileClosedDaysOpen, setMobileClosedDaysOpen] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     if (!basemapMenuOpen) return;
@@ -825,7 +845,8 @@ export default function App() {
         onBoundsChange={setBounds}
       />
 
-      {/* Top Floating HUD (Anitabi 1:1 layout) */}
+      {/* Desktop Top Floating HUD (Anitabi 1:1 layout, hidden on mobile) */}
+      {!isMobile && (
       <div
         className={`pointer-events-none fixed top-3 left-3 right-3 z-20 flex flex-col sm:flex-row sm:items-start gap-2 transition-opacity duration-150 ${
           switching ? 'opacity-85' : 'opacity-100'
@@ -889,8 +910,10 @@ export default function App() {
           )}
         </div>
       </div>
+      )}
 
-      {/* Bottom-right Map Controls (Locate + Basemap Switcher + Zoom +/-) */}
+      {/* Desktop Bottom-right Map Controls (Locate + Basemap Switcher + Zoom +/-, hidden on mobile) */}
+      {!isMobile && (
       <div
         ref={basemapMenuRef}
         className="fixed right-3 bottom-12 z-20 flex flex-col items-end gap-1.5"
@@ -978,6 +1001,109 @@ export default function App() {
           </button>
         </div>
       </div>
+      )}
+
+      {/* Mobile Shell (< 640px): Kotlin-style Map Chrome, Favorites Tab, Profile Tab & Sliding Bottom Nav */}
+      {isMobile && mobileTab === 'map' && regionsFile && (
+        <MobileMapChrome
+          query={query}
+          onQueryChange={setQuery}
+          regions={regionsFile.regions}
+          currentRegionId={currentRegionId}
+          onJumpToRegion={(lat, lng, zoom, regionId) => {
+            setCurrentRegionId(regionId);
+            mapRef.current?.flyTo(lat, lng, zoom);
+          }}
+          categories={categories}
+          activeCategories={activeCategories}
+          viewportCounts={viewportCounts}
+          onToggleCategory={toggleCategory}
+          onResetCategories={() => setActiveCategories(new Set())}
+          visibleSpots={visibleSpots}
+          totalFilteredCount={filteredSpots.length}
+          selectedSpotId={selectedSpotId}
+          checkedIds={checkedIds}
+          selectedWeekday={selectedWeekday}
+          basemapId={basemapId}
+          onSelectBasemap={setBasemapId}
+          onLocateUser={() => mapRef.current?.locateUser()}
+          onOpenClosedDays={() => setMobileClosedDaysOpen(true)}
+          isAdmin={isAdmin}
+          onOpenAdminMedia={() => {
+            setAdminModalTab('media');
+            setAdminMediaOpen(true);
+          }}
+          onSelectSpot={handleSelectSpot}
+          hasOverlayCard={Boolean(selectedSpot || (pickedPoint && nearbySpots.length > 0))}
+        />
+      )}
+
+      {isMobile && mobileTab === 'favorites' && (
+        <MobileFavoritesView
+          spots={hydratedSpots}
+          categories={categories}
+          favoriteIds={favoriteIds}
+          checkedIds={checkedIds}
+          onToggleFavorite={toggleFavorite}
+          onJumpToSpot={(spot) => {
+            setMobileTab('map');
+            handleSelectSpot(spot);
+          }}
+          onGoExplore={() => setMobileTab('map')}
+        />
+      )}
+
+      {isMobile && mobileTab === 'profile' && (
+        <MobileProfileView
+          spots={hydratedSpots}
+          categories={categories}
+          checkedIds={checkedIds}
+          favoriteIds={favoriteIds}
+          user={user}
+          profile={profile}
+          adminRole={adminRole}
+          syncStatus={syncStatus}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenAuth={() => setAuthModalOpen(true)}
+          onOpenClosedDays={() => setMobileClosedDaysOpen(true)}
+          onOpenAdminMedia={() => {
+            setAdminModalTab('media');
+            setAdminMediaOpen(true);
+          }}
+          onGoToMap={() => setMobileTab('map')}
+          onFilterCategoryOnMap={(catId) => {
+            setActiveCategories(new Set([catId]));
+            setMobileTab('map');
+          }}
+        />
+      )}
+
+      {isMobile && !selectedSpot && !lightboxState && (
+        <MobileBottomNav
+          activeTab={mobileTab}
+          favoriteCount={favoriteIds.size}
+          onSelectTab={(tab) => {
+            setMobileTab(tab);
+            if (tab !== 'map') {
+              setPickedPoint(null);
+            }
+          }}
+        />
+      )}
+
+      {isMobile && mobileClosedDaysOpen && (
+        <MobileClosedDaysSheet
+          spots={hydratedSpots}
+          categories={categories}
+          selectedWeekday={selectedWeekday}
+          onApplyMapWeekday={setSelectedWeekday}
+          onJumpToSpot={(spot) => {
+            setMobileTab('map');
+            handleSelectSpot(spot);
+          }}
+          onClose={() => setMobileClosedDaysOpen(false)}
+        />
+      )}
 
       {/* Arbitrary Clicked Point -> Nearest Pilgrimage Spots & Distance Card */}
       {pickedPoint && !selectedSpot && nearbySpots.length > 0 && (
@@ -1094,6 +1220,8 @@ export default function App() {
           initialIndex={lightboxState.index}
           title={lightboxState.spot.nameZh || lightboxState.spot.nameJa}
           subtitle={lightboxState.spot.description}
+          isFavorite={favoriteIds.has(lightboxState.spot.id)}
+          onToggleFavorite={() => toggleFavorite(lightboxState.spot.id)}
           onClose={() => setLightboxState(null)}
         />
       )}

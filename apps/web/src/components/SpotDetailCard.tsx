@@ -330,7 +330,7 @@ export function SpotDetailCard({
         );
         if (files.length > 0) runAdminUpload(files);
       }}
-      className={`bg-white border border-slate-200/80 shadow-[0_20px_48px_rgba(15,23,42,0.16)] fixed bottom-3 left-3 right-3 sm:left-auto sm:right-14 sm:bottom-5 sm:w-[374px] max-h-[76vh] flex flex-col rounded-2xl overflow-hidden z-30 transition-[border-color,box-shadow] ${
+      className={`bg-white border-t sm:border border-slate-200/80 shadow-[0_-12px_40px_rgba(15,23,42,0.16)] sm:shadow-[0_20px_48px_rgba(15,23,42,0.16)] fixed bottom-0 left-0 right-0 sm:left-auto sm:right-14 sm:bottom-5 sm:w-[374px] max-h-[82dvh] sm:max-h-[76vh] pb-[env(safe-area-inset-bottom,0px)] sm:pb-0 flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden z-40 sm:z-30 transition-[border-color,box-shadow] ${
         isDragOver
           ? 'border-2 border-dashed border-rose-500 ring-4 ring-rose-500/20'
           : ''
