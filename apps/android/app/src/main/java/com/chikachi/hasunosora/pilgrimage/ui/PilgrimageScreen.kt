@@ -67,6 +67,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Person
@@ -289,7 +290,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var lightboxImages by remember { mutableStateOf<List<String>>(emptyList()) }
     var lightboxIndex by remember { mutableStateOf(0) }
     var lightboxTitle by remember { mutableStateOf("") }
-    var pendingSaveImage by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var lightboxSpotId by remember { mutableStateOf<String?>(null) }
+    var pendingImageAction by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     val haptic = LocalHapticFeedback.current
 
     val saveOriginalImage: (String, String) -> Unit = { url, titleHint ->
@@ -1382,10 +1384,15 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         lightboxImages = galleryUrls
                                         lightboxIndex = idx
                                         lightboxTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
+                                        lightboxSpotId = detailSpot.id
                                     },
                                     onLongClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        pendingSaveImage = imgUrl to detailSpot.nameZh.ifBlank { detailSpot.nameJa }
+                                        pendingImageAction = Triple(
+                                            imgUrl,
+                                            detailSpot.nameZh.ifBlank { detailSpot.nameJa },
+                                            detailSpot.id
+                                        )
                                     },
                                     modifier = Modifier
                                         .width(if (galleryUrls.size > 1) 268.dp else 320.dp)
@@ -1830,21 +1837,41 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 }
             }
         }
-        // Slide-up Save Action Sheet triggered by long-pressing a spot detail photo
-        val saveTarget = pendingSaveImage
+        // Slide-up Action Sheet triggered by long-pressing a spot detail photo
+        val saveTarget = pendingImageAction
         if (saveTarget != null) {
+            val (targetUrl, targetTitle, targetSpotId) = saveTarget
+            val targetIsFavorite = favoriteIds.contains(targetSpotId)
             ModalBottomSheet(
-                onDismissRequest = { pendingSaveImage = null },
+                onDismissRequest = { pendingImageAction = null },
                 containerColor = Color.White,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                dragHandle = {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 12.dp, bottom = 6.dp)
+                            .width(36.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xFFD6D3D1))
+                    )
+                }
             ) {
-                ImageSaveActionSheetContent(
-                    onDownload = {
-                        val (url, titleHint) = saveTarget
-                        pendingSaveImage = null
-                        saveOriginalImage(url, titleHint)
+                ImageActionSheetContent(
+                    isFavorite = targetIsFavorite,
+                    onToggleFavorite = {
+                        pendingImageAction = null
+                        scope.launch { repository.toggleFavorite(targetSpotId) }
+                        Toast.makeText(
+                            context,
+                            if (targetIsFavorite) "已取消收藏" else "已收藏该巡礼点",
+                            Toast.LENGTH_SHORT
+                        ).show()
                     },
-                    onCancel = { pendingSaveImage = null }
+                    onSaveToGallery = {
+                        pendingImageAction = null
+                        saveOriginalImage(targetUrl, targetTitle)
+                    }
                 )
             }
         }
@@ -1853,11 +1880,13 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         if (lightboxImages.isNotEmpty()) {
             val safeIdx = lightboxIndex.coerceIn(0, lightboxImages.lastIndex)
             val currentUrl = lightboxImages[safeIdx]
-            var showLightboxSaveSheet by remember(safeIdx, lightboxImages) { mutableStateOf(false) }
+            val currentSpotId = lightboxSpotId
+            val isCurrentFavorite = currentSpotId != null && favoriteIds.contains(currentSpotId)
+            var showLightboxActionSheet by remember(safeIdx, lightboxImages) { mutableStateOf(false) }
             Dialog(
                 onDismissRequest = {
-                    if (showLightboxSaveSheet) {
-                        showLightboxSaveSheet = false
+                    if (showLightboxActionSheet) {
+                        showLightboxActionSheet = false
                     } else {
                         lightboxImages = emptyList()
                     }
@@ -1867,16 +1896,16 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.94f))
+                        .background(Color.Black)
                         .clickable {
-                            if (showLightboxSaveSheet) {
-                                showLightboxSaveSheet = false
+                            if (showLightboxActionSheet) {
+                                showLightboxActionSheet = false
                             } else {
                                 lightboxImages = emptyList()
                             }
                         }
                 ) {
-                    // Uncropped HD original image (long-press slides up download menu)
+                    // Uncropped HD original image (long-press or top-right ... opens action sheet)
                     RemoteThumbnailImage(
                         url = currentUrl,
                         placeholderColor = Color.Transparent,
@@ -1884,104 +1913,88 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(vertical = 72.dp, horizontal = 8.dp)
+                            .padding(vertical = 72.dp, horizontal = 4.dp)
                             .combinedClickable(
                                 onClick = {
-                                    if (showLightboxSaveSheet) {
-                                        showLightboxSaveSheet = false
+                                    if (showLightboxActionSheet) {
+                                        showLightboxActionSheet = false
                                     } else {
                                         lightboxImages = emptyList()
                                     }
                                 },
                                 onLongClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showLightboxSaveSheet = true
+                                    showLightboxActionSheet = true
                                 }
                             )
                     )
 
-                    // Top bar (title + counter + save + close)
-                    Row(
+                    // Top bar: Left circular Close (X), optional center counter, Right circular More (...)
+                    Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = lightboxTitle,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (lightboxImages.size > 1) {
-                                Text(
-                                    text = "${safeIdx + 1} / ${lightboxImages.size}",
-                                    fontSize = 12.sp,
-                                    color = Color(0xFFCBD5E1)
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.14f),
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .size(42.dp)
+                                .clickable { lightboxImages = emptyList() }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "关闭大图",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+
+                        if (lightboxImages.size > 1) {
                             Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.18f),
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clickable { saveOriginalImage(currentUrl, lightboxTitle) }
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color.White.copy(alpha = 0.14f),
+                                modifier = Modifier.align(Alignment.Center)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Download,
-                                        contentDescription = "保存高清原图",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
+                                Text(
+                                    text = "${safeIdx + 1} / ${lightboxImages.size}",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
                             }
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.18f),
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clickable { lightboxImages = emptyList() }
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "关闭大图",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.14f),
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .size(42.dp)
+                                .clickable { showLightboxActionSheet = true }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreHoriz,
+                                    contentDescription = "更多操作",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
                             }
                         }
                     }
-
-                    // Bottom hint for long-press save menu
-                    Text(
-                        text = "长按图片呼出下载菜单，或点击右上角保存原图",
-                        fontSize = 11.sp,
-                        color = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
-                            .padding(bottom = 22.dp)
-                    )
 
                     // Prev / Next buttons when multiple photos exist
                     if (lightboxImages.size > 1) {
                         Surface(
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.2f),
+                            color = Color.White.copy(alpha = 0.16f),
                             modifier = Modifier
                                 .align(Alignment.CenterStart)
                                 .padding(start = 12.dp)
@@ -2002,7 +2015,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
 
                         Surface(
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.2f),
+                            color = Color.White.copy(alpha = 0.16f),
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .padding(end = 12.dp)
@@ -2022,9 +2035,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         }
                     }
 
-                    // Scrim + Slide-up Download Action Sheet inside Lightbox Dialog
+                    // Scrim + Slide-up Action Sheet inside Lightbox Dialog
                     AnimatedVisibility(
-                        visible = showLightboxSaveSheet,
+                        visible = showLightboxActionSheet,
                         enter = fadeIn(tween(180)),
                         exit = fadeOut(tween(150)),
                         modifier = Modifier.fillMaxSize()
@@ -2033,12 +2046,12 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(Color.Black.copy(alpha = 0.45f))
-                                .clickable { showLightboxSaveSheet = false }
+                                .clickable { showLightboxActionSheet = false }
                         )
                     }
 
                     AnimatedVisibility(
-                        visible = showLightboxSaveSheet,
+                        visible = showLightboxActionSheet,
                         enter = slideInVertically(
                             initialOffsetY = { it },
                             animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
@@ -2061,7 +2074,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .navigationBarsPadding()
-                                    .padding(top = 10.dp),
+                                    .padding(top = 12.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(
@@ -2069,15 +2082,26 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         .width(36.dp)
                                         .height(4.dp)
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(Color(0xFFCBD5E1))
+                                        .background(Color(0xFFD6D3D1))
                                 )
-                                Spacer(Modifier.height(12.dp))
-                                ImageSaveActionSheetContent(
-                                    onDownload = {
-                                        showLightboxSaveSheet = false
+                                Spacer(Modifier.height(10.dp))
+                                ImageActionSheetContent(
+                                    isFavorite = isCurrentFavorite,
+                                    onToggleFavorite = if (currentSpotId != null) {
+                                        {
+                                            showLightboxActionSheet = false
+                                            scope.launch { repository.toggleFavorite(currentSpotId) }
+                                            Toast.makeText(
+                                                context,
+                                                if (isCurrentFavorite) "已取消收藏" else "已收藏该巡礼点",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    } else null,
+                                    onSaveToGallery = {
+                                        showLightboxActionSheet = false
                                         saveOriginalImage(currentUrl, lightboxTitle)
-                                    },
-                                    onCancel = { showLightboxSaveSheet = false }
+                                    }
                                 )
                             }
                         }
@@ -2194,84 +2218,81 @@ private fun RemoteSpotImageCard(
 }
 
 @Composable
-private fun ImageSaveActionSheetContent(
-    onDownload: () -> Unit,
-    onCancel: () -> Unit
+private fun ImageActionSheetContent(
+    isFavorite: Boolean,
+    onToggleFavorite: (() -> Unit)?,
+    onSaveToGallery: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 22.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 16.dp)
+            .padding(top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = Color(0xFFFFF1F2),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(18.dp))
-                .clickable(onClick = onDownload)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 15.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xFFE11D48),
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Download,
-                            contentDescription = "保存高清原图",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "保存高清原图",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
-                    )
-                    Text(
-                        text = "保存到相册 Pictures/Hasunosora，方便圣地对比",
-                        fontSize = 11.sp,
-                        color = Color(0xFF64748B)
-                    )
-                }
-            }
+        if (onToggleFavorite != null) {
+            ImageActionSheetRow(
+                icon = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                iconTint = if (isFavorite) Color(0xFFE11D48) else Color(0xFF57534E),
+                iconBg = if (isFavorite) Color(0xFFFFF1F2) else Color(0xFFF3F2EE),
+                label = if (isFavorite) "取消收藏" else "收藏",
+                onClick = onToggleFavorite
+            )
         }
 
+        ImageActionSheetRow(
+            icon = Icons.Default.Download,
+            iconTint = Color(0xFF57534E),
+            iconBg = Color(0xFFF3F2EE),
+            label = "保存到系统相册",
+            onClick = onSaveToGallery
+        )
+    }
+}
+
+@Composable
+private fun ImageActionSheetRow(
+    icon: ImageVector,
+    iconTint: Color,
+    iconBg: Color,
+    label: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = Color(0xFFF8FAFC),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
-                .clickable(onClick = onCancel)
+            shape = RoundedCornerShape(12.dp),
+            color = iconBg,
+            modifier = Modifier.size(44.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "取消",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF475569)
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = iconTint,
+                    modifier = Modifier.size(21.dp)
                 )
             }
         }
+        Text(
+            text = label,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color(0xFF0F172A),
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = Color(0xFF94A3B8),
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
