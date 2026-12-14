@@ -1,44 +1,49 @@
 # 金泽莲之空圣地巡礼地图 · Kanazawa Hasunosora Pilgrimage
 
 [![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
-[![Android](https://img.shields.io/badge/Android-Kotlin%20%2B%20Compose-7F52FF?logo=kotlin&logoColor=white)](./apps/android)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.0.0-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/tag/v1.0.0)
 [![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
 [![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
-面向《Love Live! 莲之空女学院学园偶像俱乐部》的跨端圣地巡礼地图，提供 **Web 在线版** 与 **Kotlin 原生 Android App** 双端，共用同一份结构化巡礼数据库与 Supabase 云端同步后端。默认视角锁定**金泽市**，覆盖日本全国 **202** 处莲之空巡礼点位。
+面向《Love Live! 莲之空女学院学园偶像俱乐部》的跨端圣地巡礼地图，提供 **Web 在线版** 与 **Kotlin 原生 Android App** 双端，共用同一份结构化巡礼数据库与 Supabase 云端后端。默认视角锁定**金泽市**，覆盖日本全国 **202** 处莲之空巡礼点位（经 Google Places API 批量校准 + 站内坐标微调）。
 
 - **在线体验（Web）**：https://hasunosora.pages.dev/
-- **Android APK**：前往仓库 [Actions](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/actions) 页面下载最新自动构建的 Debug APK
+- **Android 正式版安装包（v1.0.0 签名 Release APK）**：前往 [Releases](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/tag/v1.0.0) 下载安装
 
 ---
 
 ## 核心功能
 
-### 1. 清爽纯 2D 地图与多底图切换（免付费 API Key）
-- 基于开源 **MapLibre GL JS（Web）** 与 **MapLibre Native Android（Android）** GPU 硬件加速渲染，隐藏 3D 立体建筑层并锁定纯平面 2D 视角。
-- 内置 4 套免费底图一键切换：**铁路详图（OpenFreeMap Liberty，默认，清晰显示北陆新干线/北铁线路与金沢駅等车站）**、**极简粉彩底图（Carto）**、**日本国土地理院（GSI）**、**高清卫星图（Esri）**。
+### 1. 纯 2D 多底图 + 精准坐标校准（免前端付费 Key）
+- 基于开源 **MapLibre GL JS（Web）** 与 **MapLibre Native Android（Android）** GPU 硬件加速渲染，纯平面 2D 视角，清爽无 3D 建筑遮挡。
+- 内置 4 套免费底图一键切换：**铁路详图（OpenFreeMap Liberty，默认，清晰显示北陆新干线/北铁线路与金沢駅）**、**极简粉彩底图（Carto）**、**日本国土地理院（GSI）**、**高清卫星图（Esri）**。
 - **默认锁定金泽市**，支持一键平滑飞往金泽 9 大片区，以及石川其他（金泽周边 / 能登 / 小松 / 加贺）、福井市、松本市、东京都及周边、名古屋 / 大阪 / 神户 / 福冈。
+- 202 处点位已通过 Google Places API 批量校准，并支持管理员/协作者在地图上点选或粘贴坐标/Google Maps 链接进行实时微调（云端即时生效）。
 
-### 2. 类 Anitabi 交互体验 + 巡礼实战增强
-- **9 大出处圆形徽章筛选栏**：按 `活`（活动记录 & Fes×Live）、`准`（准备莲）、`卡`（卡面）、`画`（插画/漫画/封面）、`视`（PV/MV）、`W×M`、`声`（声优探店）、`联`（联动场地）、`他`（Live 场馆/自发圣地/杂志）分类着色，角标实时显示当前地图视野内的点位数。
-- **视野联动 3×3 缩略图网格 + 地图锚定 16:9 大图气泡**：202 / 202 处点位全配图（含官方 YouTube 准备莲正片封面与实景地标图），点击大图支持**全屏无裁切原图灯箱**查看。
-- **任意点测距与跳转**：点击地图任意空白处落点，自动计算并横向展示距离最近的 6 处巡礼点与直线距离（`m` / `km`），一键飞往最近点或唤起 Google Maps 导航。
-- **金泽实地避坑辅助**：支持**按星期几筛选定休日提醒**、预约/禁拍/整修/停业警告标识、父子场馆聚合（金沢フォーラス、近江町市场、石川県立図書館、兼六园、东茶屋街等）、自由划选/一键复制日语原名、一键唤起 **Google Maps 导航**。
+### 2. 莲之空 3-3-3 成员色主题 + 类 Anitabi 交互体验
+- **9 大出处分类栏（3-3-3 小队编排）**：按 Cerise Bouquet（花帆·活动记录 / 梢·准备莲 / 吟子·卡面）、Mira-Cra Park!（瑠璃乃·插画 / 慈·PV / 姬芽·W×M）、DOLLCHESTRA（沙耶香·声优 / 缀理·联动 / 小铃·其他）排布高清 Q 版头像与官方成员代表色，实时显示当前视野内点位数。
+- **Web 端 Apple Liquid Glass + GSAP 动效编排**：悬浮功能层采用 Liquid Glass 毛玻璃材质（支持 `prefers-reduced-transparency` 回退），详情卡片保持纯白高对比内容层；筛选网格与弹窗采用 `GSAP` + `useGSAP` 全 GPU 交错动效并自动适配系统「减弱动态效果」。
+- **全局 4 语言即时切换**：支持跟随系统自动检测，并可在设置内无刷新切换 **简体中文 / 日本語 / English / 한국어**。
+- **视野联动 3×3 缩略图网格 + 地图浮层缩略图 + 直达分享链接**：支持 `?spot=<id>` 点位直达分享链接、任意空白处点击测距最近 6 处圣地、自由划选/一键复制日语原名、一键唤起 **Google Maps 导航**。
 
-### 3. Google / 邮箱一键登录与双端云端同步（Supabase）
-- 支持 **Google 账号一键登录** 与 **邮箱免密链接（Magic Link）一键登录**。
-- 登录后自动引用 **Google 默认头像**，支持自定义**昵称**、**个人 ID（`@handle`）** 与头像链接。
-- 打卡记录、想去清单、个人资料在 **Web 端与 Android 端** 之间自动双向合并与实时云端同步（基于 Supabase Postgres + RLS 行级权限保护）。
+### 3. 全屏高清灯箱与圣地对比原图保存
+- Web 与 Android 双端均支持多图画廊浏览与**全屏无裁切高清原图灯箱**（Android 端采用独立缩略图/高清原图双级缓存，真全屏 Edge-to-Edge 纯黑看图）。
+- Android 端支持**长按图片或点击右上角 `···`** 上滑呼出纯白操作菜单，可一键 **收藏** 或 **保存高清原图到系统相册（`Pictures/Hasunosora`）**，方便实地拍摄圣地对比图。
 
-### 4. 管理员全站图库管理后台（Supabase Storage）
-- 白名单管理员登录后自动解锁右上角 **`图库管理`** 入口与详情卡内上传区。
-- 支持单个点位**多图图集**管理（一次拖入多张图片 / `Ctrl+V` 追加 / 设为封面 / 删除单图 / 单图独立取景位置调整 + 全屏左右切图灯箱）。
-- 内置**无损缩略图取景调节器**（上下/左右滑块 + 人像偏上/居中/偏下预设），调整后全站 Web 与 Android 端免发版即时生效，同时保留 100% 完整原图供灯箱查看。
+### 4. 云端账号同步 + 本地图片导入头像（Supabase）
+- 支持 **Google 账号一键登录** 与 **邮箱免密链接（Magic Link）一键登录**；Android 端支持 `refresh_token` 过期自动无感续期，彻底避免登录态失效报错。
+- **本地图片导入头像**：Web 端支持点击或拖入本地图片，Android 端支持调用系统相册直接选择图片，自动居中裁剪为 `512×512` 高清正方形并上传至 Supabase Storage `avatars` 桶，双端实时互通（也支持一键恢复 Google 默认头像）。
+- 打卡记录、想去清单、昵称与个人 ID（`@handle`）在 Web 与 Android 端双向实时同步。
 
-### 5. Kotlin 原生 Android 客户端
-- 采用 **Jetpack Compose + Material 3** 与悬浮胶囊三栏底部导航（`地图` / `收藏` / `我的`）。
-- 收藏页内置专属**日野下花帆 Q 版等待插画**；「我的」页展示 **9 大出处分类打卡进度条**（点击直达地图筛选）、今日金泽定休日速查与 Google/邮箱云端同步。
-- 支持 Android Deep Link（`hasunosora://auth-callback`）自动回跳登录与原生 Intent 唤起 Google Maps App。
+### 5. 社区协作者申请、审批与全站修改审计日志
+- **开发者 / 协作者分级权限（RBAC）**：主开发者（Owner）与协作者（Editor）拥有专属渐变徽章与头像流光环；支持单点位**多图拖入/粘贴上传、设为封面、删除单图、无损取景构图微调、坐标微调**。
+- **用户申请协作者闭环**：任意已登录普通用户均可在账号/设置页提交 **「申请成为图库协作者」**；主开发者在 Web 端「协作者管理」中可看到待审核提醒并一键 **通过授权 / 拒绝**。
+- **全站修改审计日志**：每一次图片上传/删除/封面调整与坐标校准都会自动写入 `spot_edit_logs`（记录修改人、点位、操作内容与时间）。双端既可在**每个点位详情页的二级菜单**查看该地点的修改人记录，也可在**设置 → 全站修改日志**浏览全站最新改动并一键跳转定位。
+
+### 6. Kotlin 原生 Android 客户端体验打磨
+- 采用 **Jetpack Compose + Material 3**，底部导航栏采用 **StageLog 风格连续滑动胶囊**（`spring` + `graphicsLayer` GPU 零掉帧滑行）与 1:1 自由跟手拖拽底栏。
+- **极简「我的」页 + 右上角齿轮整合「系统设置」**：主页面仅保留头像/昵称/ID、打卡统计、双快捷入口与 **9 大出处分类打卡进度**；云同步、全站修改日志、协作者申请、语言切换与离线点位包统一收纳在右上角齿轮「系统设置」中。
+- **金泽定休速查独立列表**：支持按周一至周日切换查看当天不营业的全部金泽圣地，每行右侧带 **「定位 >」** 按钮一键飞往地图详情，并支持在地图上高亮当天休业点。
 
 ---
 
@@ -46,10 +51,10 @@
 
 | 模块 | 技术选型 |
 | :--- | :--- |
-| **Web 前端** | React 19, TypeScript, Vite 6, Tailwind CSS 4, MapLibre GL JS, Lucide Icons |
+| **Web 前端** | React 19, TypeScript, Vite 6, Tailwind CSS 4, GSAP 3 (`@gsap/react`), MapLibre GL JS, Lucide Icons |
 | **Android 原生端** | Kotlin 2.0, Jetpack Compose, Material 3, MapLibre Native Android 11, DataStore, Kotlinx Serialization |
-| **认证 / 数据库 / 图床** | Supabase Auth (Google OAuth + Magic Link), Postgres (RLS), Supabase Storage (`spot-images`) |
-| **部署与 CI/CD** | Cloudflare Workers Static Assets (Web), GitHub Actions (Web Build Check & Android APK Build) |
+| **后端 / 认证 / 图床** | Supabase Auth (Google OAuth + Magic Link + Refresh Token), Postgres (RLS), Supabase Storage (`spot-images`, `avatars`) |
+| **部署与 CI/CD** | Cloudflare Pages (`hasunosora.pages.dev`), GitHub Actions (Android APK Build), GitHub Releases (V2+V3 Signed APK) |
 
 ---
 
@@ -57,23 +62,21 @@
 
 ```text
 kanazawa-hasunosora-pilgrimage/
-├── data/                        # 双端唯一数据源（改一处，Web & Android 构建自动同步）
-│   ├── hasunosora.json          # 202 处莲之空结构化巡礼点位（含经纬度、营业时间、定休日、缩略图）
-│   ├── categories.json          # 9 大出处分类配置
-│   └── regions.json             # 金泽 9 大片区与其他城市跳转视角
-├── scripts/                     # 数据维护与自动化脚本
-│   ├── sync-assets.mjs          # 同步 data/*.json 至 Web 与 Android assets
-│   ├── calibrate-coords.mjs     # 基于 Overpass / GSI / Nominatim 的坐标校准脚本
-│   ├── fetch-sehasu-thumbs.mjs  # 拉取官方 YouTube 准备莲（せーはす）对应集数封面
-│   ├── fetch-thumbnails.mjs     # 拉取日本维基百科精确地标实景图
-│   ├── fetch-missing-thumbs.mjs # 补全其余点位 Wikimedia Commons / 官网封面图
-│   └── sync-anitabi.mjs         # 支持本地 JSON 导入 Anitabi 官方截图与坐标
+├── data/                             # 双端唯一数据源（改一处，Web & Android 构建自动同步）
+│   ├── hasunosora.json               # 202 处莲之空结构化巡礼点位（经纬度、营业时间、定休日、缩略图）
+│   ├── categories.json               # 9 大出处分类配置（3-3-3 小队排序与官方成员色）
+│   └── regions.json                  # 金泽 9 大片区与其他城市跳转视角
+├── scripts/                          # 数据维护与自动化脚本
+│   ├── sync-assets.mjs               # 同步 data/*.json 至 Web 与 Android assets
+│   ├── calibrate-google-places.mjs   # 基于 Google Places API 的高精度坐标批量校准脚本
+│   ├── calibrate-coords.mjs          # 基于 Overpass / GSI / Nominatim 的坐标校准脚本
+│   ├── fetch-sehasu-thumbs.mjs       # 拉取官方 YouTube 准备莲（せーはす）对应集数封面
+│   └── fetch-thumbnails.mjs          # 拉取地标实景缩略图
 ├── apps/
-│   ├── web/                     # React + Vite + MapLibre GL JS 前端工程
-│   └── android/                 # Kotlin + Jetpack Compose + MapLibre 原生安卓工程
-├── .github/workflows/           # Web 构建检查 & Android Debug APK 自动构建
-├── wrangler.jsonc               # Cloudflare Workers Static Assets 部署配置
-└── package.json                 # Monorepo 快捷脚本
+│   ├── web/                          # React + Vite + GSAP + MapLibre GL JS 前端工程
+│   └── android/                      # Kotlin + Jetpack Compose + MapLibre 原生安卓工程
+├── .github/workflows/                # GitHub Actions 自动构建工作流
+└── package.json                      # Monorepo 快捷脚本
 ```
 
 > 注：原始参考资料 PDF 存放于本地 `materials/` 目录，已配置在 `.gitignore` 中不会上传至 Git。
@@ -90,28 +93,18 @@ npm --prefix apps/web install
 # 同步共享数据并启动本地开发服务器 (http://localhost:5173)
 npm run dev:web
 
-# 生产构建（输出到 apps/web/dist）
+# 生产构建（输出到 apps/web/dist，推送 main 后 Cloudflare Pages 自动部署）
 npm run build:web
-
-# 本地直接部署到 Cloudflare Workers
-npm run deploy:cf
 ```
 
 ### 2. Kotlin 原生 Android 端
 - 根目录 `data/*.json` 已通过 Gradle `syncSharedData` 任务挂载至 `preBuild`，编译时自动同步进 `apps/android/app/src/main/assets/data/`。
-- 使用 Android Studio 打开 `apps/android/` 直接运行，或命令行构建 Debug APK（需 JDK 17/21 与 Android SDK 35）：
+- 使用 Android Studio 打开 `apps/android/` 直接运行，或命令行构建 Release APK（需 JDK 21 与 Android SDK 35）：
   ```bash
   cd apps/android
-  ./gradlew assembleDebug
+  ./gradlew assembleRelease
   ```
-  产物位置：`apps/android/app/build/outputs/apk/debug/app-debug.apk`。
-
-### 3. 数据维护脚本
-```bash
-npm run sync:assets              # 手动同步 data/*.json 到双端
-node scripts/calibrate-coords.mjs # 校准点位 WGS-84 经纬度
-node scripts/fetch-sehasu-thumbs.mjs # 刷新准备莲官方 YouTube 剧集封面
-```
+- 正式分发包使用 `zipalign -p 4` 与 `apksigner`（V2+V3 签名，精简 `arm64-v8a` / `armeabi-v7a` ABI）打包发布至 GitHub Releases。
 
 ---
 
