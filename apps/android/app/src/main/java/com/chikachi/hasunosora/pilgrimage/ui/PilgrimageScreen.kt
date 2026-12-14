@@ -15,6 +15,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -102,10 +104,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -285,6 +289,25 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var lightboxImages by remember { mutableStateOf<List<String>>(emptyList()) }
     var lightboxIndex by remember { mutableStateOf(0) }
     var lightboxTitle by remember { mutableStateOf("") }
+    var pendingSaveImage by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val haptic = LocalHapticFeedback.current
+
+    val saveOriginalImage: (String, String) -> Unit = { url, titleHint ->
+        Toast.makeText(context, "正在保存高清原图…", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val res = RemoteImageCache.saveOriginalToGallery(
+                context = context,
+                url = url,
+                titleHint = titleHint
+            )
+            val msg = if (res.isSuccess) {
+                "已保存高清原图到相册 (Pictures/Hasunosora)"
+            } else {
+                "保存失败：${res.exceptionOrNull()?.message}"
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     val categoryMap = remember(categories) { categories.associateBy { it.id } }
 
@@ -1361,20 +1384,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         lightboxTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
                                     },
                                     onLongClick = {
-                                        Toast.makeText(context, "正在保存高清原图…", Toast.LENGTH_SHORT).show()
-                                        scope.launch {
-                                            val res = RemoteImageCache.saveOriginalToGallery(
-                                                context = context,
-                                                url = imgUrl,
-                                                titleHint = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
-                                            )
-                                            val msg = if (res.isSuccess) {
-                                                "已保存高清原图到相册 (Pictures/Hasunosora)"
-                                            } else {
-                                                "保存失败：${res.exceptionOrNull()?.message}"
-                                            }
-                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                                        }
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        pendingSaveImage = imgUrl to detailSpot.nameZh.ifBlank { detailSpot.nameJa }
                                     },
                                     modifier = Modifier
                                         .width(if (galleryUrls.size > 1) 268.dp else 320.dp)
@@ -1819,21 +1830,53 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 }
             }
         }
+        // Slide-up Save Action Sheet triggered by long-pressing a spot detail photo
+        val saveTarget = pendingSaveImage
+        if (saveTarget != null) {
+            ModalBottomSheet(
+                onDismissRequest = { pendingSaveImage = null },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            ) {
+                ImageSaveActionSheetContent(
+                    onDownload = {
+                        val (url, titleHint) = saveTarget
+                        pendingSaveImage = null
+                        saveOriginalImage(url, titleHint)
+                    },
+                    onCancel = { pendingSaveImage = null }
+                )
+            }
+        }
+
         // Full-Screen Uncropped HD Original Image Lightbox
         if (lightboxImages.isNotEmpty()) {
             val safeIdx = lightboxIndex.coerceIn(0, lightboxImages.lastIndex)
             val currentUrl = lightboxImages[safeIdx]
+            var showLightboxSaveSheet by remember(safeIdx, lightboxImages) { mutableStateOf(false) }
             Dialog(
-                onDismissRequest = { lightboxImages = emptyList() },
+                onDismissRequest = {
+                    if (showLightboxSaveSheet) {
+                        showLightboxSaveSheet = false
+                    } else {
+                        lightboxImages = emptyList()
+                    }
+                },
                 properties = DialogProperties(usePlatformDefaultWidth = false)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color.Black.copy(alpha = 0.94f))
-                        .clickable { lightboxImages = emptyList() }
+                        .clickable {
+                            if (showLightboxSaveSheet) {
+                                showLightboxSaveSheet = false
+                            } else {
+                                lightboxImages = emptyList()
+                            }
+                        }
                 ) {
-                    // Uncropped HD original image (long-press to save to Gallery)
+                    // Uncropped HD original image (long-press slides up download menu)
                     RemoteThumbnailImage(
                         url = currentUrl,
                         placeholderColor = Color.Transparent,
@@ -1843,22 +1886,16 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             .fillMaxSize()
                             .padding(vertical = 72.dp, horizontal = 8.dp)
                             .combinedClickable(
-                                onClick = { lightboxImages = emptyList() },
-                                onLongClick = {
-                                    Toast.makeText(context, "正在保存高清原图…", Toast.LENGTH_SHORT).show()
-                                    scope.launch {
-                                        val res = RemoteImageCache.saveOriginalToGallery(
-                                            context = context,
-                                            url = currentUrl,
-                                            titleHint = lightboxTitle
-                                        )
-                                        val msg = if (res.isSuccess) {
-                                            "已保存高清原图到相册 (Pictures/Hasunosora)"
-                                        } else {
-                                            "保存失败：${res.exceptionOrNull()?.message}"
-                                        }
-                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                onClick = {
+                                    if (showLightboxSaveSheet) {
+                                        showLightboxSaveSheet = false
+                                    } else {
+                                        lightboxImages = emptyList()
                                     }
+                                },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showLightboxSaveSheet = true
                                 }
                             )
                     )
@@ -1899,22 +1936,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 color = Color.White.copy(alpha = 0.18f),
                                 modifier = Modifier
                                     .size(36.dp)
-                                    .clickable {
-                                        Toast.makeText(context, "正在保存高清原图…", Toast.LENGTH_SHORT).show()
-                                        scope.launch {
-                                            val res = RemoteImageCache.saveOriginalToGallery(
-                                                context = context,
-                                                url = currentUrl,
-                                                titleHint = lightboxTitle
-                                            )
-                                            val msg = if (res.isSuccess) {
-                                                "已保存高清原图到相册 (Pictures/Hasunosora)"
-                                            } else {
-                                                "保存失败：${res.exceptionOrNull()?.message}"
-                                            }
-                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                                        }
-                                    }
+                                    .clickable { saveOriginalImage(currentUrl, lightboxTitle) }
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -1944,9 +1966,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         }
                     }
 
-                    // Bottom hint for long-press save
+                    // Bottom hint for long-press save menu
                     Text(
-                        text = "长按图片或点击右上角下载按钮保存高清原图",
+                        text = "长按图片呼出下载菜单，或点击右上角保存原图",
                         fontSize = 11.sp,
                         color = Color.White.copy(alpha = 0.7f),
                         modifier = Modifier
@@ -1995,6 +2017,67 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     contentDescription = "下一张",
                                     tint = Color.White,
                                     modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Scrim + Slide-up Download Action Sheet inside Lightbox Dialog
+                    AnimatedVisibility(
+                        visible = showLightboxSaveSheet,
+                        enter = fadeIn(tween(180)),
+                        exit = fadeOut(tween(150)),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.45f))
+                                .clickable { showLightboxSaveSheet = false }
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = showLightboxSaveSheet,
+                        enter = slideInVertically(
+                            initialOffsetY = { it },
+                            animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+                        ) + fadeIn(tween(160)),
+                        exit = slideOutVertically(
+                            targetOffsetY = { it },
+                            animationSpec = tween(180)
+                        ) + fadeOut(tween(140)),
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                            color = Color.White,
+                            shadowElevation = 16.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = false) {}
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .padding(top = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(36.dp)
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(Color(0xFFCBD5E1))
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                ImageSaveActionSheetContent(
+                                    onDownload = {
+                                        showLightboxSaveSheet = false
+                                        saveOriginalImage(currentUrl, lightboxTitle)
+                                    },
+                                    onCancel = { showLightboxSaveSheet = false }
                                 )
                             }
                         }
@@ -2104,6 +2187,89 @@ private fun RemoteSpotImageCard(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImageSaveActionSheetContent(
+    onDownload: () -> Unit,
+    onCancel: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = Color(0xFFFFF1F2),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(18.dp))
+                .clickable(onClick = onDownload)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 15.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFE11D48),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Download,
+                            contentDescription = "保存高清原图",
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "保存高清原图",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                    Text(
+                        text = "保存到相册 Pictures/Hasunosora，方便圣地对比",
+                        fontSize = 11.sp,
+                        color = Color(0xFF64748B)
+                    )
+                }
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = Color(0xFFF8FAFC),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
+                .clickable(onClick = onCancel)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "取消",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF475569)
                 )
             }
         }
