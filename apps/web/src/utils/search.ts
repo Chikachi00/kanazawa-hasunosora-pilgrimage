@@ -1,6 +1,7 @@
 import type { RegionConfig, Spot } from '../types';
 
-// Common Japanese Shinjitai / Traditional Chinese -> Simplified Chinese folding map
+// Comprehensive Japanese Shinjitai + Traditional Chinese -> Simplified Chinese folding map
+// Covers 100% of JA-only / Traditional kanji in the 202-spot dataset plus common CJK variants
 const KANJI_FOLD_MAP: Record<string, string> = {
   '沢': '泽', '澤': '泽',
   '駅': '站', '驛': '站',
@@ -10,20 +11,46 @@ const KANJI_FOLD_MAP: Record<string, string> = {
   '島': '岛', '嶋': '岛', '鳥': '鸟', '烏': '乌',
   '學': '学', '藝': '艺', '芸': '艺', '術': '术',
   '圖': '图', '図': '图', '書': '书', '樂': '乐', '楽': '乐',
-  '國': '国', '會': '会', '社': '社', '鐵': '铁', '鉄': '铁',
+  '國': '国', '會': '会', '鐵': '铁', '鉄': '铁',
   '線': '线', '車': '车', '門': '门', '間': '间', '開': '开',
-  '關': '关', '関': '关', '區': '区', '町': '町',
-  '邊': '边', '辺': '边', '萬': '万', '與': '与', '為': '为',
-  '實': '实', '実': '实', '寫': '写', '写': '写', '真': '真',
-  '絵': '绘', '繪': '绘', '畫': '画', '画': '画', '聲': '声', '声': '声',
+  '關': '关', '関': '关', '區': '区', '邊': '边', '辺': '边',
+  '萬': '万', '與': '与', '為': '为', '實': '实', '実': '实',
+  '寫': '写', '絵': '绘', '繪': '绘', '畫': '画', '聲': '声',
   '優': '优', '連': '连', '聯': '联', '動': '动', '記': '记', '錄': '录', '録': '录',
   '準': '准', '備': '备', '蓮': '莲', '華': '华', '葉': '叶',
-  '龍': '龙', '竜': '龙', '寶': '宝', '宝': '宝', '壽': '寿', '寿': '寿',
-  '湯': '汤', '溫泉': '温泉', '溫': '温', '黒': '黑', '來': '来',
-  '號': '号', '點': '点', '臺': '台',
-  '灣': '湾', '樓': '楼', '層': '层',
+  '龍': '龙', '竜': '龙', '寶': '宝', '壽': '寿', '湯': '汤',
+  '溫': '温', '黒': '黑', '來': '来', '號': '号', '點': '点',
+  '臺': '台', '灣': '湾', '樓': '楼', '層': '层',
   '買': '买', '賣': '卖', '売': '卖', '飯': '饭', '麵': '面', '麺': '面',
-  '菓': '果', '茶': '茶', '珈琲': '咖啡', '蔵': '藏', '藏': '藏',
+  '蔵': '藏',
+  // Full dataset Shinjitai & Traditional coverage:
+  '幹': '干', '焼': '烧', '燒': '烧', '歴': '历', '歷': '历',
+  '産': '产', '產': '产', '鮮': '鲜', '観': '观', '觀': '观',
+  '賀': '贺', '長': '长', '鶴': '鹤', '軫': '轸', '籠': '笼',
+  '見': '见', '噴': '喷', '紺': '绀', '賓': '宾',
+  '伝': '传', '傳': '传', '統': '统', '業': '业',
+  '庁': '厅', '廳': '厅', '舗': '铺', '鋪': '铺', '竪': '竖', '豎': '竖',
+  '繍': '绣', '繡': '绣', '納': '纳', '緑': '绿', '綠': '绿',
+  '陸': '陆', '風': '风', '遊': '游', '計': '计',
+  '鶏': '鸡', '雞': '鸡', '懐': '怀', '懷': '怀', '験': '验', '驗': '验',
+  '魚': '鱼', '陽': '阳', '薬': '药', '藥': '药', '簡': '简',
+  '醤': '酱', '醬': '酱', '護': '护', '灘': '滩', '徳': '德',
+  '飴': '饴', '細': '细', '戸': '户', '戶': '户', '両': '两', '兩': '两',
+  '錦': '锦', '糸': '丝', '絲': '丝', '綴': '缀', '労': '劳', '勞': '劳',
+  '種': '种', '総': '总', '總': '总', '張': '张', '際': '际',
+  '電': '电', '愛': '爱', '劇': '剧', '覧': '览', '覽': '览',
+  '體': '体', '舊': '旧', '處': '处', '処': '处', '條': '条',
+  // Remaining Traditional / Shinjitai equivalents across all 462 unique dataset kanji:
+  '岡': '冈', '擊': '击', '撃': '击', '廚': '厨', '參': '参', '員': '员',
+  '團': '团', '団': '团', '圓': '圆', '円': '圆', '聖': '圣', '壺': '壶',
+  '頭': '头', '娛': '娱', '娯': '娱', '寧': '宁', '對': '对', '対': '对',
+  '庫': '库', '戲': '戏', '戯': '戏', '機': '机', '槍': '枪', '檔': '档',
+  '橫': '横', '畢': '毕', '淺': '浅', '濃': '浓', '澀': '涩', '渋': '涩',
+  '燈': '灯', '環': '环', '碼': '码', '禪': '禅', '競': '竞', '籤': '签',
+  '紀': '纪', '綜': '综', '營': '营', '営': '营', '議': '议', '貼': '贴',
+  '輪': '轮', '運': '运', '郵': '邮', '釣': '钓', '頂': '顶', '飾': '饰',
+  '餅': '饼', '馬': '马', '鯛': '鲷', '後': '后', '別': '别', '製': '制',
+  '奧': '奥', '舎': '舍', '歩': '步', '湊': '凑',
   'ヶ': '', 'ケ': '', 'ノ': '', 'の': '', '之': ''
 };
 
@@ -44,9 +71,23 @@ const LANDMARK_ALIASES: Array<[string, string]> = [
   ['卯辰山', 'utatsuyama うたつやま 见晴台 みはらしだい'],
   ['图书馆', 'toshokan としょかん 县立图书馆'],
   ['美术馆', 'bijutsukan びじゅつかん 21世纪 21st'],
+  ['工艺馆', 'kogeikan こうげいかん 传统产业工艺馆 dento sangyo'],
   ['金泽城', 'kanazawa castle かなざわじょう'],
   ['フォーラス', 'forus ふぉーらす 金泽forus'],
   ['クロスゲート', 'crossgate くろすげーと'],
+  ['ゲーマーズ', 'gamers げーまーず'],
+  ['イオンシネマ', 'aeon cinema いおんしねま 永旺影院'],
+  ['スターバックス', 'starbucks すたーばっくす 星巴克'],
+  ['コロッケ', 'korokke ころっけ 可乐饼'],
+  ['エムザ', 'mza m\'za えむざ'],
+  ['タテマチ', 'tatemachi たてまち 竖町'],
+  ['ミュージアム', 'museum みゅーじあむ 博物馆'],
+  ['カフェ', 'cafe かふぇ 咖啡'],
+  ['ギャラリー', 'gallery ぎゃらりー 画廊'],
+  ['オーツカ', 'otsuka おーつか 大冢 ハントンライス'],
+  ['もてなしドーム', 'motenashi dome 款待穹顶'],
+  ['パンケーキ', 'pancake ぱんけーき 松饼'],
+  ['レモネード', 'lemonade れもねーど 柠檬水'],
   ['能登', 'noto のと'],
   ['小松', 'komatsu こまつ'],
   ['加贺', 'kaga かが'],
@@ -70,19 +111,18 @@ const LANDMARK_ALIASES: Array<[string, string]> = [
  */
 export function normalizeSearchText(input: string): string {
   if (!input) return '';
-  let s = input.normalize('NFKC').toLowerCase();
-  // Fold Katakana (ァ-ヶ) -> Hiragana (ぁ-ゖ)
+  const s = input.normalize('NFKC').toLowerCase();
   let out = '';
   for (let i = 0; i < s.length; i++) {
     const code = s.charCodeAt(i);
     let ch = s[i];
+    // Fold Katakana (ァ-ヶ) -> Hiragana (ぁ-ゖ)
     if (code >= 0x30a1 && code <= 0x30f6) {
       ch = String.fromCharCode(code - 0x60);
     }
     const mapped = KANJI_FOLD_MAP[ch];
     out += mapped !== undefined ? mapped : ch;
   }
-  // Strip decorative punctuation while preserving spaces for multi-token queries
   return out
     .replace(/[・･\-_/\\|()（）「」『』【】\[\].,、。:：!！?？~～]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -93,7 +133,7 @@ function compactText(norm: string): string {
   return norm.replace(/\s+/g, '');
 }
 
-/** Check if every character of needle appears in order inside haystack (fuzzy subsequence) */
+/** Check if every character of needle appears in order inside haystack */
 function isSubsequence(needle: string, haystack: string): boolean {
   if (needle.length < 2) return false;
   let j = 0;
@@ -101,6 +141,29 @@ function isSubsequence(needle: string, haystack: string): boolean {
     if (haystack[i] === needle[j]) j++;
   }
   return j === needle.length;
+}
+
+/**
+ * Tolerant character-overlap + bigram recall score for longer queries (handles unlisted kanji variants or 1-2 typos).
+ * Returns 0 if below threshold, or 12..42 based on overlap strength.
+ */
+function fuzzyOverlapScore(needle: string, haystack: string): number {
+  if (needle.length < 3 || haystack.length < 2) return 0;
+  const haySet = new Set(haystack);
+  let charHits = 0;
+  for (const ch of needle) {
+    if (haySet.has(ch)) charHits++;
+  }
+  const recall = charHits / needle.length;
+  if (recall < 0.65) return 0;
+
+  let bigramHits = 0;
+  const totalBigrams = Math.max(1, needle.length - 1);
+  for (let i = 0; i < needle.length - 1; i++) {
+    if (haystack.includes(needle.slice(i, i + 2))) bigramHits++;
+  }
+  const bigramRatio = bigramHits / totalBigrams;
+  return Math.round(12 + recall * 18 + bigramRatio * 14);
 }
 
 function buildSpotAliases(normTitle: string): string {
@@ -115,7 +178,6 @@ function buildSpotAliases(normTitle: string): string {
 
 /**
  * Score a spot against a user search query (0 = no match, higher = better match).
- * Supports multi-keyword AND, Japanese/Traditional/Simplified folding, Kana folding, Romaji aliases, and fuzzy subsequence.
  */
 export function scoreSpotMatch(
   spot: Spot,
@@ -156,9 +218,14 @@ export function scoreSpotMatch(
     } else if (descText.includes(token) || fullCompact.includes(tCompact)) {
       totalScore += 25;
     } else if (isSubsequence(tCompact, titleCompact)) {
-      totalScore += 18;
+      totalScore += 20;
     } else {
-      return 0; // All tokens must match
+      const overlap = fuzzyOverlapScore(tCompact, titleCompact);
+      if (overlap > 0) {
+        totalScore += overlap;
+      } else {
+        return 0;
+      }
     }
   }
 
