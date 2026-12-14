@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -117,6 +119,8 @@ fun ProfileTabScreen(
     var settingsSubPage by remember { mutableStateOf(0) } // 0 = main settings, 1 = global edit logs
     var globalLogs by remember { mutableStateOf<List<SpotEditLogItem>>(emptyList()) }
     var loadingGlobalLogs by remember { mutableStateOf(false) }
+    var showClosedSpotsSheet by remember { mutableStateOf(false) }
+    var closedSheetDayCode by remember { mutableStateOf("") }
 
     LaunchedEffect(showSettingsSheet, settingsSubPage) {
         if (showSettingsSheet && settingsSubPage == 1) {
@@ -396,7 +400,10 @@ fun ProfileTabScreen(
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { onCheckTodayClosedOnMap(todayCode) },
+                    .clickable {
+                        closedSheetDayCode = todayCode
+                        showClosedSpotsSheet = true
+                    },
                 shape = RoundedCornerShape(16.dp),
                 color = Color.White,
                 shadowElevation = 1.dp
@@ -539,6 +546,223 @@ fun ProfileTabScreen(
             }
         }
 
+    }
+
+    // Closed-Days Quick Lookup Sheet (Lists all non-operating spots with direct right-side Jump button)
+    if (showClosedSpotsSheet) {
+        val activeDay = closedSheetDayCode.ifBlank { todayCode }
+        val activeDayLabel = WEEKDAY_OPTIONS.find { it.first == activeDay }?.second ?: todayLabel
+        val catMap = remember(categories) { categories.associateBy { it.id } }
+        val closedList = remember(allSpots, activeDay) {
+            allSpots.filter { it.regionId == "kanazawa" && it.closedDays.contains(activeDay) }
+        }
+        val closedSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+        ModalBottomSheet(
+            onDismissRequest = { showClosedSpotsSheet = false },
+            sheetState = closedSheetState,
+            containerColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "金泽定休速查",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                        Text(
+                            text = "${activeDayLabel}共 ${closedList.size} 处圣地不营业",
+                            fontSize = 12.sp,
+                            color = Color(0xFFD97706),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xFFFFF1F2),
+                        modifier = Modifier
+                            .border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(999.dp))
+                            .clickable {
+                                showClosedSpotsSheet = false
+                                onCheckTodayClosedOnMap(activeDay)
+                            }
+                    ) {
+                        Text(
+                            text = "地图高亮查看",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFBE123C),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+
+                // Weekday filter strip (Mon..Sun, defaults to today)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(WEEKDAY_OPTIONS, key = { it.first }) { (code, label) ->
+                        val selected = code == activeDay
+                        val isToday = code == todayCode
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selected) Color(0xFFE11D48) else Color(0xFFF8FAFC),
+                            modifier = Modifier
+                                .border(
+                                    1.dp,
+                                    if (selected) Color(0xFFE11D48) else Color(0xFFE2E8F0),
+                                    RoundedCornerShape(999.dp)
+                                )
+                                .clickable { closedSheetDayCode = code }
+                        ) {
+                            Text(
+                                text = if (isToday) "$label·今日" else label,
+                                fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) Color.White else Color(0xFF334155),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (closedList.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "${activeDayLabel}金泽所有收录点位均正常营业！",
+                            fontSize = 13.sp,
+                            color = Color(0xFF10B981),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        closedList.forEach { spot ->
+                            val cat = catMap[spot.sourceTag]
+                            val catColor = runCatching {
+                                Color(android.graphics.Color.parseColor(cat?.color ?: "#E11D48"))
+                            }.getOrDefault(Color(0xFFE11D48))
+                            val closedDaysText = spot.closedDays.joinToString("、") { c ->
+                                WEEKDAY_OPTIONS.find { it.first == c }?.second ?: c
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFFF8FAFC),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        showClosedSpotsSheet = false
+                                        onJumpToSpotId(spot.id)
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(catColor),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = cat?.short ?: "休",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (spot.sourceTag == "activity" || spot.sourceTag == "other") {
+                                                Color(0xFF291C07)
+                                            } else {
+                                                Color.White
+                                            }
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = spot.nameZh.ifBlank { spot.nameJa },
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF0F172A)
+                                        )
+                                        if (spot.nameJa.isNotBlank() && spot.nameJa != spot.nameZh) {
+                                            Text(
+                                                text = spot.nameJa,
+                                                fontSize = 11.sp,
+                                                color = Color(0xFF64748B)
+                                            )
+                                        }
+                                        Text(
+                                            text = buildString {
+                                                append("定休：$closedDaysText")
+                                                if (!spot.hours.isNullOrBlank()) {
+                                                    append(" · ${spot.hours}")
+                                                }
+                                            },
+                                            fontSize = 11.sp,
+                                            color = Color(0xFFD97706)
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = Color.White,
+                                        modifier = Modifier
+                                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(999.dp))
+                                            .clickable {
+                                                showClosedSpotsSheet = false
+                                                onJumpToSpotId(spot.id)
+                                            }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = "定位",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color(0xFFE11D48)
+                                            )
+                                            Icon(
+                                                imageVector = Icons.Default.ChevronRight,
+                                                contentDescription = "跳转定位",
+                                                tint = Color(0xFFE11D48),
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Unified Pure-White Settings BottomSheet (Top-Right Gear Entrance: Language + Edit Logs + Collaborator + Offline Pack)
