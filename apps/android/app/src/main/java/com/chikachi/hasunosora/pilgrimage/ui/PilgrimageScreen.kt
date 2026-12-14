@@ -6,8 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.core.view.WindowCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -96,8 +97,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -128,9 +129,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import kotlin.math.roundToInt
 import com.chikachi.hasunosora.pilgrimage.R
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
@@ -1343,9 +1341,10 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             }
         }
 
-        // Spot Detail ModalBottomSheet
+        // Spot Detail ModalBottomSheet (temporarily hidden while full-screen Lightbox is open
+        // so the Lightbox renders directly inside MainActivity's true Edge-to-Edge window)
         val detailSpot = selectedSpot
-        if (detailSpot != null) {
+        if (detailSpot != null && lightboxImages.isEmpty()) {
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             val cat = categoryMap[detailSpot.sourceTag]
             val placeInfo = PLACE_TYPE_EMOJIS[detailSpot.placeType]
@@ -1942,253 +1941,246 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         }
 
         // Full-Screen Uncropped HD Original Image Lightbox
+        // Rendered directly in MainActivity's real Edge-to-Edge window (no Dialog cutout clipping!)
         if (lightboxImages.isNotEmpty()) {
             val safeIdx = lightboxIndex.coerceIn(0, lightboxImages.lastIndex)
             val currentUrl = lightboxImages[safeIdx]
             val currentSpotId = lightboxSpotId
             val isCurrentFavorite = currentSpotId != null && favoriteIds.contains(currentSpotId)
             var showLightboxActionSheet by remember(safeIdx, lightboxImages) { mutableStateOf(false) }
-            Dialog(
-                onDismissRequest = {
-                    if (showLightboxActionSheet) {
-                        showLightboxActionSheet = false
-                    } else {
-                        lightboxImages = emptyList()
+
+            BackHandler(enabled = true) {
+                if (showLightboxActionSheet) {
+                    showLightboxActionSheet = false
+                } else {
+                    lightboxImages = emptyList()
+                }
+            }
+
+            // Force white status-bar icons while on pure black lightbox; restore on exit
+            val view = LocalView.current
+            DisposableEffect(Unit) {
+                val window = (context as? ComponentActivity)?.window
+                val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+                val prevLightStatus = controller?.isAppearanceLightStatusBars ?: true
+                controller?.isAppearanceLightStatusBars = false
+                onDispose {
+                    controller?.isAppearanceLightStatusBars = prevLightStatus
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .clickable {
+                        if (showLightboxActionSheet) {
+                            showLightboxActionSheet = false
+                        } else {
+                            lightboxImages = emptyList()
+                        }
                     }
-                },
-                properties = DialogProperties(
-                    usePlatformDefaultWidth = false,
-                    decorFitsSystemWindows = false
-                )
             ) {
-                val dialogView = LocalView.current
-                val dialogWindow = (dialogView.parent as? DialogWindowProvider)?.window
-                SideEffect {
-                    dialogWindow?.let { w ->
-                        w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                        w.setDimAmount(0f)
-                        @Suppress("DEPRECATION")
-                        w.statusBarColor = android.graphics.Color.TRANSPARENT
-                        @Suppress("DEPRECATION")
-                        w.navigationBarColor = android.graphics.Color.TRANSPARENT
-                        WindowCompat.setDecorFitsSystemWindows(w, false)
-                        WindowCompat.getInsetsController(w, w.decorView).apply {
-                            isAppearanceLightStatusBars = false
-                            isAppearanceLightNavigationBars = false
+                // Uncropped HD original image (long-press or top-right ... opens action sheet)
+                RemoteThumbnailImage(
+                    url = currentUrl,
+                    placeholderColor = Color.Transparent,
+                    maxDim = 2048,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(vertical = 64.dp, horizontal = 4.dp)
+                        .combinedClickable(
+                            onClick = {
+                                if (showLightboxActionSheet) {
+                                    showLightboxActionSheet = false
+                                } else {
+                                    lightboxImages = emptyList()
+                                }
+                            },
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showLightboxActionSheet = true
+                            }
+                        )
+                )
+
+                // Top bar: Left circular Close (X), optional center counter, Right circular More (...)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.14f),
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .size(42.dp)
+                            .clickable { lightboxImages = emptyList() }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "关闭大图",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    if (lightboxImages.size > 1) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color.White.copy(alpha = 0.14f),
+                            modifier = Modifier.align(Alignment.Center)
+                        ) {
+                            Text(
+                                text = "${safeIdx + 1} / ${lightboxImages.size}",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.14f),
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(42.dp)
+                            .clickable { showLightboxActionSheet = true }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.MoreHoriz,
+                                contentDescription = "更多操作",
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black)
-                        .clickable {
-                            if (showLightboxActionSheet) {
-                                showLightboxActionSheet = false
-                            } else {
-                                lightboxImages = emptyList()
-                            }
-                        }
-                ) {
-                    // Uncropped HD original image (long-press or top-right ... opens action sheet)
-                    RemoteThumbnailImage(
-                        url = currentUrl,
-                        placeholderColor = Color.Transparent,
-                        maxDim = 2048,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(vertical = 72.dp, horizontal = 4.dp)
-                            .combinedClickable(
-                                onClick = {
-                                    if (showLightboxActionSheet) {
-                                        showLightboxActionSheet = false
-                                    } else {
-                                        lightboxImages = emptyList()
-                                    }
-                                },
-                                onLongClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showLightboxActionSheet = true
-                                }
-                            )
-                    )
 
-                    // Top bar: Left circular Close (X), optional center counter, Right circular More (...)
+                // Prev / Next buttons when multiple photos exist
+                if (lightboxImages.size > 1) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.16f),
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(start = 12.dp)
+                            .size(42.dp)
+                            .clickable {
+                                lightboxIndex = (safeIdx - 1 + lightboxImages.size) % lightboxImages.size
+                            }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.ChevronLeft,
+                                contentDescription = "上一张",
+                                tint = Color.White,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.16f),
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 12.dp)
+                            .size(42.dp)
+                            .clickable {
+                                lightboxIndex = (safeIdx + 1) % lightboxImages.size
+                            }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = "下一张",
+                                tint = Color.White,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Scrim + Slide-up Action Sheet (uses MainActivity's real navigationBarsPadding)
+                AnimatedVisibility(
+                    visible = showLightboxActionSheet,
+                    enter = fadeIn(tween(180)),
+                    exit = fadeOut(tween(150)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.TopCenter)
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.45f))
+                            .clickable { showLightboxActionSheet = false }
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = showLightboxActionSheet,
+                    enter = slideInVertically(
+                        initialOffsetY = { it },
+                        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+                    ) + fadeIn(tween(160)),
+                    exit = slideOutVertically(
+                        targetOffsetY = { it },
+                        animationSpec = tween(180)
+                    ) + fadeOut(tween(140)),
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                        color = Color.White,
+                        shadowElevation = 16.dp,
+                        modifier = Modifier
                             .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                            .clickable(enabled = false) {}
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.14f),
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .size(42.dp)
-                                .clickable { lightboxImages = emptyList() }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "关闭大图",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-
-                        if (lightboxImages.size > 1) {
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = Color.White.copy(alpha = 0.14f),
-                                modifier = Modifier.align(Alignment.Center)
-                            ) {
-                                Text(
-                                    text = "${safeIdx + 1} / ${lightboxImages.size}",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.14f),
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .size(42.dp)
-                                .clickable { showLightboxActionSheet = true }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreHoriz,
-                                    contentDescription = "更多操作",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Prev / Next buttons when multiple photos exist
-                    if (lightboxImages.size > 1) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.16f),
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .padding(start = 12.dp)
-                                .size(42.dp)
-                                .clickable {
-                                    lightboxIndex = (safeIdx - 1 + lightboxImages.size) % lightboxImages.size
-                                }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.ChevronLeft,
-                                    contentDescription = "上一张",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.16f),
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 12.dp)
-                                .size(42.dp)
-                                .clickable {
-                                    lightboxIndex = (safeIdx + 1) % lightboxImages.size
-                                }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = "下一张",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Scrim + Slide-up Action Sheet inside Lightbox Dialog
-                    AnimatedVisibility(
-                        visible = showLightboxActionSheet,
-                        enter = fadeIn(tween(180)),
-                        exit = fadeOut(tween(150)),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.45f))
-                                .clickable { showLightboxActionSheet = false }
-                        )
-                    }
-
-                    AnimatedVisibility(
-                        visible = showLightboxActionSheet,
-                        enter = slideInVertically(
-                            initialOffsetY = { it },
-                            animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
-                        ) + fadeIn(tween(160)),
-                        exit = slideOutVertically(
-                            targetOffsetY = { it },
-                            animationSpec = tween(180)
-                        ) + fadeOut(tween(140)),
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                            color = Color.White,
-                            shadowElevation = 16.dp,
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable(enabled = false) {}
+                                .navigationBarsPadding()
+                                .padding(top = 12.dp, bottom = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Column(
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .navigationBarsPadding()
-                                    .padding(top = 12.dp, bottom = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(36.dp)
-                                        .height(4.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(Color(0xFFD6D3D1))
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                ImageActionSheetContent(
-                                    isFavorite = isCurrentFavorite,
-                                    onToggleFavorite = if (currentSpotId != null) {
-                                        {
-                                            showLightboxActionSheet = false
-                                            scope.launch { repository.toggleFavorite(currentSpotId) }
-                                            Toast.makeText(
-                                                context,
-                                                if (isCurrentFavorite) "已取消收藏" else "已收藏该巡礼点",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    } else null,
-                                    onSaveToGallery = {
+                                    .width(36.dp)
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(Color(0xFFD6D3D1))
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            ImageActionSheetContent(
+                                isFavorite = isCurrentFavorite,
+                                onToggleFavorite = if (currentSpotId != null) {
+                                    {
                                         showLightboxActionSheet = false
-                                        saveOriginalImage(currentUrl, lightboxTitle)
+                                        scope.launch { repository.toggleFavorite(currentSpotId) }
+                                        Toast.makeText(
+                                            context,
+                                            if (isCurrentFavorite) "已取消收藏" else "已收藏该巡礼点",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
-                                )
-                            }
+                                } else null,
+                                onSaveToGallery = {
+                                    showLightboxActionSheet = false
+                                    saveOriginalImage(currentUrl, lightboxTitle)
+                                }
+                            )
                         }
                     }
                 }
