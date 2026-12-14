@@ -127,7 +127,7 @@ class SupabaseSyncClient {
 
     fun googleLoginUrl(): String {
         val redirect = URLEncoder.encode(SupabaseConfig.REDIRECT_URI, "UTF-8")
-        return "${SupabaseConfig.URL}/auth/v1/authorize?provider=google&redirect_to=$redirect"
+        return "${SupabaseConfig.URL}/auth/v1/authorize?provider=google&redirect_to=$redirect&prompt=select_account"
     }
 
     fun extractAuthTokens(uri: Uri?): Pair<String, String>? {

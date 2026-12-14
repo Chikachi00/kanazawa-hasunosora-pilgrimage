@@ -29,3 +29,6 @@ Thumbs.db
 # Keep original reference PDFs & materials out of git
 materials/
 *.pdf
+
+# Local-only development log (never commit)
+DEVLOG.md
