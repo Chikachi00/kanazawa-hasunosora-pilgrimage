@@ -70,6 +70,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Layers
@@ -133,6 +134,7 @@ import kotlin.math.roundToInt
 import com.chikachi.hasunosora.pilgrimage.R
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.data.PilgrimageRepository
+import com.chikachi.hasunosora.pilgrimage.data.SpotEditLogItem
 import com.chikachi.hasunosora.pilgrimage.model.MapViewportBounds
 import com.chikachi.hasunosora.pilgrimage.model.RegionConfig
 import com.chikachi.hasunosora.pilgrimage.model.Spot
@@ -230,6 +232,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var globalMediaOverrides by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
     var globalCoordOverrides by remember { mutableStateOf<Map<String, Pair<Double, Double>>>(emptyMap()) }
     var adminRole by remember { mutableStateOf<String?>(null) }
+    var collabRequestStatus by remember { mutableStateOf<String?>(null) }
+    var uploadingAvatar by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         repository.supabase.fetchGlobalSpotMedia().onSuccess { overrides ->
@@ -239,10 +243,15 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             if (coords.isNotEmpty()) globalCoordOverrides = coords
         }
     }
-    LaunchedEffect(authSession?.accessToken, authSession?.email) {
+    LaunchedEffect(authSession?.userId, authSession?.email) {
         val session = authSession
         adminRole = if (session != null && session.email.isNotBlank()) {
-            repository.supabase.fetchAdminRole(session.accessToken, session.email).getOrNull()
+            repository.fetchAdminRoleWithAutoRefresh()
+        } else {
+            null
+        }
+        collabRequestStatus = if (session != null && adminRole == null) {
+            repository.fetchMyCollaboratorStatus()
         } else {
             null
         }
@@ -301,6 +310,20 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var lightboxTitle by remember { mutableStateOf("") }
     var lightboxSpotId by remember { mutableStateOf<String?>(null) }
     var pendingImageAction by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    var historySpot by remember { mutableStateOf<Spot?>(null) }
+    var spotHistoryLogs by remember { mutableStateOf<List<SpotEditLogItem>>(emptyList()) }
+    var loadingSpotHistory by remember { mutableStateOf(false) }
+
+    LaunchedEffect(historySpot?.id) {
+        val target = historySpot
+        if (target == null) {
+            spotHistoryLogs = emptyList()
+            return@LaunchedEffect
+        }
+        loadingSpotHistory = true
+        spotHistoryLogs = repository.supabase.fetchSpotEditLogs(target.id, 30).getOrDefault(emptyList())
+        loadingSpotHistory = false
+    }
     val haptic = LocalHapticFeedback.current
 
     val saveOriginalImage: (String, String) -> Unit = { url, titleHint ->
@@ -1166,6 +1189,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 profile = profile,
                 authSession = authSession,
                 adminRole = adminRole,
+                collabRequestStatus = collabRequestStatus,
                 localePref = localePref,
                 strings = strings,
                 allSpots = allSpots,
@@ -1177,6 +1201,45 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 },
                 onSaveProfile = { name, handle, avatar ->
                     scope.launch { repository.updateProfile(name, handle, avatar) }
+                },
+                onPickAvatarUri = { uri ->
+                    if (!uploadingAvatar) {
+                        uploadingAvatar = true
+                        Toast.makeText(context, "正在导入头像…", Toast.LENGTH_SHORT).show()
+                        scope.launch {
+                            val res = repository.importAvatarFromUri(uri)
+                            uploadingAvatar = false
+                            val msg = if (res.isSuccess) {
+                                if (authSession != null) "头像已更新并同步云端！" else "头像已保存到本地！"
+                            } else {
+                                "头像导入失败：${res.exceptionOrNull()?.message}"
+                            }
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                uploadingAvatar = uploadingAvatar,
+                onApplyCollaborator = { reason ->
+                    scope.launch {
+                        val res = repository.applyForCollaborator(reason)
+                        if (res.isSuccess) {
+                            collabRequestStatus = "pending"
+                            Toast.makeText(context, "协作者申请已提交，请等待主开发者审核！", Toast.LENGTH_LONG).show()
+                        } else {
+                            Toast.makeText(context, "申请失败：${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                },
+                onLoadGlobalEditLogs = {
+                    repository.supabase.fetchRecentSpotEditLogs(50).getOrDefault(emptyList())
+                },
+                onJumpToSpotId = { spotId ->
+                    val target = allSpots.find { it.id == spotId }
+                    if (target != null) {
+                        currentTab = BottomTab.MAP
+                        selectedSpot = target
+                        mapController.animateTo(target.lat, target.lng, 16.4)
+                    }
                 },
                 onGoogleLogin = {
                     val url = repository.supabase.googleLoginUrl()
@@ -1202,8 +1265,11 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         repository.supabase.fetchGlobalSpotCoords().onSuccess { coords ->
                             globalCoordOverrides = coords
                         }
+                        if (res.isSuccess) {
+                            adminRole = repository.fetchAdminRoleWithAutoRefresh()
+                        }
                         val msg = if (res.isSuccess) "云端账号与图库同步完成！" else "同步失败：${res.exceptionOrNull()?.message}"
-                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                     }
                 },
                 onSignOut = {
@@ -1402,8 +1468,15 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             }
                         }
 
-                        // Share + Heart / Wishlist toggle
+                        // History + Share + Heart / Wishlist toggle
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { historySpot = detailSpot }) {
+                                Icon(
+                                    imageVector = Icons.Default.History,
+                                    contentDescription = "点位修改记录",
+                                    tint = Color(0xFF64748B)
+                                )
+                            }
                             IconButton(onClick = {
                                 val shareUrl = "https://hasunosora.pages.dev/?spot=${detailSpot.id}"
                                 val shareTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
@@ -1901,6 +1974,90 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 }
             }
         }
+        // Per-Spot Edit History Secondary Sheet
+        val logSpot = historySpot
+        if (logSpot != null) {
+            ModalBottomSheet(
+                onDismissRequest = { historySpot = null },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp)
+                        .padding(bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "点位修改记录",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                    Text(
+                        text = logSpot.nameZh.ifBlank { logSpot.nameJa },
+                        fontSize = 12.sp,
+                        color = Color(0xFF64748B)
+                    )
+                    if (loadingSpotHistory) {
+                        Text(
+                            text = "正在加载修改记录…",
+                            fontSize = 13.sp,
+                            color = Color(0xFF94A3B8),
+                            modifier = Modifier.padding(vertical = 20.dp)
+                        )
+                    } else if (spotHistoryLogs.isEmpty()) {
+                        Text(
+                            text = "该点位暂无云端修改记录",
+                            fontSize = 13.sp,
+                            color = Color(0xFF94A3B8),
+                            modifier = Modifier.padding(vertical = 20.dp)
+                        )
+                    } else {
+                        spotHistoryLogs.forEach { log ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFFF8FAFC),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = log.actorName.ifBlank { log.actorEmail.ifBlank { "协作者" } },
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF0F172A)
+                                        )
+                                        Text(
+                                            text = log.createdAt.take(16).replace("T", " "),
+                                            fontSize = 10.sp,
+                                            color = Color(0xFF94A3B8)
+                                        )
+                                    }
+                                    Text(
+                                        text = log.summary,
+                                        fontSize = 12.sp,
+                                        color = Color(0xFF475569)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Slide-up Action Sheet triggered by long-pressing a spot detail photo
         val saveTarget = pendingImageAction
         if (saveTarget != null) {

@@ -27,6 +27,7 @@ import {
   fetchAdminRole,
   fetchGlobalSpotCoords,
   fetchGlobalSpotMedia,
+  insertSpotEditLog,
   saveGlobalSpotCoord,
   saveGlobalSpotGallery,
   supabase,
@@ -295,6 +296,21 @@ export default function App() {
     });
   };
 
+  const recordSpotEdit = (spotId: string, action: string, summary: string) => {
+    if (!user) return;
+    const spotObj = spots.find((s) => s.id === spotId);
+    const spotName = spotObj ? spotObj.nameZh || spotObj.nameJa : spotId;
+    insertSpotEditLog({
+      spotId,
+      spotName,
+      action,
+      summary,
+      actorId: user.id,
+      actorEmail: user.email || '',
+      actorName: profile.nickname || user.email?.split('@')[0] || '协作者'
+    }).catch(() => {});
+  };
+
   const handleAdminUploadSpotFiles = async (spotId: string, files: File[]) => {
     if (!user || !isAdmin) throw new Error('仅管理员可上传全站图片');
     const valid = files.filter((f) => f.type.startsWith('image/'));
@@ -303,6 +319,7 @@ export default function App() {
     const existing = globalSpotMedia[spotId]?.gallery ?? [];
     const appended: SpotMediaItem[] = urls.map((url) => ({ url, focus: '50% 25%' }));
     await applyGalleryUpdate(spotId, [...existing, ...appended]);
+    recordSpotEdit(spotId, 'upload_image', `上传了 ${valid.length} 张巡礼图片`);
   };
 
   const handleAdminAddSpotUrl = async (spotId: string, url: string) => {
@@ -311,6 +328,7 @@ export default function App() {
     if (!trimmed) return;
     const existing = globalSpotMedia[spotId]?.gallery ?? [];
     await applyGalleryUpdate(spotId, [...existing, { url: trimmed, focus: '50% 25%' }]);
+    recordSpotEdit(spotId, 'add_image_url', '添加了 1 张图片链接');
   };
 
   const handleAdminSaveSpotFocus = async (spotId: string, index: number, focus: string) => {
@@ -326,6 +344,7 @@ export default function App() {
     if (!list[index]) return;
     list[index] = { ...list[index], focus };
     await applyGalleryUpdate(spotId, list);
+    recordSpotEdit(spotId, 'update_focus', `调整了第 ${index + 1} 张图片的取景构图`);
   };
 
   const handleAdminSetCover = async (spotId: string, index: number) => {
@@ -336,6 +355,7 @@ export default function App() {
     const [picked] = next.splice(index, 1);
     next.unshift(picked);
     await applyGalleryUpdate(spotId, next);
+    recordSpotEdit(spotId, 'set_cover', `将第 ${index + 1} 张图片设为封面`);
   };
 
   const handleAdminRemoveImage = async (spotId: string, index: number) => {
@@ -344,6 +364,7 @@ export default function App() {
     if (!existing || index < 0 || index >= existing.length) return;
     const next = existing.filter((_, i) => i !== index);
     await applyGalleryUpdate(spotId, next);
+    recordSpotEdit(spotId, 'delete_image', `删除了第 ${index + 1} 张巡礼图片`);
   };
 
   const handleAdminSaveSpotCoord = async (spotId: string, lat: number, lng: number) => {
@@ -353,6 +374,7 @@ export default function App() {
       ...prev,
       [spotId]: { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) }
     }));
+    recordSpotEdit(spotId, 'update_coord', `校准坐标为 ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
     mapRef.current?.flyTo(lat, lng, 17);
   };
 
@@ -364,6 +386,7 @@ export default function App() {
       delete next[spotId];
       return next;
     });
+    recordSpotEdit(spotId, 'reset_coord', '恢复了点位默认坐标');
   };
 
   const handleSetCustomImage = (spotId: string, url: string) => {
@@ -975,6 +998,13 @@ export default function App() {
           basemapId={basemapId}
           onSelectBasemap={setBasemapId}
           onExportCheckins={handleExportCheckins}
+          onJumpToSpotId={(spotId) => {
+            const target = hydratedSpots.find((s) => s.id === spotId);
+            if (target) {
+              setSettingsOpen(false);
+              handleSelectSpot(target);
+            }
+          }}
           onClose={() => setSettingsOpen(false)}
         />
       )}

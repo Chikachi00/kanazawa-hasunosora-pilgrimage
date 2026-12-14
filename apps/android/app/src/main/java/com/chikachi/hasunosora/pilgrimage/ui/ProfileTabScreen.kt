@@ -1,6 +1,10 @@
 package com.chikachi.hasunosora.pilgrimage.ui
 
 import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,22 +26,29 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,18 +68,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chikachi.hasunosora.pilgrimage.data.AuthSession
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
+import com.chikachi.hasunosora.pilgrimage.data.SpotEditLogItem
 import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
 import com.chikachi.hasunosora.pilgrimage.model.Spot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.net.URL
 import java.util.Calendar
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileTabScreen(
     profile: LocalProfile,
     authSession: AuthSession?,
     adminRole: String?,
+    collabRequestStatus: String?,
     localePref: String,
     strings: AppStrings,
     allSpots: List<Spot>,
@@ -77,6 +92,11 @@ fun ProfileTabScreen(
     favoriteIds: Set<String>,
     onChangeLocale: (String) -> Unit,
     onSaveProfile: (nickname: String, handle: String, avatarUrl: String) -> Unit,
+    onPickAvatarUri: (Uri) -> Unit,
+    uploadingAvatar: Boolean,
+    onApplyCollaborator: (String) -> Unit,
+    onLoadGlobalEditLogs: suspend () -> List<SpotEditLogItem>,
+    onJumpToSpotId: (String) -> Unit,
     onGoogleLogin: () -> Unit,
     onEmailMagicLink: (String) -> Unit,
     onSyncNow: () -> Unit,
@@ -91,9 +111,30 @@ fun ProfileTabScreen(
     var draftAvatar by remember(profile.avatarUrl) { mutableStateOf(profile.avatarUrl) }
     var showEmailDialog by remember { mutableStateOf(false) }
     var emailDraft by remember { mutableStateOf("") }
+    var showApplyCollabDialog by remember { mutableStateOf(false) }
+    var collabReasonDraft by remember { mutableStateOf("") }
+    var showSettingsSheet by remember { mutableStateOf(false) }
+    var settingsSubPage by remember { mutableStateOf(0) } // 0 = main settings, 1 = global edit logs
+    var globalLogs by remember { mutableStateOf<List<SpotEditLogItem>>(emptyList()) }
+    var loadingGlobalLogs by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showSettingsSheet, settingsSubPage) {
+        if (showSettingsSheet && settingsSubPage == 1) {
+            loadingGlobalLogs = true
+            globalLogs = runCatching { onLoadGlobalEditLogs() }.getOrDefault(emptyList())
+            loadingGlobalLogs = false
+        }
+    }
 
     val effectiveAvatarUrl = profile.avatarUrl.ifBlank { authSession?.googleAvatarUrl ?: "" }
     var avatarBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+    val avatarPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            onPickAvatarUri(uri)
+        }
+    }
 
     LaunchedEffect(effectiveAvatarUrl) {
         if (effectiveAvatarUrl.isBlank()) {
@@ -102,8 +143,13 @@ fun ProfileTabScreen(
         }
         avatarBitmap = withContext(Dispatchers.IO) {
             runCatching {
-                URL(effectiveAvatarUrl).openStream().use { stream ->
-                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                if (effectiveAvatarUrl.startsWith("file://")) {
+                    val f = File(effectiveAvatarUrl.removePrefix("file://"))
+                    if (f.exists()) BitmapFactory.decodeFile(f.absolutePath)?.asImageBitmap() else null
+                } else {
+                    URL(effectiveAvatarUrl).openStream().use { stream ->
+                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                    }
                 }
             }.getOrNull()
         }
@@ -147,7 +193,26 @@ fun ProfileTabScreen(
             .padding(bottom = 115.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Spacer(Modifier.height(10.dp))
+        // Top-right Settings Gear Entrance (matching clean minimalist Profile layout)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = {
+                    settingsSubPage = 0
+                    showSettingsSheet = true
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "设置与修改日志",
+                    tint = Color(0xFF0F172A),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
 
         // Profile Header (Avatar + Nickname + Custom ID)
         Row(
@@ -157,11 +222,10 @@ fun ProfileTabScreen(
             Box(
                 modifier = Modifier
                     .size(68.dp)
-                    .clickable {
-                        draftName = profile.nickname
-                        draftHandle = profile.handle
-                        draftAvatar = effectiveAvatarUrl
-                        editingProfile = true
+                    .clickable(enabled = !uploadingAvatar) {
+                        avatarPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
                     }
             ) {
                 val isAdmin = adminRole != null
@@ -297,85 +361,7 @@ fun ProfileTabScreen(
             StatNumberItem(value = "$unlockedCategoriesCount/${categories.size}", label = strings.statCategories)
         }
 
-        // Cloud Account Sync Card (Google & Email One-Click Login via Supabase)
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-            shadowElevation = 1.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Cloud,
-                        contentDescription = null,
-                        tint = if (authSession != null) Color(0xFF10B981) else Color(0xFFE11D48),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = if (authSession != null) "云端账号已同步" else "云端同步（Web & Android）",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
-                    )
-                }
-
-                if (authSession != null) {
-                    Text(
-                        text = authSession.email.ifBlank { authSession.userId },
-                        fontSize = 12.sp,
-                        color = Color(0xFF64748B)
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = onSyncNow,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A))
-                        ) {
-                            Text("立即同步", fontSize = 12.sp)
-                        }
-                        OutlinedButton(
-                            onClick = onSignOut,
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("退出登录", fontSize = 12.sp, color = Color(0xFFE11D48))
-                        }
-                    }
-                } else {
-                    Text(
-                        text = "登录 Google 或邮箱后，打卡与想去清单将在网页端和手机端自动同步。",
-                        fontSize = 12.sp,
-                        color = Color(0xFF64748B)
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = onGoogleLogin,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
-                        ) {
-                            Text("Google 一键登录", fontSize = 12.sp)
-                        }
-                        OutlinedButton(
-                            onClick = { showEmailDialog = true },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("邮箱一键登录", fontSize = 12.sp, color = Color(0xFF0F172A))
-                        }
-                    }
-                }
-            }
-        }
-
-        // Dual Quick-Tool Cards
+        // Dual Quick-Tool Cards (Clean StageLog-style minimalist Profile)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -553,114 +539,484 @@ fun ProfileTabScreen(
             }
         }
 
-        // Language Settings Card (Auto / 中文 / 日本語 / English / 한국어)
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-            shadowElevation = 1.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Column {
-                    Text(strings.languageTitle, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-                    Spacer(Modifier.height(2.dp))
-                    Text(strings.languageHint, fontSize = 11.sp, color = Color(0xFF94A3B8))
-                }
-                val langOptions = listOf(
-                    "auto" to strings.followSystem,
-                    "zh" to "中文",
-                    "ja" to "日本語",
-                    "en" to "English",
-                    "ko" to "한국어"
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    langOptions.take(3).forEach { (code, label) ->
-                        val active = localePref == code
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (active) Color(0xFFFFF1F2) else Color(0xFFF8FAFC),
-                            modifier = Modifier
-                                .weight(1f)
-                                .border(
-                                    width = if (active) 1.5.dp else 1.dp,
-                                    color = if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0),
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                                .clickable { onChangeLocale(code) }
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (active) Color(0xFFBE123C) else Color(0xFF334155)
-                                )
-                            }
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    langOptions.drop(3).forEach { (code, label) ->
-                        val active = localePref == code
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (active) Color(0xFFFFF1F2) else Color(0xFFF8FAFC),
-                            modifier = Modifier
-                                .weight(1f)
-                                .border(
-                                    width = if (active) 1.5.dp else 1.dp,
-                                    color = if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0),
-                                    shape = RoundedCornerShape(10.dp)
-                                )
-                                .clickable { onChangeLocale(code) }
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (active) Color(0xFFBE123C) else Color(0xFF334155)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    }
 
-        // Offline Data Info Card
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-            shadowElevation = 1.dp,
-            modifier = Modifier.fillMaxWidth()
+    // Unified Pure-White Settings BottomSheet (Top-Right Gear Entrance: Language + Edit Logs + Collaborator + Offline Pack)
+    if (showSettingsSheet) {
+        val settingsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showSettingsSheet = false },
+            sheetState = settingsSheetState,
+            containerColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("离线点位包", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "已内置莲之空 20250903 名录全量 ${allSpots.size} 处地标、营业时间与定休日信息，无网环境也可随时查阅与打卡。",
-                    fontSize = 12.sp,
-                    color = Color(0xFF64748B),
-                    lineHeight = 18.sp
-                )
+            if (settingsSubPage == 1) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp)
+                        .padding(bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        IconButton(
+                            onClick = { settingsSubPage = 0 },
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ArrowBack,
+                                contentDescription = "返回设置",
+                                tint = Color(0xFF0F172A)
+                            )
+                        }
+                        Text(
+                            text = "全站修改日志",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                    }
+                    if (loadingGlobalLogs) {
+                        Text(
+                            text = "正在加载全站修改日志…",
+                            fontSize = 13.sp,
+                            color = Color(0xFF94A3B8),
+                            modifier = Modifier.padding(vertical = 24.dp)
+                        )
+                    } else if (globalLogs.isEmpty()) {
+                        Text(
+                            text = "暂无云端修改记录（协作者上传/删除图片或校准坐标后会自动记录）",
+                            fontSize = 13.sp,
+                            color = Color(0xFF94A3B8),
+                            modifier = Modifier.padding(vertical = 24.dp)
+                        )
+                    } else {
+                        globalLogs.forEach { log ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFFF8FAFC),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        showSettingsSheet = false
+                                        if (log.spotId.isNotBlank()) onJumpToSpotId(log.spotId)
+                                    }
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = log.spotName.ifBlank { log.spotId },
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF0F172A),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            text = log.createdAt.take(16).replace("T", " "),
+                                            fontSize = 10.sp,
+                                            color = Color(0xFF94A3B8)
+                                        )
+                                    }
+                                    Text(
+                                        text = "${log.actorName.ifBlank { log.actorEmail.ifBlank { "协作者" } }} · ${log.summary}",
+                                        fontSize = 12.sp,
+                                        color = Color(0xFF475569)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp)
+                        .padding(bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "系统设置",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+
+                    // SUPABASE Cloud Sync Card (moved here from Profile for ultra-clean account page)
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color.White,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(18.dp))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "SUPABASE 云同步",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFE11D48)
+                            )
+                            if (authSession != null) {
+                                Text(
+                                    text = "已登录：${authSession.email.ifBlank { authSession.userId }}",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A)
+                                )
+                                Text(
+                                    text = "与金泽莲之空网页版共用同一数据库，打卡、收藏与头像自动双向同步。",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF64748B),
+                                    lineHeight = 18.sp
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Button(
+                                        onClick = onSyncNow,
+                                        shape = RoundedCornerShape(999.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                                    ) {
+                                        Text("立即同步云端", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            showSettingsSheet = false
+                                            onSignOut()
+                                        },
+                                        shape = RoundedCornerShape(999.dp)
+                                    ) {
+                                        Text("退出登录", fontSize = 12.sp, color = Color(0xFFE11D48))
+                                    }
+                                }
+                            } else {
+                                Text(
+                                    text = "登录云端账号",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A)
+                                )
+                                Text(
+                                    text = "登录 Google 或邮箱后，打卡、收藏与自定义头像将在网页端和手机端自动双向同步。",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF64748B),
+                                    lineHeight = 18.sp
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Button(
+                                        onClick = {
+                                            showSettingsSheet = false
+                                            onGoogleLogin()
+                                        },
+                                        shape = RoundedCornerShape(999.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                                    ) {
+                                        Text("Google 一键登录", fontSize = 12.sp, color = Color.White)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            showSettingsSheet = false
+                                            showEmailDialog = true
+                                        },
+                                        shape = RoundedCornerShape(999.dp)
+                                    ) {
+                                        Text("邮箱登录", fontSize = 12.sp, color = Color(0xFF0F172A))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Global Edit Logs Entry
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFF8FAFC),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
+                            .clickable { settingsSubPage = 1 }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.History,
+                                contentDescription = null,
+                                tint = Color(0xFFE11D48),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "全站修改日志",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A)
+                                )
+                                Text(
+                                    text = "查看协作者对各巡礼点位的图片与坐标修改记录",
+                                    fontSize = 11.sp,
+                                    color = Color(0xFF64748B)
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                tint = Color(0xFF94A3B8),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    // Collaborator Application Entry (for non-admin signed-in users)
+                    if (authSession != null && adminRole == null) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFFF8FAFC),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "申请成为图库协作者",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF0F172A)
+                                    )
+                                    Text(
+                                        text = when (collabRequestStatus) {
+                                            "pending" -> "已提交申请，等待主开发者审核"
+                                            "rejected" -> "上次未通过，可补充说明重新申请"
+                                            else -> "审核通过后可协助上传/修改点位图片"
+                                        },
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF64748B)
+                                    )
+                                }
+                                if (collabRequestStatus == "pending") {
+                                    Surface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = Color(0xFFFEF3C7)
+                                    ) {
+                                        Text(
+                                            text = "审核中",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFFB45309),
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                } else {
+                                    Button(
+                                        onClick = {
+                                            showSettingsSheet = false
+                                            showApplyCollabDialog = true
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                                    ) {
+                                        Text(
+                                            text = if (collabRequestStatus == "rejected") "重新申请" else "申请",
+                                            fontSize = 12.sp,
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Language Switcher inside Settings
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFF8FAFC),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column {
+                                Text(strings.languageTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                                Text(strings.languageHint, fontSize = 11.sp, color = Color(0xFF94A3B8))
+                            }
+                            val langOptions = listOf(
+                                "auto" to strings.followSystem,
+                                "zh" to "中文",
+                                "ja" to "日本語",
+                                "en" to "English",
+                                "ko" to "한국어"
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                langOptions.take(3).forEach { (code, label) ->
+                                    val active = localePref == code
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (active) Color(0xFFFFF1F2) else Color.White,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .border(
+                                                width = if (active) 1.5.dp else 1.dp,
+                                                color = if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0),
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
+                                            .clickable { onChangeLocale(code) }
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.padding(vertical = 8.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (active) Color(0xFFBE123C) else Color(0xFF334155)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                langOptions.drop(3).forEach { (code, label) ->
+                                    val active = localePref == code
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (active) Color(0xFFFFF1F2) else Color.White,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .border(
+                                                width = if (active) 1.5.dp else 1.dp,
+                                                color = if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0),
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
+                                            .clickable { onChangeLocale(code) }
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.padding(vertical = 8.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (active) Color(0xFFBE123C) else Color(0xFF334155)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Offline Data Info
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFF8FAFC),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text("离线点位包", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "已内置莲之空 20250903 名录全量 ${allSpots.size} 处地标、营业时间与定休日信息，无网环境也可随时查阅与打卡。",
+                                fontSize = 12.sp,
+                                color = Color(0xFF64748B),
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                }
             }
         }
+    }
+
+    if (showApplyCollabDialog) {
+        AlertDialog(
+            onDismissRequest = { showApplyCollabDialog = false },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(24.dp),
+            title = {
+                Text(
+                    "申请成为图库协作者",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A)
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "主开发者审核通过后，你的账号将解锁全站巡礼点位图片上传与修改权限。",
+                        fontSize = 12.sp,
+                        color = Color(0xFF64748B),
+                        lineHeight = 18.sp
+                    )
+                    OutlinedTextField(
+                        value = collabReasonDraft,
+                        onValueChange = { collabReasonDraft = it },
+                        shape = RoundedCornerShape(12.dp),
+                        minLines = 2,
+                        maxLines = 4,
+                        placeholder = { Text("简短说明（如：去过金泽巡礼 / 想帮忙补全准备莲与卡面截图）") }
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onApplyCollaborator(collabReasonDraft.trim())
+                        collabReasonDraft = ""
+                        showApplyCollabDialog = false
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                ) {
+                    Text("提交申请", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showApplyCollabDialog = false }) {
+                    Text("取消", color = Color(0xFF64748B))
+                }
+            }
+        )
     }
 
     if (showEmailDialog) {
@@ -738,17 +1094,73 @@ fun ProfileTabScreen(
                         label = { Text("个人 ID") },
                         prefix = { Text("@") }
                     )
-                    OutlinedTextField(
-                        value = draftAvatar,
-                        onValueChange = { draftAvatar = it },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        label = { Text("头像链接（留空用谷歌默认）") }
-                    )
+                    // Local photo avatar picker (replaces raw URL input)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFFF8FAFC),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFFEE2E2)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val bmp = avatarBitmap
+                                if (bmp != null) {
+                                    Image(
+                                        bitmap = bmp,
+                                        contentDescription = "当前头像",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Text("蓮", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE11D48))
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (uploadingAvatar) "正在导入并上传头像…" else "自定义头像图片",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF0F172A)
+                                )
+                                Text(
+                                    text = "从手机相册选择，自动裁剪并云端同步",
+                                    fontSize = 11.sp,
+                                    color = Color(0xFF64748B)
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    avatarPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                                enabled = !uploadingAvatar,
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("选择图片", fontSize = 12.sp, color = Color(0xFFE11D48))
+                            }
+                        }
+                    }
                     val gUrl = authSession?.googleAvatarUrl ?: ""
-                    if (gUrl.isNotBlank() && draftAvatar != gUrl) {
-                        TextButton(onClick = { draftAvatar = gUrl }) {
-                            Text("恢复谷歌默认头像", fontSize = 12.sp, color = Color(0xFFE11D48))
+                    if (gUrl.isNotBlank() && effectiveAvatarUrl != gUrl) {
+                        TextButton(onClick = {
+                            draftAvatar = gUrl
+                            onSaveProfile(draftName, draftHandle, gUrl)
+                        }) {
+                            Text("恢复谷歌默认头像", fontSize = 12.sp, color = Color(0xFF64748B))
                         }
                     }
                 }
@@ -756,7 +1168,7 @@ fun ProfileTabScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        onSaveProfile(draftName, draftHandle, draftAvatar.ifBlank { authSession?.googleAvatarUrl ?: "" })
+                        onSaveProfile(draftName, draftHandle, effectiveAvatarUrl)
                         editingProfile = false
                     },
                     shape = RoundedCornerShape(12.dp),

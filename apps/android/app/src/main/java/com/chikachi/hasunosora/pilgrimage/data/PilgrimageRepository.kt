@@ -1,6 +1,8 @@
 package com.chikachi.hasunosora.pilgrimage.data
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -9,10 +11,15 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
 import com.chikachi.hasunosora.pilgrimage.model.RegionsFile
 import com.chikachi.hasunosora.pilgrimage.model.Spot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
+import java.io.File
+import kotlin.math.min
 
 private val Context.dataStore by preferencesDataStore(name = "hasunosora_pilgrimage")
 
@@ -20,7 +27,8 @@ data class AuthSession(
     val userId: String,
     val email: String,
     val accessToken: String,
-    val googleAvatarUrl: String = ""
+    val googleAvatarUrl: String = "",
+    val refreshToken: String = ""
 )
 
 data class LocalProfile(
@@ -41,6 +49,7 @@ class PilgrimageRepository(private val context: Context) {
     private val avatarUrlKey = stringPreferencesKey("traveler_avatar_url")
     private val googleAvatarKey = stringPreferencesKey("sb_google_avatar")
     private val accessTokenKey = stringPreferencesKey("sb_access_token")
+    private val refreshTokenKey = stringPreferencesKey("sb_refresh_token")
     private val userIdKey = stringPreferencesKey("sb_user_id")
     private val userEmailKey = stringPreferencesKey("sb_user_email")
     private val localePrefKey = stringPreferencesKey("app_locale_pref")
@@ -92,11 +101,12 @@ class PilgrimageRepository(private val context: Context) {
 
     val authSessionFlow: Flow<AuthSession?> = context.dataStore.data.map { prefs ->
         val token = prefs[accessTokenKey]
+        val refresh = prefs[refreshTokenKey] ?: ""
         val uid = prefs[userIdKey]
         val email = prefs[userEmailKey]
         val gAvatar = prefs[googleAvatarKey] ?: ""
         if (!token.isNullOrBlank() && !uid.isNullOrBlank()) {
-            AuthSession(uid, email ?: "", token, gAvatar)
+            AuthSession(uid, email ?: "", token, gAvatar, refresh)
         } else {
             null
         }
@@ -136,18 +146,74 @@ class PilgrimageRepository(private val context: Context) {
         pushIfSignedIn()
     }
 
+    suspend fun importAvatarFromUri(uri: Uri): Result<String> {
+        val jpegBytes = withContext(Dispatchers.IO) {
+            runCatching {
+                val raw = context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream)
+                } ?: error("无法读取所选图片")
+                val side = min(raw.width, raw.height).coerceAtLeast(1)
+                val x = (raw.width - side) / 2
+                val y = (raw.height - side) / 2
+                val cropped = Bitmap.createBitmap(raw, x, y, side, side)
+                val targetSize = min(side, 512)
+                val scaled = if (side > targetSize) {
+                    Bitmap.createScaledBitmap(cropped, targetSize, targetSize, true)
+                } else {
+                    cropped
+                }
+                val out = ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG, 88, out)
+                if (scaled !== cropped) scaled.recycle()
+                if (cropped !== raw) cropped.recycle()
+                raw.recycle()
+                out.toByteArray()
+            }
+        }.getOrElse { return Result.failure(it) }
+
+        val sessionRes = ensureValidSession()
+        val session = sessionRes.getOrNull()
+        val finalAvatarUrl = if (session != null) {
+            var uploadRes = supabase.uploadUserAvatar(session.accessToken, session.userId, jpegBytes)
+            if (uploadRes.isFailure && uploadRes.exceptionOrNull()?.message?.contains("(401)") == true) {
+                val fresh = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                if (fresh != null) {
+                    uploadRes = supabase.uploadUserAvatar(fresh.accessToken, fresh.userId, jpegBytes)
+                }
+            }
+            uploadRes.getOrElse { return Result.failure(it) }
+        } else {
+            withContext(Dispatchers.IO) {
+                context.filesDir.listFiles { f -> f.name.startsWith("local_avatar_") && f.name.endsWith(".jpg") }
+                    ?.forEach { it.delete() }
+                val outFile = File(context.filesDir, "local_avatar_${System.currentTimeMillis()}.jpg")
+                outFile.writeBytes(jpegBytes)
+                "file://${outFile.absolutePath}"
+            }
+        }
+
+        context.dataStore.edit { prefs ->
+            prefs[avatarUrlKey] = finalAvatarUrl
+        }
+        if (session != null) {
+            pushIfSignedIn()
+        }
+        return Result.success(finalAvatarUrl)
+    }
+
     suspend fun handleAuthCallback(uri: Uri?): Result<AuthSession> {
-        val token = supabase.extractAccessToken(uri)
+        val (token, refreshToken) = supabase.extractAuthTokens(uri)
             ?: return Result.failure(IllegalArgumentException("未检测到登录凭证"))
         val userResult = supabase.fetchUser(token)
         val user = userResult.getOrElse { return Result.failure(it) }
         val googleAvatar = user.userMetadata?.avatarUrl ?: user.userMetadata?.picture ?: ""
         val googleName = user.userMetadata?.fullName ?: user.userMetadata?.name ?: ""
         val defaultHandle = user.email?.substringBefore("@") ?: ""
-        val session = AuthSession(user.id, user.email ?: "", token, googleAvatar)
+        val session = AuthSession(user.id, user.email ?: "", token, googleAvatar, refreshToken)
 
         context.dataStore.edit { prefs ->
             prefs[accessTokenKey] = session.accessToken
+            prefs[refreshTokenKey] = session.refreshToken
             prefs[userIdKey] = session.userId
             prefs[userEmailKey] = session.email
             prefs[googleAvatarKey] = googleAvatar
@@ -165,10 +231,82 @@ class PilgrimageRepository(private val context: Context) {
         return Result.success(session)
     }
 
+    suspend fun ensureValidSession(forceRefresh: Boolean = false): Result<AuthSession?> {
+        val session = authSessionFlow.first() ?: return Result.success(null)
+        if (!forceRefresh && !supabase.isTokenExpiredOrExpiringSoon(session.accessToken)) {
+            return Result.success(session)
+        }
+        if (session.refreshToken.isBlank()) {
+            return Result.failure(
+                IllegalStateException("登录凭证已过期，请点击「退出登录」后重新用 Google 登录（后续将自动无感续期）")
+            )
+        }
+        val refreshed = supabase.refreshSession(session.refreshToken).getOrElse {
+            return Result.failure(
+                IllegalStateException("登录态已过期，请退出后重新登录")
+            )
+        }
+        val updated = session.copy(
+            accessToken = refreshed.accessToken,
+            refreshToken = refreshed.refreshToken.ifBlank { session.refreshToken }
+        )
+        context.dataStore.edit { prefs ->
+            prefs[accessTokenKey] = updated.accessToken
+            prefs[refreshTokenKey] = updated.refreshToken
+        }
+        return Result.success(updated)
+    }
+
+    suspend fun fetchAdminRoleWithAutoRefresh(): String? {
+        val session = ensureValidSession().getOrNull() ?: return null
+        if (session.email.isBlank()) return null
+        return supabase.fetchAdminRole(session.accessToken, session.email).getOrNull()
+    }
+
+    suspend fun fetchMyCollaboratorStatus(): String? {
+        val session = ensureValidSession().getOrNull() ?: return null
+        if (session.email.isBlank()) return null
+        return supabase.fetchMyCollaboratorRequest(session.accessToken, session.email).getOrNull()?.status
+    }
+
+    suspend fun applyForCollaborator(reason: String): Result<Unit> {
+        val session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录云端账号后再申请协作者"))
+        if (session.email.isBlank()) {
+            return Result.failure(IllegalStateException("当前账号未绑定邮箱，无法提交申请"))
+        }
+        val prof = profileFlow.first()
+        var res = supabase.submitCollaboratorRequest(
+            accessToken = session.accessToken,
+            userId = session.userId,
+            email = session.email,
+            nickname = prof.nickname,
+            reason = reason
+        )
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
+            val fresh = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期，请重新登录"))
+            res = supabase.submitCollaboratorRequest(
+                accessToken = fresh.accessToken,
+                userId = fresh.userId,
+                email = fresh.email,
+                nickname = prof.nickname,
+                reason = reason
+            )
+        }
+        return res
+    }
+
     suspend fun syncWithCloud(): Result<Unit> {
-        val session = authSessionFlow.first() ?: return Result.success(Unit)
-        val remote = supabase.pullCloudState(session.accessToken, session.userId)
-            .getOrElse { return Result.failure(it) }
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.success(Unit)
+        var pullRes = supabase.pullCloudState(session.accessToken, session.userId)
+        if (pullRes.isFailure && pullRes.exceptionOrNull()?.message?.contains("(401)") == true) {
+            session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.success(Unit)
+            pullRes = supabase.pullCloudState(session.accessToken, session.userId)
+        }
+        val remote = pullRes.getOrElse { return Result.failure(it) }
 
         val localChecked = checkedIdsFlow.first()
         val localFavorites = favoriteIdsFlow.first()
@@ -208,26 +346,29 @@ class PilgrimageRepository(private val context: Context) {
     }
 
     private suspend fun pushIfSignedIn() {
-        val session = authSessionFlow.first() ?: return
+        val session = ensureValidSession().getOrNull() ?: return
         val checked = checkedIdsFlow.first()
         val favs = favoriteIdsFlow.first()
         val prof = profileFlow.first()
-        supabase.pushCloudState(
-            session.accessToken,
-            CloudPilgrimageState(
-                userId = session.userId,
-                nickname = prof.nickname,
-                handle = prof.handle,
-                avatarUrl = prof.avatarUrl.ifBlank { session.googleAvatarUrl },
-                checkedIds = checked.toList(),
-                favoriteIds = favs.toList()
-            )
+        val state = CloudPilgrimageState(
+            userId = session.userId,
+            nickname = prof.nickname,
+            handle = prof.handle,
+            avatarUrl = prof.avatarUrl.ifBlank { session.googleAvatarUrl },
+            checkedIds = checked.toList(),
+            favoriteIds = favs.toList()
         )
+        val res = supabase.pushCloudState(session.accessToken, state)
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
+            val fresh = ensureValidSession(forceRefresh = true).getOrNull() ?: return
+            supabase.pushCloudState(fresh.accessToken, state)
+        }
     }
 
     suspend fun signOut() {
         context.dataStore.edit { prefs ->
             prefs.remove(accessTokenKey)
+            prefs.remove(refreshTokenKey)
             prefs.remove(userIdKey)
             prefs.remove(userEmailKey)
             prefs.remove(googleAvatarKey)

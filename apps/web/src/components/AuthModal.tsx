@@ -1,7 +1,36 @@
-import { useEffect, useState } from 'react';
-import { X, Mail, LogOut, Cloud, CheckCircle2, Loader2, RotateCcw, Save, Code2, Sparkles, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { X, Mail, LogOut, Cloud, CheckCircle2, Loader2, RotateCcw, Save, Code2, Sparkles, Users, Upload, Camera, Send, Clock } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
-import { supabase, type AdminRole, type UserProfile } from '../lib/supabase';
+import {
+  fetchMyCollaboratorRequest,
+  submitCollaboratorRequest,
+  supabase,
+  type AdminRole,
+  type CollaboratorRequestRow,
+  type UserProfile
+} from '../lib/supabase';
+
+async function resizeAvatarToSquareJpeg(file: File, maxDim = 512): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sx = Math.floor((bitmap.width - side) / 2);
+  const sy = Math.floor((bitmap.height - side) / 2);
+  const outSize = Math.min(side, maxDim);
+  const canvas = document.createElement('canvas');
+  canvas.width = outSize;
+  canvas.height = outSize;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('浏览器不支持图片裁剪');
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, outSize, outSize);
+  bitmap.close();
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('生成头像图片失败'))),
+      'image/jpeg',
+      0.88
+    );
+  });
+}
 
 interface AuthModalProps {
   user: User | null;
@@ -38,7 +67,47 @@ export function AuthModal({
   const [nicknameDraft, setNicknameDraft] = useState(profile.nickname);
   const [handleDraft, setHandleDraft] = useState(profile.handle);
   const [avatarDraft, setAvatarDraft] = useState(profile.avatarUrl);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarDragOver, setAvatarDragOver] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Collaborator application state (for non-admin signed-in users)
+  const [collabReq, setCollabReq] = useState<CollaboratorRequestRow | null>(null);
+  const [showApplyForm, setShowApplyForm] = useState(false);
+  const [applyReason, setApplyReason] = useState('');
+  const [applyingCollab, setApplyingCollab] = useState(false);
+
+  useEffect(() => {
+    if (user?.email && !isAdmin) {
+      fetchMyCollaboratorRequest(user.email)
+        .then(setCollabReq)
+        .catch(() => setCollabReq(null));
+    } else {
+      setCollabReq(null);
+    }
+  }, [user?.email, isAdmin]);
+
+  const handleApplyCollaborator = async () => {
+    if (!user?.email) return;
+    setApplyingCollab(true);
+    setErrorMsg(null);
+    try {
+      const created = await submitCollaboratorRequest(
+        user.id,
+        user.email,
+        nicknameDraft || profile.nickname,
+        applyReason || '申请协助维护金泽莲之空巡礼点位图片'
+      );
+      setCollabReq(created);
+      setShowApplyForm(false);
+      setApplyReason('');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : '提交申请失败');
+    } finally {
+      setApplyingCollab(false);
+    }
+  };
 
   useEffect(() => {
     setNicknameDraft(profile.nickname);
@@ -84,6 +153,38 @@ export function AuthModal({
       setErrorMsg(error.message);
     } else {
       setSentMessage(`一键登录链接已发送到 ${trimmed}，请打开邮件点击链接即可自动登录并同步数据！`);
+    }
+  };
+
+  const handleImportAvatarFile = async (file: File) => {
+    if (!user) return;
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('请选择图片文件（JPG / PNG / WebP）');
+      return;
+    }
+    setUploadingAvatar(true);
+    setErrorMsg(null);
+    try {
+      const jpegBlob = await resizeAvatarToSquareJpeg(file, 512);
+      const path = `${user.id}/avatar-${Date.now()}.jpg`;
+      const { error: uploadErr } = await supabase.storage
+        .from('avatars')
+        .upload(path, jpegBlob, { contentType: 'image/jpeg', upsert: true });
+      if (uploadErr) throw uploadErr;
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+      const publicUrl = data.publicUrl;
+      setAvatarDraft(publicUrl);
+      onSaveProfile({
+        nickname: nicknameDraft.trim() || '莲之空旅人',
+        handle: handleDraft.trim().replace(/^@+/, ''),
+        avatarUrl: publicUrl
+      });
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 1800);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : '头像上传失败');
+    } finally {
+      setUploadingAvatar(false);
     }
   };
 
@@ -201,7 +302,7 @@ export function AuthModal({
                   </div>
                 </div>
 
-                {isAdmin && (
+                {isAdmin ? (
                   <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/80 border border-rose-200/60 text-[10px] text-rose-700 font-medium">
                     <span className="inline-flex items-center gap-1 min-w-0">
                       <Code2 className="w-3 h-3 text-rose-600 shrink-0" />
@@ -223,6 +324,62 @@ export function AuthModal({
                       </button>
                     ) : (
                       <span className="font-mono text-[9px] text-amber-600 font-bold shrink-0">EDITOR</span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-lg bg-white border border-slate-200/80 px-2.5 py-2 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                          <Users className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                          <span>申请成为图库协作者</span>
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          {collabReq?.status === 'pending'
+                            ? '已提交申请，等待主开发者审核通过'
+                            : collabReq?.status === 'rejected'
+                              ? '上次申请未通过，可补充说明重新申请'
+                              : '审核通过后可协助上传/修改巡礼点位图片'}
+                        </div>
+                      </div>
+                      {collabReq?.status === 'pending' ? (
+                        <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-semibold">
+                          <Clock className="w-3 h-3" />
+                          <span>审核中</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setShowApplyForm((v) => !v)}
+                          className="shrink-0 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10.5px] font-semibold cursor-pointer transition-colors"
+                        >
+                          {showApplyForm ? '收起' : collabReq?.status === 'rejected' ? '重新申请' : '立即申请'}
+                        </button>
+                      )}
+                    </div>
+                    {showApplyForm && collabReq?.status !== 'pending' && (
+                      <div className="flex items-center gap-1.5 pt-0.5">
+                        <input
+                          type="text"
+                          value={applyReason}
+                          onChange={(e) => setApplyReason(e.target.value)}
+                          placeholder="简短说明（如：想帮忙补全准备莲/卡面图）"
+                          className="flex-1 h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-800 outline-none focus:border-rose-400"
+                        />
+                        <button
+                          type="button"
+                          disabled={applyingCollab}
+                          onClick={() => void handleApplyCollaborator()}
+                          className="h-8 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        >
+                          {applyingCollab ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Send className="w-3 h-3" />
+                          )}
+                          <span>提交</span>
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
@@ -255,16 +412,23 @@ export function AuthModal({
                 </div>
               </div>
 
-              {/* Avatar URL (defaults to Google avatar) */}
-              <div className="space-y-1">
+              {/* Local Avatar Image Import (click or drag-and-drop) */}
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-semibold text-slate-600">
-                    头像链接（默认引用 Google 头像）
+                    自定义头像图片
                   </label>
                   {googleAvatar && avatarDraft !== googleAvatar && (
                     <button
                       type="button"
-                      onClick={() => setAvatarDraft(googleAvatar)}
+                      onClick={() => {
+                        setAvatarDraft(googleAvatar);
+                        onSaveProfile({
+                          nickname: nicknameDraft.trim() || '莲之空旅人',
+                          handle: handleDraft.trim().replace(/^@+/, ''),
+                          avatarUrl: googleAvatar
+                        });
+                      }}
                       className="inline-flex items-center gap-0.5 text-[11px] text-sky-600 hover:text-sky-700 font-medium cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
@@ -273,12 +437,60 @@ export function AuthModal({
                   )}
                 </div>
                 <input
-                  type="url"
-                  value={avatarDraft}
-                  onChange={(e) => setAvatarDraft(e.target.value)}
-                  placeholder="留空则使用 Google 默认头像"
-                  className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 outline-none focus:border-rose-400"
+                  ref={avatarFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void handleImportAvatarFile(file);
+                    e.currentTarget.value = '';
+                  }}
                 />
+                <div
+                  onClick={() => !uploadingAvatar && avatarFileInputRef.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setAvatarDragOver(true);
+                  }}
+                  onDragLeave={() => setAvatarDragOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setAvatarDragOver(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) void handleImportAvatarFile(file);
+                  }}
+                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border border-dashed cursor-pointer transition-colors ${
+                    avatarDragOver
+                      ? 'bg-rose-50 border-rose-400 text-rose-700'
+                      : 'bg-slate-50 hover:bg-slate-100/80 border-slate-300 text-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center shrink-0 text-rose-600">
+                      {uploadingAvatar ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Camera className="w-4 h-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-slate-800">
+                        {uploadingAvatar ? '正在裁剪并上传头像…' : '点击或拖入本地图片导入头像'}
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        自动居中裁剪为高清正方形，Web 与安卓端同步
+                      </div>
+                    </div>
+                  </div>
+                  <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-rose-600">
+                    <Upload className="w-3 h-3" />
+                    <span>选择</span>
+                  </span>
+                </div>
+                {errorMsg && (
+                  <p className="text-[11px] text-rose-600 font-medium">{errorMsg}</p>
+                )}
               </div>
 
               {savedNotice && (

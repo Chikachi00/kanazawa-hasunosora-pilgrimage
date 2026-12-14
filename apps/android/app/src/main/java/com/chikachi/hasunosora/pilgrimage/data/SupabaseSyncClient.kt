@@ -1,12 +1,16 @@
 package com.chikachi.hasunosora.pilgrimage.data
 
 import android.net.Uri
+import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -49,6 +53,17 @@ private data class OtpRequest(
 )
 
 @Serializable
+private data class RefreshTokenRequest(
+    @SerialName("refresh_token") val refreshToken: String
+)
+
+@Serializable
+data class RefreshedSessionTokens(
+    @SerialName("access_token") val accessToken: String,
+    @SerialName("refresh_token") val refreshToken: String = ""
+)
+
+@Serializable
 data class SpotGalleryItem(
     val url: String? = null,
     val focus: String? = null
@@ -73,6 +88,36 @@ data class AdminRoleRow(
     val role: String = "editor"
 )
 
+@Serializable
+data class CollaboratorRequestInfo(
+    val id: String = "",
+    val email: String = "",
+    val nickname: String = "",
+    val reason: String = "",
+    val status: String = "pending"
+)
+
+@Serializable
+private data class CollaboratorRequestInsert(
+    @SerialName("user_id") val userId: String,
+    val email: String,
+    val nickname: String,
+    val reason: String,
+    val status: String = "pending"
+)
+
+@Serializable
+data class SpotEditLogItem(
+    val id: String = "",
+    @SerialName("spot_id") val spotId: String = "",
+    @SerialName("spot_name") val spotName: String = "",
+    val action: String = "",
+    val summary: String = "",
+    @SerialName("actor_email") val actorEmail: String = "",
+    @SerialName("actor_name") val actorName: String = "",
+    @SerialName("created_at") val createdAt: String = ""
+)
+
 class SupabaseSyncClient {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -85,16 +130,55 @@ class SupabaseSyncClient {
         return "${SupabaseConfig.URL}/auth/v1/authorize?provider=google&redirect_to=$redirect"
     }
 
-    fun extractAccessToken(uri: Uri?): String? {
+    fun extractAuthTokens(uri: Uri?): Pair<String, String>? {
         if (uri == null || uri.scheme != "hasunosora") return null
         val fragment = uri.fragment ?: return null
-        return fragment.split("&")
+        val params = fragment.split("&")
             .mapNotNull { part ->
                 val idx = part.indexOf('=')
                 if (idx > 0) part.substring(0, idx) to Uri.decode(part.substring(idx + 1)) else null
             }
-            .toMap()["access_token"]
+            .toMap()
+        val access = params["access_token"]?.takeIf { it.isNotBlank() } ?: return null
+        val refresh = params["refresh_token"] ?: ""
+        return access to refresh
     }
+
+    fun isTokenExpiredOrExpiringSoon(jwt: String, leewaySeconds: Long = 120L): Boolean {
+        return runCatching {
+            val parts = jwt.split(".")
+            if (parts.size < 2) return true
+            val payloadBytes = Base64.decode(parts[1], Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            val payloadJson = json.parseToJsonElement(String(payloadBytes, Charsets.UTF_8)).jsonObject
+            val exp = payloadJson["exp"]?.jsonPrimitive?.longOrNull ?: return false
+            val nowSec = System.currentTimeMillis() / 1000L
+            nowSec + leewaySeconds >= exp
+        }.getOrDefault(false)
+    }
+
+    suspend fun refreshSession(refreshToken: String): Result<RefreshedSessionTokens> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                if (refreshToken.isBlank()) error("缺少刷新凭证")
+                val url = "${SupabaseConfig.URL}/auth/v1/token?grant_type=refresh_token"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    setRequestProperty("Content-Type", "application/json")
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                val body = json.encodeToString(RefreshTokenRequest(refreshToken = refreshToken))
+                conn.outputStream.use { it.write(body.toByteArray()) }
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    error("刷新登录凭证失败 ($code)")
+                }
+                val text = conn.inputStream.bufferedReader().readText()
+                json.decodeFromString<RefreshedSessionTokens>(text)
+            }
+        }
 
     suspend fun sendEmailMagicLink(email: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
@@ -222,6 +306,127 @@ class SupabaseSyncClient {
                 val body = json.encodeToString(state)
                 conn.outputStream.use { it.write(body.toByteArray()) }
                 if (conn.responseCode !in 200..299) error("推送云端数据失败 (${conn.responseCode})")
+            }
+        }
+
+    suspend fun uploadUserAvatar(
+        accessToken: String,
+        userId: String,
+        jpegBytes: ByteArray
+    ): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val fileName = "avatar-${System.currentTimeMillis()}.jpg"
+            val objectPath = "$userId/$fileName"
+            val uploadUrl = "${SupabaseConfig.URL}/storage/v1/object/avatars/$objectPath"
+            val conn = (URL(uploadUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "image/jpeg")
+                setRequestProperty("x-upsert", "true")
+                connectTimeout = 12000
+                readTimeout = 15000
+            }
+            conn.outputStream.use { it.write(jpegBytes) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(160) ?: "HTTP $code"
+                error("上传头像失败 ($code): $err")
+            }
+            "${SupabaseConfig.URL}/storage/v1/object/public/avatars/$objectPath"
+        }
+    }
+
+    suspend fun fetchMyCollaboratorRequest(
+        accessToken: String,
+        email: String
+    ): Result<CollaboratorRequestInfo?> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (email.isBlank()) return@runCatching null
+            val encoded = URLEncoder.encode(email.trim(), "UTF-8")
+            val url = "${SupabaseConfig.URL}/rest/v1/collaborator_requests?email=ilike.$encoded&select=id,email,nickname,reason,status"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            if (conn.responseCode !in 200..299) return@runCatching null
+            val text = conn.inputStream.bufferedReader().readText()
+            json.decodeFromString<List<CollaboratorRequestInfo>>(text).firstOrNull()
+        }
+    }
+
+    suspend fun submitCollaboratorRequest(
+        accessToken: String,
+        userId: String,
+        email: String,
+        nickname: String,
+        reason: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val cleanEmail = email.trim().lowercase()
+            val url = "${SupabaseConfig.URL}/rest/v1/collaborator_requests?on_conflict=email"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Prefer", "resolution=merge-duplicates")
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            val body = json.encodeToString(
+                CollaboratorRequestInsert(
+                    userId = userId,
+                    email = cleanEmail,
+                    nickname = nickname.trim().ifBlank { "莲之空旅人" },
+                    reason = reason.trim().ifBlank { "申请协助维护金泽莲之空巡礼图库" },
+                    status = "pending"
+                )
+            )
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(160) ?: "HTTP $code"
+                error("提交申请失败 ($code): $err")
+            }
+        }
+    }
+
+    suspend fun fetchSpotEditLogs(spotId: String, limit: Int = 30): Result<List<SpotEditLogItem>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val encoded = URLEncoder.encode(spotId, "UTF-8")
+                val url = "${SupabaseConfig.URL}/rest/v1/spot_edit_logs?spot_id=eq.$encoded&select=id,spot_id,spot_name,action,summary,actor_email,actor_name,created_at&order=created_at.desc&limit=$limit"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                if (conn.responseCode !in 200..299) return@runCatching emptyList()
+                val text = conn.inputStream.bufferedReader().readText()
+                json.decodeFromString<List<SpotEditLogItem>>(text)
+            }
+        }
+
+    suspend fun fetchRecentSpotEditLogs(limit: Int = 50): Result<List<SpotEditLogItem>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val url = "${SupabaseConfig.URL}/rest/v1/spot_edit_logs?select=id,spot_id,spot_name,action,summary,actor_email,actor_name,created_at&order=created_at.desc&limit=$limit"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                if (conn.responseCode !in 200..299) return@runCatching emptyList()
+                val text = conn.inputStream.bufferedReader().readText()
+                json.decodeFromString<List<SpotEditLogItem>>(text)
             }
         }
 }

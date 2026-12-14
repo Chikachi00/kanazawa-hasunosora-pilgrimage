@@ -228,3 +228,168 @@ export async function deleteGlobalSpotCoord(spotId: string): Promise<void> {
     .eq('spot_id', spotId);
   if (error) throw new Error(error.message);
 }
+
+export interface CollaboratorRequestRow {
+  id: string;
+  user_id: string;
+  email: string;
+  nickname: string;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+}
+
+export async function fetchMyCollaboratorRequest(
+  email: string
+): Promise<CollaboratorRequestRow | null> {
+  if (!email) return null;
+  const { data, error } = await supabase
+    .from('collaborator_requests')
+    .select('*')
+    .ilike('email', email.trim())
+    .maybeSingle();
+  if (error || !data) return null;
+  return data as CollaboratorRequestRow;
+}
+
+export async function submitCollaboratorRequest(
+  userId: string,
+  email: string,
+  nickname: string,
+  reason: string
+): Promise<CollaboratorRequestRow> {
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanReason = reason.trim();
+  const existing = await fetchMyCollaboratorRequest(cleanEmail);
+  if (existing && existing.status === 'rejected') {
+    const { data, error } = await supabase
+      .from('collaborator_requests')
+      .update({
+        nickname: nickname.trim() || '莲之空旅人',
+        reason: cleanReason,
+        status: 'pending',
+        reviewed_at: null,
+        reviewed_by: null
+      })
+      .eq('id', existing.id)
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as CollaboratorRequestRow;
+  }
+  const { data, error } = await supabase
+    .from('collaborator_requests')
+    .insert({
+      user_id: userId,
+      email: cleanEmail,
+      nickname: nickname.trim() || '莲之空旅人',
+      reason: cleanReason,
+      status: 'pending'
+    })
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  return data as CollaboratorRequestRow;
+}
+
+export async function listCollaboratorRequests(): Promise<CollaboratorRequestRow[]> {
+  const { data, error } = await supabase
+    .from('collaborator_requests')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CollaboratorRequestRow[];
+}
+
+export async function approveCollaboratorRequest(
+  req: CollaboratorRequestRow,
+  reviewerEmail: string
+): Promise<AdminMember> {
+  const added = await addCollaborator(
+    req.email,
+    req.nickname ? `${req.nickname}${req.reason ? ` · ${req.reason.slice(0, 24)}` : ''}` : req.reason.slice(0, 30)
+  );
+  const { error } = await supabase
+    .from('collaborator_requests')
+    .update({
+      status: 'approved',
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: reviewerEmail
+    })
+    .eq('id', req.id);
+  if (error) throw new Error(error.message);
+  return added;
+}
+
+export async function rejectCollaboratorRequest(
+  reqId: string,
+  reviewerEmail: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('collaborator_requests')
+    .update({
+      status: 'rejected',
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: reviewerEmail
+    })
+    .eq('id', reqId);
+  if (error) throw new Error(error.message);
+}
+
+export interface SpotEditLogRow {
+  id: string;
+  spot_id: string;
+  spot_name: string;
+  action: string;
+  summary: string;
+  actor_id: string | null;
+  actor_email: string;
+  actor_name: string;
+  created_at: string;
+}
+
+export async function insertSpotEditLog(entry: {
+  spotId: string;
+  spotName: string;
+  action: string;
+  summary: string;
+  actorId: string;
+  actorEmail: string;
+  actorName: string;
+}): Promise<void> {
+  await supabase.from('spot_edit_logs').insert({
+    spot_id: entry.spotId,
+    spot_name: entry.spotName,
+    action: entry.action,
+    summary: entry.summary,
+    actor_id: entry.actorId,
+    actor_email: entry.actorEmail,
+    actor_name: entry.actorName
+  });
+}
+
+export async function fetchSpotEditLogs(
+  spotId: string,
+  limit = 30
+): Promise<SpotEditLogRow[]> {
+  const { data, error } = await supabase
+    .from('spot_edit_logs')
+    .select('*')
+    .eq('spot_id', spotId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error || !Array.isArray(data)) return [];
+  return data as SpotEditLogRow[];
+}
+
+export async function fetchRecentSpotEditLogs(limit = 60): Promise<SpotEditLogRow[]> {
+  const { data, error } = await supabase
+    .from('spot_edit_logs')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error || !Array.isArray(data)) return [];
+  return data as SpotEditLogRow[];
+}

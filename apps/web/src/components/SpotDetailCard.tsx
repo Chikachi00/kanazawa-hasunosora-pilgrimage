@@ -24,10 +24,12 @@ import {
   Plus,
   Crosshair,
   RotateCcw,
-  Share2
+  Share2,
+  History
 } from 'lucide-react';
 import type { CategoryConfig, Spot, SpotMediaItem, WeekdayCode } from '../types';
 import { PLACE_TYPE_META } from '../constants/basemaps';
+import { fetchSpotEditLogs, type SpotEditLogRow } from '../lib/supabase';
 import { parseCoordsInput } from '../utils/geo';
 import { useI18n } from '../i18n/LocaleContext';
 import { getSpotTitle } from '../i18n/translations';
@@ -109,7 +111,24 @@ export function SpotDetailCard({
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
   const [imageDraft, setImageDraft] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
+  const [showEditHistory, setShowEditHistory] = useState(false);
+  const [spotLogs, setSpotLogs] = useState<SpotEditLogRow[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    setShowEditHistory(false);
+    setSpotLogs([]);
+  }, [spot.id]);
+
+  useEffect(() => {
+    if (!showEditHistory) return;
+    setLoadingLogs(true);
+    fetchSpotEditLogs(spot.id, 30)
+      .then(setSpotLogs)
+      .catch(() => setSpotLogs([]))
+      .finally(() => setLoadingLogs(false));
+  }, [showEditHistory, spot.id]);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   useGSAP(
@@ -307,6 +326,61 @@ export function SpotDetailCard({
       }`}
     >
       {/* Drag-and-drop & Uploading overlay for Admin */}
+      {showEditHistory && (
+        <div
+          className="absolute inset-0 z-40 bg-white flex flex-col"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <History className="w-4 h-4 text-rose-600 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 truncate">点位修改记录</div>
+                <div className="text-[10.5px] text-slate-500 truncate">{getSpotTitle(spot, locale)}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowEditHistory(false)}
+              className="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
+              aria-label="返回详情"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-2">
+            {loadingLogs ? (
+              <div className="py-10 text-center text-xs text-slate-400">正在加载修改记录…</div>
+            ) : spotLogs.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-400">
+                该点位暂无云端修改记录
+              </div>
+            ) : (
+              spotLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2.5 space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900 truncate">
+                      {log.actor_name || log.actor_email || '协作者'}
+                    </span>
+                    <span className="text-[10px] text-slate-400 shrink-0 tabular-nums">
+                      {new Date(log.created_at).toLocaleString('zh-CN', {
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })}
+                    </span>
+                  </div>
+                  <div className="text-[11.5px] text-slate-600">{log.summary}</div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
       {(isDragOver || uploading) && isAdmin && (
         <div className="pointer-events-none absolute inset-0 z-40 bg-rose-50/92 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-rose-700 p-4 text-center">
           {uploading ? (
@@ -417,6 +491,17 @@ export function SpotDetailCard({
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
           )}
+          <button
+            type="button"
+            aria-label="查看点位修改记录"
+            title="点位修改记录"
+            onClick={() => setShowEditHistory((v) => !v)}
+            className={`w-7 h-7 rounded-full text-white flex items-center justify-center transition-colors cursor-pointer ${
+              showEditHistory ? 'bg-rose-600' : 'bg-black/45 hover:bg-black/65'
+            }`}
+          >
+            <History className="w-3.5 h-3.5" />
+          </button>
           <button
             type="button"
             aria-label="复制点位分享链接"
