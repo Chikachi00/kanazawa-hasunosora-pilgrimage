@@ -99,6 +99,12 @@ export function SpotGridPanel({
           aria-label={t.searchAria}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && query.trim() && visibleSpots.length > 0) {
+              e.preventDefault();
+              onSelectSpot(visibleSpots[0]);
+            }
+          }}
           placeholder={t.searchPlaceholder}
           className="w-full bg-transparent text-[13.5px] text-slate-800 placeholder:text-slate-400 outline-none"
         />

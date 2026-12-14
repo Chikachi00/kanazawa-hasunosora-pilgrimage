@@ -2,6 +2,7 @@ package com.chikachi.hasunosora.pilgrimage.data
 
 import android.net.Uri
 import android.util.Base64
+import com.chikachi.hasunosora.pilgrimage.model.Spot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -116,6 +117,23 @@ data class SpotEditLogItem(
     @SerialName("actor_email") val actorEmail: String = "",
     @SerialName("actor_name") val actorName: String = "",
     @SerialName("created_at") val createdAt: String = ""
+)
+
+@Serializable
+data class CustomSpotRow(
+    val id: String,
+    @SerialName("name_zh") val nameZh: String = "",
+    @SerialName("name_ja") val nameJa: String = "",
+    @SerialName("source_tag") val sourceTag: String = "activity",
+    @SerialName("place_type") val placeType: String = "landmark",
+    @SerialName("region_id") val regionId: String = "kanazawa",
+    val lat: Double,
+    val lng: Double,
+    val description: String = "",
+    val hours: String? = null,
+    @SerialName("closed_days") val closedDays: List<String> = emptyList(),
+    val image: String? = null,
+    val status: String? = null
 )
 
 class SupabaseSyncClient {
@@ -429,4 +447,35 @@ class SupabaseSyncClient {
                 json.decodeFromString<List<SpotEditLogItem>>(text)
             }
         }
+
+    suspend fun fetchCustomSpots(): Result<List<Spot>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = "${SupabaseConfig.URL}/rest/v1/custom_spots?select=id,name_zh,name_ja,source_tag,place_type,region_id,lat,lng,description,hours,closed_days,image,status&order=created_at.desc"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            if (conn.responseCode !in 200..299) return@runCatching emptyList()
+            val text = conn.inputStream.bufferedReader().readText()
+            json.decodeFromString<List<CustomSpotRow>>(text).map { r ->
+                Spot(
+                    id = r.id,
+                    nameJa = r.nameJa,
+                    nameZh = r.nameZh,
+                    sourceTag = r.sourceTag,
+                    placeType = r.placeType,
+                    regionId = r.regionId,
+                    lat = r.lat,
+                    lng = r.lng,
+                    description = r.description,
+                    hours = r.hours,
+                    closedDays = r.closedDays,
+                    image = r.image,
+                    status = r.status ?: "open"
+                )
+            }
+        }
+    }
 }

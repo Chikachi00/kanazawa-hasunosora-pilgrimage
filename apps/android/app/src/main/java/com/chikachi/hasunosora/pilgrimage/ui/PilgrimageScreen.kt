@@ -138,6 +138,7 @@ import com.chikachi.hasunosora.pilgrimage.data.SpotEditLogItem
 import com.chikachi.hasunosora.pilgrimage.model.MapViewportBounds
 import com.chikachi.hasunosora.pilgrimage.model.RegionConfig
 import com.chikachi.hasunosora.pilgrimage.model.Spot
+import com.chikachi.hasunosora.pilgrimage.util.SpotSearchMatcher
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.pow
@@ -231,6 +232,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     val authSession by repository.authSessionFlow.collectAsState(initial = null)
     var globalMediaOverrides by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
     var globalCoordOverrides by remember { mutableStateOf<Map<String, Pair<Double, Double>>>(emptyMap()) }
+    var customSpots by remember { mutableStateOf<List<Spot>>(emptyList()) }
     var adminRole by remember { mutableStateOf<String?>(null) }
     var collabRequestStatus by remember { mutableStateOf<String?>(null) }
     var uploadingAvatar by remember { mutableStateOf(false) }
@@ -241,6 +243,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         }
         repository.supabase.fetchGlobalSpotCoords().onSuccess { coords ->
             if (coords.isNotEmpty()) globalCoordOverrides = coords
+        }
+        repository.supabase.fetchCustomSpots().onSuccess { added ->
+            customSpots = added
         }
     }
     LaunchedEffect(authSession?.userId, authSession?.email) {
@@ -257,9 +262,10 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         }
     }
 
-    val allSpots = remember(baseSpots, globalMediaOverrides, globalCoordOverrides) {
-        if (globalMediaOverrides.isEmpty() && globalCoordOverrides.isEmpty()) baseSpots
-        else baseSpots.map { s ->
+    val allSpots = remember(baseSpots, customSpots, globalMediaOverrides, globalCoordOverrides) {
+        val combined = if (customSpots.isEmpty()) baseSpots else customSpots + baseSpots
+        if (globalMediaOverrides.isEmpty() && globalCoordOverrides.isEmpty()) combined
+        else combined.map { s ->
             val mediaUrls = globalMediaOverrides[s.id]
             val coord = globalCoordOverrides[s.id]
             if (mediaUrls == null && coord == null) s
@@ -345,14 +351,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
 
     val categoryMap = remember(categories) { categories.associateBy { it.id } }
 
-    val searchMatchedSpots = remember(allSpots, searchQuery) {
-        val q = searchQuery.trim().lowercase()
-        if (q.isEmpty()) allSpots
-        else allSpots.filter { s ->
-            s.nameJa.lowercase().contains(q) ||
-                s.nameZh.lowercase().contains(q) ||
-                s.description.lowercase().contains(q)
-        }
+    val searchMatchedSpots = remember(allSpots, searchQuery, regionsFile) {
+        SpotSearchMatcher.search(allSpots, searchQuery, regionsFile.regions)
     }
 
     val filteredSpots = remember(searchMatchedSpots, activeCategories) {
@@ -360,10 +360,14 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         else searchMatchedSpots.filter { activeCategories.contains(it.sourceTag) }
     }
 
-    val visibleSpots = remember(filteredSpots, viewportBounds) {
-        val b = viewportBounds
-        if (b == null) filteredSpots.filter { it.regionId == defaultRegion.id }
-        else filteredSpots.filter { b.contains(it.lat, it.lng) }
+    val isSearching = searchQuery.trim().isNotEmpty()
+    val visibleSpots = remember(filteredSpots, viewportBounds, isSearching) {
+        if (isSearching) filteredSpots
+        else {
+            val b = viewportBounds
+            if (b == null) filteredSpots.filter { it.regionId == defaultRegion.id }
+            else filteredSpots.filter { b.contains(it.lat, it.lng) }
+        }
     }
 
     val sheetSpots = remember(visibleSpots, allSpots, favoriteIds, sheetMode) {
@@ -371,11 +375,14 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         else allSpots.filter { favoriteIds.contains(it.id) }
     }
 
-    val viewportCounts = remember(searchMatchedSpots, viewportBounds) {
-        val b = viewportBounds
-        val inView = if (b == null) searchMatchedSpots.filter { it.regionId == defaultRegion.id }
-        else searchMatchedSpots.filter { b.contains(it.lat, it.lng) }
-        inView.groupingBy { it.sourceTag }.eachCount()
+    val viewportCounts = remember(searchMatchedSpots, viewportBounds, isSearching) {
+        val pool = if (isSearching) searchMatchedSpots
+        else {
+            val b = viewportBounds
+            if (b == null) searchMatchedSpots.filter { it.regionId == defaultRegion.id }
+            else searchMatchedSpots.filter { b.contains(it.lat, it.lng) }
+        }
+        pool.groupingBy { it.sourceTag }.eachCount()
     }
 
     val nearbySpots = remember(pickedPoint, filteredSpots, allSpots) {
@@ -497,7 +504,13 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             }
                             BasicTextField(
                                 value = searchQuery,
-                                onValueChange = { searchQuery = it },
+                                onValueChange = {
+                                    searchQuery = it
+                                    if (it.isNotBlank()) {
+                                        sheetMode = 0
+                                        if (sheetGridHeightDp < 180f) sheetGridHeightDp = 220f
+                                    }
+                                },
                                 singleLine = true,
                                 textStyle = TextStyle(
                                     fontSize = 13.sp,
@@ -1264,6 +1277,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         }
                         repository.supabase.fetchGlobalSpotCoords().onSuccess { coords ->
                             globalCoordOverrides = coords
+                        }
+                        repository.supabase.fetchCustomSpots().onSuccess { added ->
+                            customSpots = added
                         }
                         if (res.isSuccess) {
                             adminRole = repository.fetchAdminRoleWithAutoRefresh()

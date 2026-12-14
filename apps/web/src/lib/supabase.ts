@@ -393,3 +393,49 @@ export async function fetchRecentSpotEditLogs(limit = 60): Promise<SpotEditLogRo
   if (error || !Array.isArray(data)) return [];
   return data as SpotEditLogRow[];
 }
+
+export interface CustomSpotPayload {
+  id: string;
+  name_zh: string;
+  name_ja: string;
+  source_tag: string;
+  place_type: string;
+  region_id: string;
+  lat: number;
+  lng: number;
+  description: string;
+  hours: string | null;
+  closed_days: string[];
+  image: string | null;
+  status: string | null;
+  created_by: string;
+}
+
+export async function fetchCustomSpots(): Promise<CustomSpotPayload[]> {
+  const { data, error } = await supabase
+    .from('custom_spots')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error || !Array.isArray(data)) return [];
+  return data as CustomSpotPayload[];
+}
+
+export async function createCustomSpot(payload: CustomSpotPayload): Promise<CustomSpotPayload> {
+  const { data, error } = await supabase
+    .from('custom_spots')
+    .insert({
+      ...payload,
+      lat: Number(payload.lat.toFixed(6)),
+      lng: Number(payload.lng.toFixed(6)),
+      updated_at: new Date().toISOString()
+    })
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  return data as CustomSpotPayload;
+}
+
+export async function deleteCustomSpot(spotId: string): Promise<void> {
+  const { error } = await supabase.from('custom_spots').delete().eq('id', spotId);
+  if (error) throw new Error(error.message);
+}

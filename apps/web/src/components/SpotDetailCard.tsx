@@ -239,7 +239,13 @@ export function SpotDetailCard({
   };
 
   useEffect(() => {
-    closeBtnRef.current?.focus();
+    const activeTag = document.activeElement?.tagName;
+    if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+      closeBtnRef.current?.focus();
+    }
+  }, [spot.id]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };

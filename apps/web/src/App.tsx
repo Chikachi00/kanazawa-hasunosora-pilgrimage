@@ -19,12 +19,15 @@ import { TopRightToolbar } from './components/TopRightToolbar';
 import { NearbyPointCard } from './components/NearbyPointCard';
 import { AuthModal } from './components/AuthModal';
 import { AdminMediaModal } from './components/AdminMediaModal';
+import { AddSpotModal, type NewSpotFormData } from './components/AddSpotModal';
 import { ImageLightbox } from './components/ImageLightbox';
 import { SettingsModal } from './components/SettingsModal';
 import { useI18n } from './i18n/LocaleContext';
 import {
+  createCustomSpot,
   deleteGlobalSpotCoord,
   fetchAdminRole,
+  fetchCustomSpots,
   fetchGlobalSpotCoords,
   fetchGlobalSpotMedia,
   insertSpotEditLog,
@@ -33,11 +36,13 @@ import {
   supabase,
   uploadSpotImageFile,
   type AdminRole,
+  type CustomSpotPayload,
   type SpotCoordOverride,
   type SpotMediaOverride,
   type UserProfile
 } from './lib/supabase';
 import { haversineMeters } from './utils/geo';
+import { searchSpotsGlobally } from './utils/search';
 
 const STORAGE_KEY = 'hasunosora_pilgrimage_checkins_v1';
 const FAVORITES_KEY = 'hasunosora_pilgrimage_favorites_v1';
@@ -99,6 +104,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [adminMediaOpen, setAdminMediaOpen] = useState(false);
   const [adminModalTab, setAdminModalTab] = useState<'media' | 'team'>('media');
+  const [addSpotModalOpen, setAddSpotModalOpen] = useState(false);
+  const [customSpots, setCustomSpots] = useState<Spot[]>([]);
   const [lightboxState, setLightboxState] = useState<{ spot: Spot; index: number } | null>(null);
   const [globalSpotMedia, setGlobalSpotMedia] = useState<Record<string, SpotMediaOverride>>({});
   const [globalSpotCoords, setGlobalSpotCoords] = useState<Record<string, SpotCoordOverride>>({});
@@ -262,10 +269,29 @@ export default function App() {
     if (user) pushCloudState(user, checkedIds, favoriteIds, customImages, nextProfile);
   };
 
+  const mapCustomRowToSpot = (row: CustomSpotPayload): Spot => ({
+    id: row.id,
+    nameZh: row.name_zh,
+    nameJa: row.name_ja,
+    sourceTag: row.source_tag as SourceTagId,
+    placeType: row.place_type as Spot['placeType'],
+    regionId: row.region_id,
+    lat: row.lat,
+    lng: row.lng,
+    description: row.description,
+    hours: row.hours ?? undefined,
+    closedDays: (Array.isArray(row.closed_days) ? row.closed_days : []) as WeekdayCode[],
+    image: row.image ?? undefined,
+    status: (row.status as Spot['status']) ?? undefined
+  });
+
   useEffect(() => {
-    // Load global admin-uploaded spot thumbnails & calibrated coordinates for all visitors
+    // Load global admin-uploaded spot thumbnails, calibrated coordinates & custom spots for all visitors
     fetchGlobalSpotMedia().then(setGlobalSpotMedia).catch(() => {});
     fetchGlobalSpotCoords().then(setGlobalSpotCoords).catch(() => {});
+    fetchCustomSpots()
+      .then((rows) => setCustomSpots(rows.map(mapCustomRowToSpot)))
+      .catch(() => {});
 
     supabase.auth.getSession().then(({ data }) => {
       const current = data.session?.user ?? null;
@@ -415,6 +441,47 @@ export default function App() {
     recordSpotEdit(spotId, 'reset_coord', '恢复了点位默认坐标');
   };
 
+  const handleCreateCustomSpot = async (form: NewSpotFormData) => {
+    if (!user || !isAdmin) throw new Error('仅开发者或协作者可新增巡礼地点');
+    const newId = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    let uploadedUrl: string | null = null;
+    if (form.imageFile) {
+      uploadedUrl = await uploadSpotImageFile(newId, form.imageFile);
+    }
+    const created = await createCustomSpot({
+      id: newId,
+      name_zh: form.nameZh,
+      name_ja: form.nameJa,
+      source_tag: form.sourceTag,
+      place_type: form.placeType,
+      region_id: form.regionId,
+      lat: form.lat,
+      lng: form.lng,
+      description: form.description,
+      hours: form.hours || null,
+      closed_days: form.closedDays,
+      image: uploadedUrl,
+      status: null,
+      created_by: user.id
+    });
+    if (uploadedUrl) {
+      await applyGalleryUpdate(newId, [{ url: uploadedUrl, focus: '50% 25%' }]);
+    }
+    const newSpot = mapCustomRowToSpot(created);
+    setCustomSpots((prev) => [newSpot, ...prev]);
+    insertSpotEditLog({
+      spotId: newId,
+      spotName: newSpot.nameZh || newSpot.nameJa,
+      action: 'add_spot',
+      summary: `新增了巡礼地点「${newSpot.nameZh || newSpot.nameJa}」`,
+      actorId: user.id,
+      actorEmail: user.email || '',
+      actorName: profile.nickname || user.email?.split('@')[0] || '协作者'
+    }).catch(() => {});
+    setSelectedSpotId(newId);
+    mapRef.current?.flyTo(newSpot.lng, newSpot.lat, 16.5);
+  };
+
   const handleSetCustomImage = (spotId: string, url: string) => {
     if (isAdmin && user && url) {
       handleAdminAddSpotUrl(spotId, url).catch(() => {});
@@ -510,11 +577,12 @@ export default function App() {
   };
 
   const hydratedSpots = useMemo(() => {
+    const combined = customSpots.length > 0 ? [...customSpots, ...spots] : spots;
     const hasGlobal = Object.keys(globalSpotMedia).length > 0;
     const hasCoords = Object.keys(globalSpotCoords).length > 0;
     const hasLocal = Object.keys(customImages).length > 0;
-    if (!hasGlobal && !hasCoords && !hasLocal) return spots;
-    return spots.map((s) => {
+    if (!hasGlobal && !hasCoords && !hasLocal) return combined;
+    return combined.map((s) => {
       const globalItem = globalSpotMedia[s.id];
       const coordItem = globalSpotCoords[s.id];
       const img = customImages[s.id] || globalItem?.url || s.image;
@@ -533,21 +601,12 @@ export default function App() {
       }
       return { ...s, lat, lng, image: img, imageFocus: focus, gallery };
     });
-  }, [spots, globalSpotMedia, globalSpotCoords, customImages]);
+  }, [spots, customSpots, globalSpotMedia, globalSpotCoords, customImages]);
 
-  // Search-filtered spots (before category filter, so category counts stay accurate)
+  // Smart global search across all spots (CJK/Shinjitai/Kana/Romaji/aliases/subsequence)
   const searchMatchedSpots = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return hydratedSpots;
-    return hydratedSpots.filter((s) => {
-      return (
-        s.nameJa.toLowerCase().includes(q) ||
-        s.nameZh.toLowerCase().includes(q) ||
-        s.description.toLowerCase().includes(q) ||
-        (s.hours && s.hours.toLowerCase().includes(q))
-      );
-    });
-  }, [hydratedSpots, query]);
+    return searchSpotsGlobally(hydratedSpots, query, regionsFile?.regions ?? []);
+  }, [hydratedSpots, query, regionsFile]);
 
   // Spots filtered by both search and selected categories
   const filteredSpots = useMemo(() => {
@@ -555,8 +614,10 @@ export default function App() {
     return searchMatchedSpots.filter((s) => activeCategories.has(s.sourceTag));
   }, [searchMatchedSpots, activeCategories]);
 
-  // Viewport-filtered spots for the top-left 3-column Anitabi thumbnail grid
+  // Global results when searching; viewport-filtered spots when browsing the map
+  const isSearching = query.trim().length > 0;
   const visibleSpots = useMemo(() => {
+    if (isSearching) return filteredSpots;
     if (!bounds) return filteredSpots.filter((s) => s.regionId === 'kanazawa');
     return filteredSpots.filter(
       (s) =>
@@ -565,26 +626,28 @@ export default function App() {
         s.lng <= bounds.east &&
         s.lng >= bounds.west
     );
-  }, [filteredSpots, bounds]);
+  }, [filteredSpots, bounds, isSearching]);
 
-  // Live viewport counts per source category for the top circular badges
+  // Live counts per source category (global when searching, viewport when browsing)
   const viewportCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    const inView = bounds
-      ? searchMatchedSpots.filter(
-          (s) =>
-            s.lat <= bounds.north &&
-            s.lat >= bounds.south &&
-            s.lng <= bounds.east &&
-            s.lng >= bounds.west
-        )
-      : searchMatchedSpots.filter((s) => s.regionId === 'kanazawa');
+    const pool = isSearching
+      ? searchMatchedSpots
+      : bounds
+        ? searchMatchedSpots.filter(
+            (s) =>
+              s.lat <= bounds.north &&
+              s.lat >= bounds.south &&
+              s.lng <= bounds.east &&
+              s.lng >= bounds.west
+          )
+        : searchMatchedSpots.filter((s) => s.regionId === 'kanazawa');
 
-    for (const s of inView) {
+    for (const s of pool) {
       counts[s.sourceTag] = (counts[s.sourceTag] ?? 0) + 1;
     }
     return counts;
-  }, [searchMatchedSpots, bounds]);
+  }, [searchMatchedSpots, bounds, isSearching]);
 
   const selectedSpot = useMemo(
     () => hydratedSpots.find((s) => s.id === selectedSpotId) ?? null,
@@ -771,7 +834,10 @@ export default function App() {
         {/* Left column: Search bar + 3-column viewport-synced thumbnail grid */}
         <SpotGridPanel
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={(next) => {
+            setQuery(next);
+            if (next.trim()) setGridCollapsed(false);
+          }}
           visibleSpots={visibleSpots}
           totalFilteredCount={filteredSpots.length}
           categories={categories}
@@ -991,8 +1057,22 @@ export default function App() {
           initialTab={adminModalTab}
           onUploadFiles={handleAdminUploadSpotFiles}
           onSaveUrl={handleAdminAddSpotUrl}
+          onOpenAddSpot={() => {
+            setAdminMediaOpen(false);
+            setAddSpotModalOpen(true);
+          }}
           onJumpToSpot={(spot) => handleSelectSpot(spot)}
           onClose={() => setAdminMediaOpen(false)}
+        />
+      )}
+
+      {/* Admin / Collaborator Manual Add Spot Modal */}
+      {addSpotModalOpen && isAdmin && regionsFile && (
+        <AddSpotModal
+          categories={categories}
+          regions={regionsFile.regions}
+          onSubmit={handleCreateCustomSpot}
+          onClose={() => setAddSpotModalOpen(false)}
         />
       )}
 

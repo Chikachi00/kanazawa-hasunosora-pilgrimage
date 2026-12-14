@@ -12,7 +12,8 @@ import {
   UserPlus,
   Trash2,
   Crown,
-  Images
+  Images,
+  Plus
 } from 'lucide-react';
 import type { CategoryConfig, SourceTagId, Spot } from '../types';
 import {
@@ -36,6 +37,7 @@ interface AdminMediaModalProps {
   initialTab?: 'media' | 'team';
   onUploadFiles: (spotId: string, files: File[]) => Promise<void>;
   onSaveUrl: (spotId: string, url: string) => Promise<void>;
+  onOpenAddSpot?: () => void;
   onJumpToSpot: (spot: Spot) => void;
   onClose: () => void;
 }
@@ -48,6 +50,7 @@ export function AdminMediaModal({
   initialTab = 'media',
   onUploadFiles,
   onSaveUrl,
+  onOpenAddSpot,
   onJumpToSpot,
   onClose
 }: AdminMediaModalProps) {
@@ -268,6 +271,16 @@ export function AdminMediaModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {onOpenAddSpot && (
+              <button
+                type="button"
+                onClick={onOpenAddSpot}
+                className="h-8 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>新增地点</span>
+              </button>
+            )}
             {isOwner && (
               <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/70">
                 <button
