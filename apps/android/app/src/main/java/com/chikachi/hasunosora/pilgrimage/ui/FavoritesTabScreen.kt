@@ -136,6 +136,7 @@ fun FavoritesTabScreen(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
                         .clickable { mode = index }
                         .padding(top = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -220,12 +221,11 @@ fun FavoritesTabScreen(
                     val placeEmoji = PLACE_TYPE_EMOJIS[spot.placeType]?.second ?: "📍"
 
                     Surface(
+                        onClick = { onJumpToSpotOnMap(spot) },
                         shape = RoundedCornerShape(16.dp),
                         color = Color.White,
                         border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onJumpToSpotOnMap(spot) }
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier

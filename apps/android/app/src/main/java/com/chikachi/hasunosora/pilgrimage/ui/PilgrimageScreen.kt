@@ -639,6 +639,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 shadowElevation = 3.dp,
                                 modifier = Modifier
                                     .height(36.dp)
+                                    .clip(RoundedCornerShape(50))
                                     .clickable { activeCategories = emptySet() }
                             ) {
                                 Box(
@@ -669,6 +670,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             shadowElevation = if (isSelected) 5.dp else 2.dp,
                             modifier = Modifier
                                 .height(36.dp)
+                                .clip(RoundedCornerShape(50))
                                 .border(
                                     width = if (isSelected) 1.8.dp else 1.dp,
                                     color = if (isSelected) catColor else Color(0xFFE2E8F0),
@@ -749,9 +751,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.75f, animationSpec = tween(180))
                 ) {
                     Surface(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clickable { mapController.resetNorth() },
+                        onClick = { mapController.resetNorth() },
+                        modifier = Modifier.size(42.dp),
                         shape = CircleShape,
                         color = Color.White.copy(alpha = 0.96f),
                         shadowElevation = 5.dp
@@ -799,9 +800,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
 
                 // Map Floating Thumbnail Toggle Button (Pink-tinted when active, matching reference)
                 Surface(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clickable { showMapThumbnails = !showMapThumbnails },
+                    onClick = { showMapThumbnails = !showMapThumbnails },
+                    modifier = Modifier.size(42.dp),
                     shape = CircleShape,
                     color = if (showMapThumbnails) Color(0xFFFFF1F2) else Color.White.copy(alpha = 0.96f),
                     shadowElevation = 5.dp
@@ -826,9 +826,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 // Basemap Layers Circle
                 Box {
                     Surface(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clickable { showBasemapMenu = true },
+                        onClick = { showBasemapMenu = true },
+                        modifier = Modifier.size(42.dp),
                         shape = CircleShape,
                         color = Color.White.copy(alpha = 0.96f),
                         shadowElevation = 5.dp
@@ -847,9 +846,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 // Weekday Closed-Day Circle (Dark contrast circle like reference)
                 Box {
                     Surface(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clickable { showWeekdayMenu = true },
+                        onClick = { showWeekdayMenu = true },
+                        modifier = Modifier.size(42.dp),
                         shape = CircleShape,
                         color = if (selectedWeekday != null) Color(0xFFE11D48) else Color(0xFF0F172A),
                         shadowElevation = 5.dp
@@ -876,12 +874,11 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
 
                 // Reset to Kanazawa center button
                 Surface(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clickable {
-                            currentRegionName = defaultRegion.name
-                            mapController.animateTo(defaultRegion.lat, defaultRegion.lng, defaultRegion.zoom)
-                        },
+                    onClick = {
+                        currentRegionName = defaultRegion.name
+                        mapController.animateTo(defaultRegion.lat, defaultRegion.lng, defaultRegion.zoom)
+                    },
+                    modifier = Modifier.size(42.dp),
                     shape = RoundedCornerShape(14.dp),
                     color = Color.White.copy(alpha = 0.96f),
                     shadowElevation = 5.dp
@@ -2045,6 +2042,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
                                         .clickable {
                                             selectedSpot = child
                                             mapController.animateTo(child.lat, child.lng, 16.8)
@@ -2129,6 +2127,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             color = Color(0xFFFFF1F2),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
                                 .border(1.5.dp, Color(0xFFFDA4AF), RoundedCornerShape(14.dp))
                                 .clickable {
                                     currentRegionName = kanazawaRegion.name
@@ -2174,6 +2173,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         color = Color(0xFFF8FAFC),
                                         modifier = Modifier
                                             .weight(1f)
+                                            .clip(RoundedCornerShape(12.dp))
                                             .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
                                             .clickable {
                                                 currentRegionName = sub.name.take(4)
@@ -2219,6 +2219,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         color = if (isCurrent) Color(0xFF0F172A) else Color(0xFFF8FAFC),
                                         modifier = Modifier
                                             .weight(1f)
+                                            .clip(RoundedCornerShape(12.dp))
                                             .border(
                                                 1.dp,
                                                 if (isCurrent) Color(0xFF0F172A) else Color(0xFFE2E8F0),
@@ -2284,6 +2285,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     color = if (active) Color(0xFFFFF1F2) else Color(0xFFF8FAFC),
                                     modifier = Modifier
                                         .weight(1f)
+                                        .clip(RoundedCornerShape(14.dp))
                                         .border(
                                             width = if (active) 1.5.dp else 1.dp,
                                             color = if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0),
@@ -2335,6 +2337,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         color = if (selectedWeekday == null) Color(0xFF0F172A) else Color(0xFFF8FAFC),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
                             .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
                             .clickable {
                                 selectedWeekday = null
@@ -2361,6 +2364,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     color = if (active) Color(0xFFE11D48) else Color(0xFFF8FAFC),
                                     modifier = Modifier
                                         .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
                                         .border(
                                             1.dp,
                                             if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0),
@@ -2591,12 +2595,12 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     Surface(
+                        onClick = { lightboxImages = emptyList() },
                         shape = CircleShape,
                         color = Color.White.copy(alpha = 0.14f),
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .size(42.dp)
-                            .clickable { lightboxImages = emptyList() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -2625,12 +2629,12 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
 
                     Surface(
+                        onClick = { showLightboxActionSheet = true },
                         shape = CircleShape,
                         color = Color.White.copy(alpha = 0.14f),
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
                             .size(42.dp)
-                            .clickable { showLightboxActionSheet = true }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -2646,15 +2650,15 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 // Prev / Next buttons when multiple photos exist
                 if (lightboxImages.size > 1) {
                     Surface(
+                        onClick = {
+                            lightboxIndex = (safeIdx - 1 + lightboxImages.size) % lightboxImages.size
+                        },
                         shape = CircleShape,
                         color = Color.White.copy(alpha = 0.16f),
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .padding(start = 12.dp)
                             .size(42.dp)
-                            .clickable {
-                                lightboxIndex = (safeIdx - 1 + lightboxImages.size) % lightboxImages.size
-                            }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -2667,15 +2671,15 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
 
                     Surface(
+                        onClick = {
+                            lightboxIndex = (safeIdx + 1) % lightboxImages.size
+                        },
                         shape = CircleShape,
                         color = Color.White.copy(alpha = 0.16f),
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
                             .padding(end = 12.dp)
                             .size(42.dp)
-                            .clickable {
-                                lightboxIndex = (safeIdx + 1) % lightboxImages.size
-                            }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -3011,6 +3015,7 @@ private fun MapThumbnailOverlay(
                             )
                         }
                         .size(width = cardW, height = cardH)
+                        .clip(RoundedCornerShape(8.dp))
                         .border(
                             width = if (isSelected) 2.dp else 1.5.dp,
                             color = if (isSelected) Color(0xFFE11D48) else Color.White,

@@ -197,6 +197,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.0.3",
+        date = "2026-12-15",
+        items = listOf(
+            "全新重设计「系统设置」为极致紧凑单一主卡布局（方案 A2），新增 GitHub 开源仓库入口",
+            "全面修复全站圆角胶囊、圆形悬浮按钮与卡片点击时出现矩形阴影水波纹的问题"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.0.2",
         date = "2026-12-15",
         items = listOf(

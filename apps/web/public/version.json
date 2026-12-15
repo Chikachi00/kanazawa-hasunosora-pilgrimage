@@ -1,10 +1,18 @@
 {
-  "versionName": "1.0.2",
-  "versionCode": 4,
-  "releaseNotes": "新增「我的」页图库与协作者管理入口、应用内实时进度条下载更新、设置内完整更新日志查看",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.2/hasunosora-pilgrimage-v1.0.2.apk",
+  "versionName": "1.0.3",
+  "versionCode": 5,
+  "releaseNotes": "全新重设计「系统设置」为极致紧凑单一主卡布局（新增 GitHub 开源仓库入口），并全面修复全站圆角按钮点击时的矩形阴影问题",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.3/hasunosora-pilgrimage-v1.0.3.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.0.3",
+      "date": "2026-12-15",
+      "items": [
+        "全新重设计「系统设置」为极致紧凑单一主卡布局（方案 A2），新增 GitHub 开源仓库入口",
+        "全面修复全站圆角胶囊、圆形悬浮按钮与卡片点击时出现矩形阴影水波纹的问题"
+      ]
+    },
     {
       "version": "v1.0.2",
       "date": "2026-12-15",

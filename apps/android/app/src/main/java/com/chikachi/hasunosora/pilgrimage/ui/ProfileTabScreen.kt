@@ -38,10 +38,12 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -49,6 +51,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -76,6 +79,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chikachi.hasunosora.pilgrimage.data.AdminMemberInfo
@@ -276,11 +280,10 @@ fun ProfileTabScreen(
         ) {
             if (adminRole != null) {
                 Surface(
+                    onClick = { showAdminGallerySheet = true },
                     shape = RoundedCornerShape(999.dp),
                     color = Color(0xFFFFF1F2),
-                    modifier = Modifier
-                        .border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(999.dp))
-                        .clickable { showAdminGallerySheet = true }
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFECDD3))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -304,11 +307,10 @@ fun ProfileTabScreen(
             }
             if (adminRole == "owner") {
                 Surface(
+                    onClick = { showCollabManagerSheet = true },
                     shape = RoundedCornerShape(999.dp),
                     color = Color(0xFFEEF2FF),
-                    modifier = Modifier
-                        .border(1.dp, Color(0xFFC7D2FE), RoundedCornerShape(999.dp))
-                        .clickable { showCollabManagerSheet = true }
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFC7D2FE))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -353,6 +355,7 @@ fun ProfileTabScreen(
             Box(
                 modifier = Modifier
                     .size(68.dp)
+                    .clip(CircleShape)
                     .clickable(enabled = !uploadingAvatar) {
                         avatarPicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -430,7 +433,9 @@ fun ProfileTabScreen(
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable {
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
                         draftName = profile.nickname
                         draftHandle = profile.handle
                         draftAvatar = effectiveAvatarUrl
@@ -498,9 +503,8 @@ fun ProfileTabScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onGoKanazawaMap() },
+                onClick = { onGoKanazawaMap() },
+                modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(16.dp),
                 color = Color.White,
                 shadowElevation = 1.dp
@@ -525,12 +529,11 @@ fun ProfileTabScreen(
             }
 
             Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable {
-                        closedSheetDayCode = todayCode
-                        showClosedSpotsSheet = true
-                    },
+                onClick = {
+                    closedSheetDayCode = todayCode
+                    showClosedSpotsSheet = true
+                },
+                modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(16.dp),
                 color = Color.White,
                 shadowElevation = 1.dp
@@ -718,14 +721,13 @@ fun ProfileTabScreen(
                         )
                     }
                     Surface(
+                        onClick = {
+                            showClosedSpotsSheet = false
+                            onCheckTodayClosedOnMap(activeDay)
+                        },
                         shape = RoundedCornerShape(999.dp),
                         color = Color(0xFFFFF1F2),
-                        modifier = Modifier
-                            .border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(999.dp))
-                            .clickable {
-                                showClosedSpotsSheet = false
-                                onCheckTodayClosedOnMap(activeDay)
-                            }
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFECDD3))
                     ) {
                         Text(
                             text = strings.highlightOnMapBtn,
@@ -746,6 +748,7 @@ fun ProfileTabScreen(
                             shape = RoundedCornerShape(999.dp),
                             color = if (selected) Color(0xFFE11D48) else Color(0xFFF8FAFC),
                             modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
                                 .border(
                                     1.dp,
                                     if (selected) Color(0xFFE11D48) else Color(0xFFE2E8F0),
@@ -798,6 +801,7 @@ fun ProfileTabScreen(
                                 color = Color(0xFFF8FAFC),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
                                     .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
                                     .clickable {
                                         showClosedSpotsSheet = false
@@ -858,6 +862,7 @@ fun ProfileTabScreen(
                                         shape = RoundedCornerShape(999.dp),
                                         color = Color.White,
                                         modifier = Modifier
+                                            .clip(RoundedCornerShape(999.dp))
                                             .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(999.dp))
                                             .clickable {
                                                 showClosedSpotsSheet = false
@@ -892,13 +897,13 @@ fun ProfileTabScreen(
         }
     }
 
-    // Unified Pure-White Settings BottomSheet (Top-Right Gear Entrance: Language + Edit Logs + Collaborator + Offline Pack)
+    // Compact Plan A2 Settings BottomSheet (Single Unified Core Card + Standalone Sign-out + Quiet Footer)
     if (showSettingsSheet) {
         val settingsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { showSettingsSheet = false },
             sheetState = settingsSheetState,
-            containerColor = Color.White,
+            containerColor = if (settingsSubPage == 1) Color.White else Color(0xFFF5F5F4),
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         ) {
             if (settingsSubPage == 1) {
@@ -953,6 +958,7 @@ fun ProfileTabScreen(
                                 color = Color(0xFFF8FAFC),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
                                     .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
                                     .clickable {
                                         showSettingsSheet = false
@@ -996,377 +1002,329 @@ fun ProfileTabScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 18.dp)
-                        .padding(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
                         text = strings.systemSettingsTitle,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
+                        color = Color(0xFF0F172A),
+                        modifier = Modifier.padding(horizontal = 2.dp)
                     )
 
-                    // SUPABASE Cloud Sync Card (moved here from Profile for ultra-clean account page)
+                    // Single Unified Core Settings Card (Plan A2)
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = Color.White,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(18.dp))
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x0D0F172A)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = strings.supabaseSyncEyebrow,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFE11D48)
-                            )
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            // 1. Compact Cloud Sync Row
                             if (authSession != null) {
-                                Text(
-                                    text = "${strings.loggedInPrefix}${authSession.email.ifBlank { authSession.userId }}",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Text(
-                                    text = strings.syncDescLoggedIn,
-                                    fontSize = 12.sp,
-                                    color = Color(0xFF64748B),
-                                    lineHeight = 18.sp
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Button(
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(11.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Cloud,
+                                        contentDescription = null,
+                                        tint = Color(0xFF0F172A),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = authSession.email.ifBlank { authSession.userId },
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF0F172A),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(6.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFF10B981))
+                                            )
+                                            Text(
+                                                text = "云端已同步",
+                                                fontSize = 11.sp,
+                                                color = Color(0xFF94A3B8)
+                                            )
+                                        }
+                                    }
+                                    Surface(
                                         onClick = onSyncNow,
                                         shape = RoundedCornerShape(999.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                                        color = Color(0xFFFFF1F2)
                                     ) {
-                                        Text(strings.syncNowBtn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            showSettingsSheet = false
-                                            onSignOut()
-                                        },
-                                        shape = RoundedCornerShape(999.dp)
-                                    ) {
-                                        Text(strings.signOutBtn, fontSize = 12.sp, color = Color(0xFFE11D48))
+                                        Text(
+                                            text = "同步",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFFE11D48),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                        )
                                     }
                                 }
                             } else {
-                                Text(
-                                    text = strings.loginCloudTitle,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Text(
-                                    text = strings.syncDescLoggedOut,
-                                    fontSize = 12.sp,
-                                    color = Color(0xFF64748B),
-                                    lineHeight = 18.sp
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Button(
-                                        onClick = {
-                                            showSettingsSheet = false
-                                            onGoogleLogin()
-                                        },
-                                        shape = RoundedCornerShape(999.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Text(strings.googleLoginBtn, fontSize = 12.sp, color = Color.White)
+                                        Icon(
+                                            imageVector = Icons.Default.Cloud,
+                                            contentDescription = null,
+                                            tint = Color(0xFF64748B),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Column {
+                                            Text(
+                                                text = strings.loginCloudTitle,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF0F172A)
+                                            )
+                                            Text(
+                                                text = "登录同步打卡、收藏与自定义头像",
+                                                fontSize = 11.sp,
+                                                color = Color(0xFF94A3B8)
+                                            )
+                                        }
                                     }
-                                    OutlinedButton(
-                                        onClick = {
-                                            showSettingsSheet = false
-                                            showEmailDialog = true
-                                        },
-                                        shape = RoundedCornerShape(999.dp)
-                                    ) {
-                                        Text(strings.emailLoginBtn, fontSize = 12.sp, color = Color(0xFF0F172A))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Surface(
+                                            onClick = {
+                                                showSettingsSheet = false
+                                                onGoogleLogin()
+                                            },
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = Color(0xFFE11D48)
+                                        ) {
+                                            Text(
+                                                text = strings.googleLoginBtn,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White,
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                            )
+                                        }
+                                        Surface(
+                                            onClick = {
+                                                showSettingsSheet = false
+                                                showEmailDialog = true
+                                            },
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = Color(0xFFF1F5F9)
+                                        ) {
+                                            Text(
+                                                text = strings.emailLoginBtn,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color(0xFF0F172A),
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
-                        }
-                    }
 
-                    // Global Edit Logs Entry
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFF8FAFC),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
-                            .clickable { settingsSubPage = 1 }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 13.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.History,
-                                contentDescription = null,
-                                tint = Color(0xFFE11D48),
-                                modifier = Modifier.size(20.dp)
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 14.dp),
+                                color = Color(0xFFF1F5F9)
                             )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = strings.globalEditLogsTitle,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Text(
-                                    text = strings.globalEditLogsHint,
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF64748B)
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = Color(0xFF94A3B8),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
 
-                    // Collaborator Application Entry (for non-admin signed-in users)
-                    if (authSession != null && adminRole == null) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFF8FAFC),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
-                        ) {
-                            Row(
+                            // 2. Compact Segmented Language Control (Single Row 5 Chips)
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Text(
-                                        text = strings.applyCollabTitle,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        text = strings.languageTitle,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = Color(0xFF0F172A)
                                     )
                                     Text(
-                                        text = when (collabRequestStatus) {
-                                            "pending" -> strings.applyCollabPending
-                                            "rejected" -> strings.applyCollabRejected
-                                            else -> strings.applyCollabHint
-                                        },
+                                        text = "即时生效",
                                         fontSize = 11.sp,
-                                        color = Color(0xFF64748B)
+                                        color = Color(0xFF94A3B8)
                                     )
                                 }
-                                if (collabRequestStatus == "pending") {
-                                    Surface(
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = Color(0xFFFEF3C7)
+                                val langOptions = listOf(
+                                    "auto" to "自动",
+                                    "zh" to "中文",
+                                    "ja" to "日本語",
+                                    "en" to "EN",
+                                    "ko" to "한국어"
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFFF1F5F9),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(3.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        Text(
-                                            text = strings.pendingBadge,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFFB45309),
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                        )
+                                        langOptions.forEach { (code, label) ->
+                                            val active = localePref == code
+                                            Surface(
+                                                onClick = { onChangeLocale(code) },
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = if (active) Color.White else Color.Transparent,
+                                                shadowElevation = if (active) 1.dp else 0.dp,
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier.padding(vertical = 6.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = label,
+                                                        fontSize = 11.sp,
+                                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                                        color = if (active) Color(0xFF0F172A) else Color(0xFF64748B),
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
-                                } else {
-                                    Button(
-                                        onClick = {
+                                }
+                            }
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 14.dp),
+                                color = Color(0xFFF1F5F9)
+                            )
+
+                            // 3. Global Edit Logs Row
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { settingsSubPage = 1 }
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(11.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.History,
+                                    contentDescription = null,
+                                    tint = Color(0xFF475569),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = strings.globalEditLogsTitle,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF0F172A),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = Color(0xFFCBD5E1),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+
+                            // 4. Collaborator Application Row (only for non-admin signed-in users)
+                            if (authSession != null && adminRole == null) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 42.dp),
+                                    color = Color(0xFFF1F5F9)
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(enabled = collabRequestStatus != "pending") {
                                             showSettingsSheet = false
                                             showApplyCollabDialog = true
-                                        },
-                                        shape = RoundedCornerShape(10.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
-                                    ) {
-                                        Text(
-                                            text = if (collabRequestStatus == "rejected") strings.reapplyBtn else strings.applyBtn,
-                                            fontSize = 12.sp,
-                                            color = Color.White
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Language Switcher inside Settings
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFF8FAFC),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Column {
-                                Text(strings.languageTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-                                Text(strings.languageHint, fontSize = 11.sp, color = Color(0xFF94A3B8))
-                            }
-                            val langOptions = listOf(
-                                "auto" to strings.followSystem,
-                                "zh" to "中文",
-                                "ja" to "日本語",
-                                "en" to "English",
-                                "ko" to "한국어"
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                langOptions.take(3).forEach { (code, label) ->
-                                    val active = localePref == code
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (active) Color(0xFFFFF1F2) else Color.White,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .border(
-                                                width = if (active) 1.5.dp else 1.dp,
-                                                color = if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0),
-                                                shape = RoundedCornerShape(10.dp)
-                                            )
-                                            .clickable { onChangeLocale(code) }
-                                    ) {
-                                        Box(
-                                            modifier = Modifier.padding(vertical = 8.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = label,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = if (active) Color(0xFFBE123C) else Color(0xFF334155)
-                                            )
                                         }
-                                    }
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                langOptions.drop(3).forEach { (code, label) ->
-                                    val active = localePref == code
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (active) Color(0xFFFFF1F2) else Color.White,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .border(
-                                                width = if (active) 1.5.dp else 1.dp,
-                                                color = if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0),
-                                                shape = RoundedCornerShape(10.dp)
-                                            )
-                                            .clickable { onChangeLocale(code) }
-                                    ) {
-                                        Box(
-                                            modifier = Modifier.padding(vertical = 8.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = label,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = if (active) Color(0xFFBE123C) else Color(0xFF334155)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Offline Data Info
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFF8FAFC),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text(strings.offlinePackTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "已内置莲之空 20250903 名录全量 ${allSpots.size} 处地标、营业时间与定休日信息，无网环境也可随时查阅与打卡。",
-                                fontSize = 12.sp,
-                                color = Color(0xFF64748B),
-                                lineHeight = 18.sp
-                            )
-                        }
-                    }
-
-                    // App Version & One-Tap Update Checker
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFF8FAFC),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Text(
-                                            text = "应用版本",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF0F172A)
-                                        )
-                                        Surface(
-                                            shape = RoundedCornerShape(999.dp),
-                                            color = Color.White,
-                                            modifier = Modifier
-                                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(999.dp))
-                                                .clickable { showChangelogSheet = true }
-                                        ) {
-                                            Text(
-                                                text = "更新日志",
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = Color(0xFF475569),
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        text = "当前版本 v$installedVersionName (Build $installedVersionCode)",
-                                        fontSize = 12.sp,
-                                        color = Color(0xFF64748B)
+                                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(11.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Group,
+                                        contentDescription = null,
+                                        tint = Color(0xFF475569),
+                                        modifier = Modifier.size(18.dp)
                                     )
+                                    Text(
+                                        text = strings.applyCollabTitle,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF0F172A),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = when (collabRequestStatus) {
+                                            "pending" -> strings.pendingBadge
+                                            "rejected" -> strings.reapplyBtn
+                                            else -> strings.applyBtn
+                                        },
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (collabRequestStatus == "pending") Color(0xFFD97706) else Color(0xFFE11D48)
+                                    )
+                                    if (collabRequestStatus != "pending") {
+                                        Icon(
+                                            imageVector = Icons.Default.ChevronRight,
+                                            contentDescription = null,
+                                            tint = Color(0xFFCBD5E1),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
-                                OutlinedButton(
-                                    enabled = !checkingUpdate,
-                                    onClick = {
+                            }
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 42.dp),
+                                color = Color(0xFFF1F5F9)
+                            )
+
+                            // 5. Check for Updates Row
+                            val remoteVer = latestVersionInfo
+                            val hasUpdateNow = remoteVer != null && (
+                                if (remoteVer.versionCode > 0) remoteVer.versionCode > installedVersionCode
+                                else remoteVer.versionName.trim() != installedVersionName.trim()
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = !checkingUpdate) {
+                                        if (hasUpdateNow && remoteVer != null) {
+                                            showSettingsSheet = false
+                                            onShowUpdateDialog(remoteVer)
+                                            return@clickable
+                                        }
                                         checkingUpdate = true
                                         updateCheckError = null
                                         coroutineScope.launch {
@@ -1380,97 +1338,156 @@ fun ProfileTabScreen(
                                                     info.versionName.trim() != installedVersionName.trim()
                                                 }
                                                 if (hasNew) {
+                                                    showSettingsSheet = false
                                                     onShowUpdateDialog(info)
                                                 }
                                             }.onFailure { err ->
                                                 latestVersionInfo = null
-                                                updateCheckError = err.message ?: "网络连接失败，请稍后重试"
-                                            }
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    if (checkingUpdate) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(14.dp),
-                                            strokeWidth = 2.dp,
-                                            color = Color(0xFFE11D48)
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("检查中...", fontSize = 12.sp, color = Color(0xFFE11D48))
-                                    } else {
-                                        Text("检查更新", fontSize = 12.sp, color = Color(0xFFE11D48), fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
-                            }
-
-                            val remote = latestVersionInfo
-                            if (remote != null) {
-                                val hasUpdate = if (remote.versionCode > 0) {
-                                    remote.versionCode > installedVersionCode
-                                } else {
-                                    remote.versionName.trim() != installedVersionName.trim()
-                                }
-                                if (hasUpdate) {
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = Color(0xFFFFF1F2),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(12.dp))
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.padding(12.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Text(
-                                                text = "发现新版本 v${remote.versionName}",
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color(0xFFBE123C)
-                                            )
-                                            if (remote.releaseNotes.isNotBlank()) {
-                                                Text(
-                                                    text = remote.releaseNotes,
-                                                    fontSize = 11.sp,
-                                                    color = Color(0xFF881337),
-                                                    lineHeight = 16.sp
-                                                )
-                                            }
-                                            Button(
-                                                onClick = {
-                                                    showSettingsSheet = false
-                                                    onShowUpdateDialog(remote)
-                                                },
-                                                shape = RoundedCornerShape(10.dp),
-                                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Text("立即下载更新", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                                updateCheckError = err.message ?: "检查失败"
                                             }
                                         }
                                     }
-                                } else {
-                                    Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = Color(0xFFECFDF5),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = "✓ 当前已是最新版本（v$installedVersionName）",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color(0xFF047857),
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                        )
-                                    }
-                                }
-                            } else if (updateCheckError != null) {
-                                Text(
-                                    text = "检查失败：$updateCheckError",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFFDC2626)
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(11.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = null,
+                                    tint = Color(0xFF475569),
+                                    modifier = Modifier.size(18.dp)
                                 )
+                                Text(
+                                    text = "检查更新",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF0F172A),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (checkingUpdate) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(14.dp),
+                                        strokeWidth = 2.dp,
+                                        color = Color(0xFFE11D48)
+                                    )
+                                } else {
+                                    Text(
+                                        text = when {
+                                            hasUpdateNow && remoteVer != null -> "发现 v${remoteVer.versionName}"
+                                            remoteVer != null -> "✓ 已是最新"
+                                            updateCheckError != null -> "重试"
+                                            else -> "v$installedVersionName"
+                                        },
+                                        fontSize = 12.sp,
+                                        fontWeight = if (hasUpdateNow || remoteVer != null) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = when {
+                                            hasUpdateNow -> Color(0xFFE11D48)
+                                            remoteVer != null -> Color(0xFF059669)
+                                            updateCheckError != null -> Color(0xFFDC2626)
+                                            else -> Color(0xFF94A3B8)
+                                        }
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = Color(0xFFCBD5E1),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Standalone Sign-Out Row (clean iOS / HyperOS placement)
+                    if (authSession != null) {
+                        Surface(
+                            onClick = {
+                                showSettingsSheet = false
+                                onSignOut()
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.White,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x0D0F172A)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 13.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = strings.signOutBtn,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFFE11D48)
+                                )
+                            }
+                        }
+                    }
+
+                    // Quiet Informational Footer (Offline count + Changelog + GitHub Repository)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "已内置 ${allSpots.size} 处离线巡礼点位 · Build $installedVersionCode",
+                            fontSize = 11.sp,
+                            color = Color(0xFF94A3B8)
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                onClick = { showChangelogSheet = true },
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color.White.copy(alpha = 0.85f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x140F172A))
+                            ) {
+                                Text(
+                                    text = "查看更新日志",
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF64748B),
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                                )
+                            }
+                            Surface(
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage")
+                                        )
+                                    )
+                                },
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color.White.copy(alpha = 0.85f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x140F172A))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "GitHub 开源仓库",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF64748B)
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Default.OpenInNew,
+                                        contentDescription = null,
+                                        tint = Color(0xFF94A3B8),
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -1653,9 +1670,9 @@ fun ProfileTabScreen(
                     listOf(0 to "全部 (${allSpots.size})", 1 to "已传图 ($uploadedCount)", 2 to "待补图 (${allSpots.size - uploadedCount})").forEach { (mode, label) ->
                         val active = galleryFilterMode == mode
                         Surface(
+                            onClick = { galleryFilterMode = mode },
                             shape = RoundedCornerShape(999.dp),
-                            color = if (active) Color(0xFFE11D48) else Color(0xFFF1F5F9),
-                            modifier = Modifier.clickable { galleryFilterMode = mode }
+                            color = if (active) Color(0xFFE11D48) else Color(0xFFF1F5F9)
                         ) {
                             Text(
                                 text = label,
@@ -1679,15 +1696,14 @@ fun ProfileTabScreen(
                         val cat = catMap[spot.sourceTag]
                         val photoCount = globalMediaOverrides[spot.id]?.size ?: 0
                         Surface(
+                            onClick = {
+                                showAdminGallerySheet = false
+                                onJumpToSpotId(spot.id)
+                            },
                             shape = RoundedCornerShape(14.dp),
                             color = Color(0xFFF8FAFC),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
-                                .clickable {
-                                    showAdminGallerySheet = false
-                                    onJumpToSpotId(spot.id)
-                                }
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier
