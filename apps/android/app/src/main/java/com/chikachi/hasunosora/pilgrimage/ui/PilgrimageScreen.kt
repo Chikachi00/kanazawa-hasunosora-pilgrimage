@@ -15,6 +15,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.view.WindowCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,6 +56,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -348,7 +351,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var currentRegionName by remember { mutableStateOf(defaultRegion.name) }
     var selectedWeekday by remember { mutableStateOf<String?>(null) }
     var basemapType by remember { mutableStateOf(BasemapType.LIBERTY) }
-    var sheetGridHeightDp by remember { mutableFloatStateOf(0f) }
+    val sheetOpenAnim = remember { Animatable(0f) }
     var sheetMode by remember { mutableStateOf(0) } // 0 = 探索, 1 = 想去
     var showMapThumbnails by remember { mutableStateOf(true) }
 
@@ -591,7 +594,14 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     searchQuery = it
                                     if (it.isNotBlank()) {
                                         sheetMode = 0
-                                        if (sheetGridHeightDp < 180f) sheetGridHeightDp = 220f
+                                        if (sheetOpenAnim.value < 180f) {
+                                            scope.launch {
+                                                sheetOpenAnim.animateTo(
+                                                    220f,
+                                                    spring(dampingRatio = 0.84f, stiffness = 360f)
+                                                )
+                                            }
+                                        }
                                     }
                                 },
                                 singleLine = true,
@@ -1078,13 +1088,23 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
             } else {
-                // Continuous 1:1 Free-Follow Bottom Sheet (pull up a little -> shows a little; stays wherever you release!)
+                // GPU-Accelerated Free-Follow Bottom Sheet (fixed 360dp grid + translationY + spring settle)
                 val sheetDensity = LocalDensity.current
-                val isSheetOpen = sheetGridHeightDp > 12f
+                val sheetMaxOpenDp = 360f
+                val sheetOpenDp = sheetOpenAnim.value
+                val isSheetOpen = sheetOpenDp > 12f
+                val chevronRotation by animateFloatAsState(
+                    targetValue = if (isSheetOpen) 180f else 0f,
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+                    label = "sheetChevron"
+                )
                 Surface(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            translationY = with(sheetDensity) { (sheetMaxOpenDp - sheetOpenAnim.value).dp.toPx() }
+                        },
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                     color = Color.White.copy(alpha = 0.98f),
                     shadowElevation = 12.dp
@@ -1101,13 +1121,19 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 .pointerInput(Unit) {
                                     detectVerticalDragGestures(
                                         onDragEnd = {
-                                            if (sheetGridHeightDp < 18f) {
-                                                sheetGridHeightDp = 0f
+                                            if (sheetOpenAnim.value < 24f) {
+                                                scope.launch {
+                                                    sheetOpenAnim.animateTo(
+                                                        0f,
+                                                        spring(dampingRatio = 0.84f, stiffness = 360f)
+                                                    )
+                                                }
                                             }
                                         },
                                         onVerticalDrag = { _, dragAmount ->
                                             val deltaDp = dragAmount / sheetDensity.density
-                                            sheetGridHeightDp = (sheetGridHeightDp - deltaDp).coerceIn(0f, 360f)
+                                            val next = (sheetOpenAnim.value - deltaDp).coerceIn(0f, sheetMaxOpenDp)
+                                            scope.launch { sheetOpenAnim.snapTo(next) }
                                         }
                                     )
                                 }
@@ -1115,15 +1141,26 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.CenterHorizontally)
-                                    .width(40.dp)
-                                    .height(4.dp)
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(Color(0xFFCBD5E1))
                                     .clickable {
-                                        sheetGridHeightDp = if (isSheetOpen) 0f else 220f
+                                        scope.launch {
+                                            sheetOpenAnim.animateTo(
+                                                if (isSheetOpen) 0f else 220f,
+                                                spring(dampingRatio = 0.84f, stiffness = 360f)
+                                            )
+                                        }
                                     }
-                            )
-                            Spacer(Modifier.height(10.dp))
+                                    .padding(horizontal = 24.dp, vertical = 4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(40.dp)
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(Color(0xFFCBD5E1))
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
 
                             // Segmented pill (探索 | 想去) + expand toggle
                             Row(
@@ -1144,7 +1181,14 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                                     .background(if (active) Color.White else Color.Transparent)
                                                     .clickable {
                                                         sheetMode = i
-                                                        if (sheetGridHeightDp < 100f) sheetGridHeightDp = 220f
+                                                        if (sheetOpenAnim.value < 100f) {
+                                                            scope.launch {
+                                                                sheetOpenAnim.animateTo(
+                                                                    220f,
+                                                                    spring(dampingRatio = 0.84f, stiffness = 360f)
+                                                                )
+                                                            }
+                                                        }
                                                     }
                                                     .padding(horizontal = 12.dp, vertical = 5.dp)
                                             ) {
@@ -1163,7 +1207,12 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(999.dp))
                                         .clickable {
-                                            sheetGridHeightDp = if (isSheetOpen) 0f else 220f
+                                            scope.launch {
+                                                sheetOpenAnim.animateTo(
+                                                    if (isSheetOpen) 0f else 220f,
+                                                    spring(dampingRatio = 0.84f, stiffness = 360f)
+                                                )
+                                            }
                                         }
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -1174,38 +1223,42 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         color = Color(0xFF64748B)
                                     )
                                     Icon(
-                                        imageVector = if (isSheetOpen) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
+                                        imageVector = Icons.Default.KeyboardArrowUp,
                                         contentDescription = null,
                                         tint = Color(0xFF64748B),
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .graphicsLayer { rotationZ = chevronRotation }
                                     )
                                 }
                             }
                         }
 
-                        if (sheetGridHeightDp > 1f) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(sheetGridHeightDp.dp)
-                            ) {
-                                Spacer(Modifier.height(10.dp))
-                                if (sheetSpots.isEmpty()) {
-                                    Text(
-                                        text = if (sheetMode == 0) "当前视野没有匹配地标，可缩小地图或切换城市" else "还没有收藏想去的地标",
-                                        fontSize = 12.sp,
-                                        color = Color(0xFF94A3B8),
-                                        modifier = Modifier.padding(vertical = 12.dp)
-                                    )
-                                } else {
-                                    LazyVerticalGrid(
-                                        columns = GridCells.Fixed(3),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .weight(1f),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(sheetMaxOpenDp.dp)
+                                .graphicsLayer {
+                                    alpha = (sheetOpenAnim.value / 36f).coerceIn(0f, 1f)
+                                }
+                        ) {
+                            Spacer(Modifier.height(10.dp))
+                            if (sheetSpots.isEmpty()) {
+                                Text(
+                                    text = if (sheetMode == 0) "当前视野没有匹配地标，可缩小地图或切换城市" else "还没有收藏想去的地标",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF94A3B8),
+                                    modifier = Modifier.padding(vertical = 12.dp)
+                                )
+                            } else {
+                                LazyVerticalGrid(
+                                    columns = GridCells.Fixed(3),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
                                     items(sheetSpots.take(60), key = { it.id }) { spot ->
                                         val cat = categoryMap[spot.sourceTag]
                                         val placeEmoji = PLACE_TYPE_EMOJIS[spot.placeType]?.second ?: "📍"
@@ -1306,7 +1359,6 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
             }
-            }
         }
 
         // Tab 2: Favorites / Wishlist + Visited
@@ -1401,6 +1453,13 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 onRejectCollabReq = { reqId ->
                     repository.rejectCollaboratorReq(reqId)
                 },
+                onQuickUploadSpotImages = { targetSpot, uris ->
+                    val existing = globalMediaOverrides[targetSpot.id] ?: emptyList()
+                    val res = repository.uploadSpotImagesFromUris(targetSpot, existing, uris)
+                    res.map { updated ->
+                        applySpotMediaUpdate(targetSpot.id, updated)
+                    }
+                },
                 onCheckUpdate = {
                     repository.supabase.checkLatestAppVersion()
                 },
@@ -1431,23 +1490,22 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 },
                 onSyncNow = {
-                    scope.launch {
-                        val res = repository.syncWithCloud()
-                        repository.supabase.fetchGlobalSpotMedia().onSuccess { overrides ->
-                            globalMediaOverrides = overrides
-                        }
-                        repository.supabase.fetchGlobalSpotCoords().onSuccess { coords ->
-                            globalCoordOverrides = coords
-                        }
-                        repository.supabase.fetchCustomSpots().onSuccess { added ->
-                            customSpots = added
-                        }
-                        if (res.isSuccess) {
-                            adminRole = repository.fetchAdminRoleWithAutoRefresh()
-                        }
-                        val msg = if (res.isSuccess) "云端账号与图库同步完成！" else "同步失败：${res.exceptionOrNull()?.message}"
-                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    val res = repository.syncWithCloud()
+                    repository.supabase.fetchGlobalSpotMedia().onSuccess { overrides ->
+                        globalMediaOverrides = overrides
                     }
+                    repository.supabase.fetchGlobalSpotCoords().onSuccess { coords ->
+                        globalCoordOverrides = coords
+                    }
+                    repository.supabase.fetchCustomSpots().onSuccess { added ->
+                        customSpots = added
+                    }
+                    if (res.isSuccess) {
+                        adminRole = repository.fetchAdminRoleWithAutoRefresh()
+                    }
+                    val msg = if (res.isSuccess) "云端账号与图库同步完成！" else "同步失败：${res.exceptionOrNull()?.message}"
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    res
                 },
                 onSignOut = {
                     scope.launch {
@@ -1597,398 +1655,497 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 allSpots.filter { it.parentId == detailSpot.id }
             }
 
+            val galleryUrls = remember(detailSpot.id, detailSpot.gallery, detailSpot.image) {
+                detailSpot.gallery.ifEmpty { listOfNotNull(detailSpot.image?.takeIf { it.isNotBlank() }) }
+            }
+            val uploadedUrls = globalMediaOverrides[detailSpot.id] ?: emptyList()
+            val catColor = parseHexColor(cat?.color ?: "#E11D48")
+
             ModalBottomSheet(
                 onDismissRequest = { selectedSpot = null },
                 sheetState = sheetState,
-                containerColor = Color.White
+                containerColor = Color.White,
+                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                dragHandle = null
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp)
-                        .padding(bottom = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(bottom = 28.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    // Plan D2: Edge-to-Edge Full-Bleed Hero Photo Header (Apple Maps / Airbnb style)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (galleryUrls.isNotEmpty()) Modifier.aspectRatio(16f / 10.2f)
+                                else Modifier.height(132.dp)
+                            )
+                            .background(parseHexColor(cat?.placeholderColor ?: "#334155"))
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(parseHexColor(cat?.color ?: "#E11D48"))
-                                    .padding(horizontal = 10.dp, vertical = 3.dp)
-                            ) {
-                                Text(
-                                    text = "${cat?.short ?: ""} · ${cat?.label ?: ""}",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                        if (galleryUrls.isNotEmpty()) {
+                            val pagerState = rememberPagerState(pageCount = { galleryUrls.size })
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.fillMaxSize()
+                            ) { idx ->
+                                val imgUrl = galleryUrls[idx]
+                                RemoteThumbnailImage(
+                                    url = imgUrl,
+                                    maxDim = 1080,
+                                    placeholderColor = parseHexColor(cat?.placeholderColor ?: "#334155"),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .combinedClickable(
+                                            onClick = {
+                                                lightboxImages = galleryUrls
+                                                lightboxIndex = idx
+                                                lightboxTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
+                                                lightboxSpotId = detailSpot.id
+                                            },
+                                            onLongClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                pendingImageAction = Triple(
+                                                    imgUrl,
+                                                    detailSpot.nameZh.ifBlank { detailSpot.nameJa },
+                                                    detailSpot.id
+                                                )
+                                            }
+                                        )
                                 )
                             }
-                            if (placeInfo != null) {
+
+                            // Subtle Top & Bottom Gradient Scrims for crisp floating controls
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(68.dp)
+                                    .align(Alignment.TopCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color(0x470F172A), Color.Transparent)
+                                        )
+                                    )
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(74.dp)
+                                    .align(Alignment.BottomCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color.Transparent, Color(0x730F172A))
+                                        )
+                                    )
+                            )
+
+                            // Multi-photo page indicator pill (top-left)
+                            if (galleryUrls.size > 1) {
                                 Box(
                                     modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(start = 14.dp, top = 16.dp)
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(Color(0xFFF1F5F9))
-                                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                                        .background(Color(0x880F172A))
+                                        .padding(horizontal = 9.dp, vertical = 4.dp)
                                 ) {
                                     Text(
-                                        text = "${placeInfo.second} ${placeInfo.first}",
+                                        text = "${pagerState.currentPage + 1} / ${galleryUrls.size}",
                                         fontSize = 11.sp,
-                                        color = Color(0xFF475569)
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
                                     )
                                 }
                             }
                         }
 
-                        // History + Share + Heart / Wishlist toggle
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { historySpot = detailSpot }) {
-                                Icon(
-                                    imageVector = Icons.Default.History,
-                                    contentDescription = "点位修改记录",
-                                    tint = Color(0xFF64748B)
-                                )
-                            }
-                            IconButton(onClick = {
-                                val shareUrl = "https://hasunosora.pages.dev/?spot=${detailSpot.id}"
-                                val shareTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
-                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, "$shareTitle - 金泽莲之空圣地巡礼地图\n$shareUrl")
-                                }
-                                context.startActivity(Intent.createChooser(sendIntent, "分享巡礼点位"))
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.Share,
-                                    contentDescription = "分享点位链接",
-                                    tint = Color(0xFF64748B)
-                                )
-                            }
-                            IconButton(onClick = { scope.launch { repository.toggleFavorite(detailSpot.id) } }) {
-                                Icon(
-                                    imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                    contentDescription = "收藏想去",
-                                    tint = if (isFavorite) Color(0xFFE11D48) else Color(0xFF64748B)
-                                )
-                            }
-                        }
-                    }
-
-                    // Horizontal Multi-Image Gallery Strip (synced from Web admin gallery)
-                    val galleryUrls = remember(detailSpot.id, detailSpot.gallery, detailSpot.image) {
-                        detailSpot.gallery.ifEmpty { listOfNotNull(detailSpot.image?.takeIf { it.isNotBlank() }) }
-                    }
-                    if (galleryUrls.isNotEmpty()) {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            items(galleryUrls.size) { idx ->
-                                val imgUrl = galleryUrls[idx]
-                                RemoteSpotImageCard(
-                                    url = imgUrl,
-                                    badgeText = if (galleryUrls.size > 1) "${idx + 1}/${galleryUrls.size}" else "点图看原图",
-                                    placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
-                                    onClick = {
-                                        lightboxImages = galleryUrls
-                                        lightboxIndex = idx
-                                        lightboxTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
-                                        lightboxSpotId = detailSpot.id
-                                    },
-                                    onLongClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        pendingImageAction = Triple(
-                                            imgUrl,
-                                            detailSpot.nameZh.ifBlank { detailSpot.nameJa },
-                                            detailSpot.id
-                                        )
-                                    },
-                                    modifier = Modifier
-                                        .width(if (galleryUrls.size > 1) 268.dp else 320.dp)
-                                        .height(176.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Admin / Collaborator Photo Upload & Gallery Manager (synced to Supabase)
-                    if (adminRole != null) {
-                        val uploadedUrls = globalMediaOverrides[detailSpot.id] ?: emptyList()
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFFFFF1F2),
+                        // Floating White Sheet Handle
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(14.dp))
+                                .align(Alignment.TopCenter)
+                                .padding(top = 9.dp)
+                                .width(36.dp)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color.White.copy(alpha = 0.85f))
+                        )
+
+                        // Floating Top-Right Dark-Glass Circular Actions (History / Share / Favorite)
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 14.dp, end = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            Surface(
+                                onClick = { historySpot = detailSpot },
+                                shape = CircleShape,
+                                color = Color(0x880F172A),
+                                modifier = Modifier.size(34.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.History,
+                                        contentDescription = "点位修改记录",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                onClick = {
+                                    val shareUrl = "https://hasunosora.pages.dev/?spot=${detailSpot.id}"
+                                    val shareTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
+                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, "$shareTitle - 金泽莲之空圣地巡礼地图\n$shareUrl")
+                                    }
+                                    context.startActivity(Intent.createChooser(sendIntent, "分享巡礼点位"))
+                                },
+                                shape = CircleShape,
+                                color = Color(0x880F172A),
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Share,
+                                        contentDescription = "分享点位链接",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
+                            Surface(
+                                onClick = { scope.launch { repository.toggleFavorite(detailSpot.id) } },
+                                shape = CircleShape,
+                                color = if (isFavorite) Color(0xFFE11D48) else Color(0x880F172A),
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                        contentDescription = "收藏想去",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Floating Bottom-Left Category + Place Pill
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 14.dp, bottom = 12.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(catColor)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            val placeSuffix = placeInfo?.first?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
+                            Text(
+                                text = "${cat?.label ?: ""}$placeSuffix",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+
+                        // Floating Bottom-Right Frosted Glass Admin Photo Pills (Unobtrusive!)
+                        if (adminRole != null) {
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(end = 12.dp, bottom = 11.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    onClick = {
+                                        if (!uploadingSpotMedia) spotImagePickerLauncher.launch("image/*")
+                                    },
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color(0x9E0F172A)
                                 ) {
-                                    Button(
-                                        onClick = { spotImagePickerLauncher.launch("image/*") },
-                                        enabled = !uploadingSpotMedia,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = Color(0xFFE11D48),
-                                            contentColor = Color.White
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                        shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.height(34.dp)
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         if (uploadingSpotMedia) {
                                             CircularProgressIndicator(
-                                                modifier = Modifier.size(14.dp),
-                                                strokeWidth = 2.dp,
+                                                modifier = Modifier.size(11.dp),
+                                                strokeWidth = 1.8.dp,
                                                 color = Color.White
                                             )
-                                            Spacer(Modifier.width(6.dp))
-                                            Text("上传中...", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                            Text("上传中", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                                         } else {
                                             Icon(
                                                 imageVector = Icons.Default.AddPhotoAlternate,
                                                 contentDescription = null,
-                                                modifier = Modifier.size(15.dp)
+                                                tint = Color.White,
+                                                modifier = Modifier.size(13.dp)
                                             )
-                                            Spacer(Modifier.width(5.dp))
-                                            Text("从相册加图", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                            Text("加图", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                                         }
-                                    }
-
-                                    OutlinedButton(
-                                        onClick = { showSpotMediaManager = !showSpotMediaManager },
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                        shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.height(34.dp)
-                                    ) {
-                                        Text(
-                                            text = if (showSpotMediaManager) "收起管理" else "管理图库 (${uploadedUrls.size})",
-                                            fontSize = 12.sp,
-                                            color = Color(0xFF9F1239),
-                                            fontWeight = FontWeight.SemiBold
-                                        )
                                     }
                                 }
 
-                                AnimatedVisibility(visible = showSpotMediaManager) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        if (uploadedUrls.isNotEmpty()) {
-                                            uploadedUrls.forEachIndexed { idx, imgUrl ->
-                                                Surface(
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    color = Color.White,
-                                                    modifier = Modifier.fillMaxWidth()
+                                Surface(
+                                    onClick = { showSpotMediaManager = !showSpotMediaManager },
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (showSpotMediaManager) Color(0xFFE11D48) else Color(0x9E0F172A)
+                                ) {
+                                    Text(
+                                        text = if (showSpotMediaManager) "收起" else "管理 ${uploadedUrls.size}",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Clean Pure-White Editorial Content Body
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 15.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Collapsible Admin Gallery Management Panel (only shown when tapping "管理")
+                        AnimatedVisibility(visible = adminRole != null && showSpotMediaManager) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFFF8FAFC),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (uploadedUrls.isNotEmpty()) {
+                                        uploadedUrls.forEachIndexed { idx, imgUrl ->
+                                            Surface(
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = Color.White,
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                                 ) {
-                                                    Row(
+                                                    RemoteSpotImageCard(
+                                                        url = imgUrl,
+                                                        badgeText = if (idx == 0) "封面" else "${idx + 1}",
+                                                        placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
+                                                        onClick = {
+                                                            lightboxImages = uploadedUrls
+                                                            lightboxIndex = idx
+                                                            lightboxTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
+                                                            lightboxSpotId = detailSpot.id
+                                                        },
+                                                        onLongClick = {},
                                                         modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(6.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        RemoteSpotImageCard(
-                                                            url = imgUrl,
-                                                            badgeText = if (idx == 0) "封面" else "${idx + 1}",
-                                                            placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
-                                                            onClick = {
-                                                                lightboxImages = uploadedUrls
-                                                                lightboxIndex = idx
-                                                                lightboxTitle = detailSpot.nameZh.ifBlank { detailSpot.nameJa }
-                                                                lightboxSpotId = detailSpot.id
-                                                            },
-                                                            onLongClick = {},
-                                                            modifier = Modifier
-                                                                .width(68.dp)
-                                                                .height(48.dp)
+                                                            .width(68.dp)
+                                                            .height(48.dp)
+                                                    )
+
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = if (idx == 0) "当前封面图" else "图库第 ${idx + 1} 张",
+                                                            fontSize = 12.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = Color(0xFF0F172A)
                                                         )
+                                                        Text(
+                                                            text = if (idx == 0) "地图与列表优先显示" else "可设为封面或删除",
+                                                            fontSize = 10.sp,
+                                                            color = Color(0xFF64748B)
+                                                        )
+                                                    }
 
-                                                        Column(modifier = Modifier.weight(1f)) {
-                                                            Text(
-                                                                text = if (idx == 0) "当前封面图" else "图库第 ${idx + 1} 张",
-                                                                fontSize = 12.sp,
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = Color(0xFF0F172A)
-                                                            )
-                                                            Text(
-                                                                text = if (idx == 0) "地图与列表优先显示" else "可设为封面或删除",
-                                                                fontSize = 10.sp,
-                                                                color = Color(0xFF64748B)
-                                                            )
-                                                        }
-
-                                                        if (idx > 0) {
-                                                            IconButton(
-                                                                enabled = !uploadingSpotMedia,
-                                                                onClick = {
-                                                                    uploadingSpotMedia = true
-                                                                    scope.launch {
-                                                                        val reordered = listOf(imgUrl) + uploadedUrls.filterIndexed { i, _ -> i != idx }
-                                                                        val res = repository.saveSpotGalleryWithLog(
-                                                                            spot = detailSpot,
-                                                                            updatedUrls = reordered,
-                                                                            action = "set_cover",
-                                                                            summary = "手机端将第 ${idx + 1} 张图片设为封面"
-                                                                        )
-                                                                        uploadingSpotMedia = false
-                                                                        res.onSuccess { updated ->
-                                                                            applySpotMediaUpdate(detailSpot.id, updated)
-                                                                            Toast.makeText(context, "已设为封面", Toast.LENGTH_SHORT).show()
-                                                                        }.onFailure { err ->
-                                                                            Toast.makeText(context, err.message ?: "操作失败", Toast.LENGTH_SHORT).show()
-                                                                        }
+                                                    if (idx > 0) {
+                                                        IconButton(
+                                                            enabled = !uploadingSpotMedia,
+                                                            onClick = {
+                                                                uploadingSpotMedia = true
+                                                                scope.launch {
+                                                                    val reordered = listOf(imgUrl) + uploadedUrls.filterIndexed { i, _ -> i != idx }
+                                                                    val res = repository.saveSpotGalleryWithLog(
+                                                                        spot = detailSpot,
+                                                                        updatedUrls = reordered,
+                                                                        action = "set_cover",
+                                                                        summary = "手机端将第 ${idx + 1} 张图片设为封面"
+                                                                    )
+                                                                    uploadingSpotMedia = false
+                                                                    res.onSuccess { updated ->
+                                                                        applySpotMediaUpdate(detailSpot.id, updated)
+                                                                        Toast.makeText(context, "已设为封面", Toast.LENGTH_SHORT).show()
+                                                                    }.onFailure { err ->
+                                                                        Toast.makeText(context, err.message ?: "操作失败", Toast.LENGTH_SHORT).show()
                                                                     }
                                                                 }
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector = Icons.Default.Star,
-                                                                    contentDescription = "设为封面",
-                                                                    tint = Color(0xFFF59E0B),
-                                                                    modifier = Modifier.size(20.dp)
-                                                                )
                                                             }
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.Star,
+                                                                contentDescription = "设为封面",
+                                                                tint = Color(0xFFF59E0B),
+                                                                modifier = Modifier.size(20.dp)
+                                                            )
                                                         }
+                                                    }
 
-                                                        if (uploadedUrls.size > 1) {
-                                                            IconButton(
-                                                                enabled = !uploadingSpotMedia,
-                                                                onClick = {
-                                                                    uploadingSpotMedia = true
-                                                                    scope.launch {
-                                                                        val remaining = uploadedUrls.filterIndexed { i, _ -> i != idx }
-                                                                        val res = repository.saveSpotGalleryWithLog(
-                                                                            spot = detailSpot,
-                                                                            updatedUrls = remaining,
-                                                                            action = "delete_image",
-                                                                            summary = "手机端删除了 1 张图片（剩余 ${remaining.size} 张）"
-                                                                        )
-                                                                        uploadingSpotMedia = false
-                                                                        res.onSuccess { updated ->
-                                                                            applySpotMediaUpdate(detailSpot.id, updated)
-                                                                            Toast.makeText(context, "已删除该图片", Toast.LENGTH_SHORT).show()
-                                                                        }.onFailure { err ->
-                                                                            Toast.makeText(context, err.message ?: "删除失败", Toast.LENGTH_SHORT).show()
-                                                                        }
+                                                    if (uploadedUrls.size > 1) {
+                                                        IconButton(
+                                                            enabled = !uploadingSpotMedia,
+                                                            onClick = {
+                                                                uploadingSpotMedia = true
+                                                                scope.launch {
+                                                                    val remaining = uploadedUrls.filterIndexed { i, _ -> i != idx }
+                                                                    val res = repository.saveSpotGalleryWithLog(
+                                                                        spot = detailSpot,
+                                                                        updatedUrls = remaining,
+                                                                        action = "delete_image",
+                                                                        summary = "手机端删除了 1 张图片（剩余 ${remaining.size} 张）"
+                                                                    )
+                                                                    uploadingSpotMedia = false
+                                                                    res.onSuccess { updated ->
+                                                                        applySpotMediaUpdate(detailSpot.id, updated)
+                                                                        Toast.makeText(context, "已删除该图片", Toast.LENGTH_SHORT).show()
+                                                                    }.onFailure { err ->
+                                                                        Toast.makeText(context, err.message ?: "删除失败", Toast.LENGTH_SHORT).show()
                                                                     }
                                                                 }
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector = Icons.Default.DeleteOutline,
-                                                                    contentDescription = "删除图片",
-                                                                    tint = Color(0xFFDC2626),
-                                                                    modifier = Modifier.size(20.dp)
-                                                                )
                                                             }
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.DeleteOutline,
+                                                                contentDescription = "删除图片",
+                                                                tint = Color(0xFFDC2626),
+                                                                modifier = Modifier.size(20.dp)
+                                                            )
                                                         }
                                                     }
                                                 }
                                             }
-                                        } else {
-                                            Text(
-                                                text = "当前为默认缩略图，点上方「从相册加图」上传高清图后将自动替换。",
-                                                fontSize = 11.sp,
-                                                color = Color(0xFF9F1239)
-                                            )
                                         }
+                                    } else {
+                                        Text(
+                                            text = "当前为默认缩略图，点图上「+ 加图」即可上传高清图自动替换。",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF64748B)
+                                        )
+                                    }
 
-                                        // Quick URL paste option
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            OutlinedTextField(
-                                                value = spotImageUrlInput,
-                                                onValueChange = { spotImageUrlInput = it },
-                                                placeholder = { Text("或粘贴图片链接 https://...", fontSize = 11.sp) },
-                                                singleLine = true,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            Button(
-                                                enabled = !uploadingSpotMedia && spotImageUrlInput.trim().startsWith("http"),
-                                                onClick = {
-                                                    val newUrl = spotImageUrlInput.trim()
-                                                    uploadingSpotMedia = true
-                                                    scope.launch {
-                                                        val merged = (uploadedUrls + newUrl).distinct()
-                                                        val res = repository.saveSpotGalleryWithLog(
-                                                            spot = detailSpot,
-                                                            updatedUrls = merged,
-                                                            action = "add_image_url",
-                                                            summary = "手机端通过链接添加了 1 张图片（共 ${merged.size} 张）"
-                                                        )
-                                                        uploadingSpotMedia = false
-                                                        res.onSuccess { updated ->
-                                                            spotImageUrlInput = ""
-                                                            applySpotMediaUpdate(detailSpot.id, updated)
-                                                            Toast.makeText(context, "已添加图片链接", Toast.LENGTH_SHORT).show()
-                                                        }.onFailure { err ->
-                                                            Toast.makeText(context, err.message ?: "添加失败", Toast.LENGTH_SHORT).show()
-                                                        }
+                                    // Quick URL paste option
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        OutlinedTextField(
+                                            value = spotImageUrlInput,
+                                            onValueChange = { spotImageUrlInput = it },
+                                            placeholder = { Text("或粘贴图片链接 https://...", fontSize = 11.sp) },
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Button(
+                                            enabled = !uploadingSpotMedia && spotImageUrlInput.trim().startsWith("http"),
+                                            onClick = {
+                                                val newUrl = spotImageUrlInput.trim()
+                                                uploadingSpotMedia = true
+                                                scope.launch {
+                                                    val merged = (uploadedUrls + newUrl).distinct()
+                                                    val res = repository.saveSpotGalleryWithLog(
+                                                        spot = detailSpot,
+                                                        updatedUrls = merged,
+                                                        action = "add_image_url",
+                                                        summary = "手机端通过链接添加了 1 张图片（共 ${merged.size} 张）"
+                                                    )
+                                                    uploadingSpotMedia = false
+                                                    res.onSuccess { updated ->
+                                                        spotImageUrlInput = ""
+                                                        applySpotMediaUpdate(detailSpot.id, updated)
+                                                        Toast.makeText(context, "已添加图片链接", Toast.LENGTH_SHORT).show()
+                                                    }.onFailure { err ->
+                                                        Toast.makeText(context, err.message ?: "添加失败", Toast.LENGTH_SHORT).show()
                                                     }
-                                                },
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = Color(0xFF0F172A),
-                                                    contentColor = Color.White
-                                                ),
-                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                                shape = RoundedCornerShape(10.dp)
-                                            ) {
-                                                Text("添加", fontSize = 12.sp)
-                                            }
+                                                }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = Color(0xFF0F172A),
+                                                contentColor = Color.White
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Text("添加", fontSize = 12.sp)
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    Text(
-                        text = detailSpot.localizedTitle(strings.code),
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
-                    )
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFF8FAFC)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(strings.originalJaName, fontSize = 10.sp, color = Color(0xFF94A3B8))
+                        // Editorial Title + Compact Inline Japanese Name & Copy Pill
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = detailSpot.localizedTitle(strings.code),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF0F172A)
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { copyToClipboard(context, detailSpot.nameJa) }
+                                    .padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
                                 Text(
                                     text = detailSpot.nameJa,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF1E293B)
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF64748B),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
-                            }
-                            IconButton(onClick = { copyToClipboard(context, detailSpot.nameJa) }) {
-                                Icon(
-                                    imageVector = Icons.Default.ContentCopy,
-                                    contentDescription = "复制日语原名",
-                                    tint = Color(0xFF475569),
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color(0xFFF1F5F9)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.ContentCopy,
+                                            contentDescription = "复制日语原名",
+                                            tint = Color(0xFF64748B),
+                                            modifier = Modifier.size(11.dp)
+                                        )
+                                        Text(
+                                            text = "复制日文名",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFF64748B)
+                                        )
+                                    }
+                                }
                             }
                         }
-                    }
 
                     Text(
                         text = detailSpot.localizedDescription(strings.code),
@@ -2094,6 +2251,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             Spacer(Modifier.width(6.dp))
                             Text(strings.googleMapsNav)
                         }
+                    }
                     }
                 }
             }

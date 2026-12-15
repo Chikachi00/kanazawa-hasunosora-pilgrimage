@@ -197,6 +197,18 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.0.4",
+        date = "2026-12-15",
+        items = listOf(
+            "全新重构「地点详情卡片」为顶图全出血沉浸风，支持多图横向滑动与悬浮毛玻璃操作栏",
+            "全新重构「全站图库管理」与「协作者管理」：真实封面缩略图、分类快筛与列表一键直传",
+            "首页底部抽屉升级 GPU 弹簧平移，拉取与展开顺滑无卡顿",
+            "全站修改日志新增左右滑动转场与等高流光骨架屏，消除弹窗高度突变",
+            "重构「更新日志」为竖向时间轴卡片，系统设置同步按钮新增旋转同步中与成功反馈动效",
+            "修复「我的」页头像右下角相机徽标被圆形裁切的问题"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.0.3",
         date = "2026-12-15",
         items = listOf(
