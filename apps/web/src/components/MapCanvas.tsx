@@ -309,12 +309,24 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       syncSourceData(map);
     });
 
+    let bearingRaf = 0;
+    let lastEmittedBearing = 0;
     map.on('moveend', () => {
       emitBounds(map);
-      onBearingChange?.(map.getBearing());
+      const b = map.getBearing();
+      lastEmittedBearing = b;
+      onBearingChange?.(b);
     });
     map.on('rotate', () => {
-      onBearingChange?.(map.getBearing());
+      if (bearingRaf) return;
+      bearingRaf = requestAnimationFrame(() => {
+        bearingRaf = 0;
+        const b = map.getBearing();
+        if (Math.abs(b - lastEmittedBearing) >= 1.5 || Math.abs(b) < 1) {
+          lastEmittedBearing = b;
+          onBearingChange?.(b);
+        }
+      });
     });
 
     map.on('mouseenter', 'spots-circles', (e) => {

@@ -1021,10 +1021,12 @@ export default function App() {
           viewportCounts={viewportCounts}
           onToggleCategory={toggleCategory}
           onResetCategories={() => setActiveCategories(new Set())}
+          allSpots={hydratedSpots}
           visibleSpots={visibleSpots}
           totalFilteredCount={filteredSpots.length}
           selectedSpotId={selectedSpotId}
           checkedIds={checkedIds}
+          favoriteIds={favoriteIds}
           selectedWeekday={selectedWeekday}
           basemapId={basemapId}
           onSelectBasemap={setBasemapId}

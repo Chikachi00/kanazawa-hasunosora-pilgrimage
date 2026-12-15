@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   X,
@@ -35,10 +35,12 @@ interface MobileMapChromeProps {
   viewportCounts: Record<string, number>;
   onToggleCategory: (id: SourceTagId) => void;
   onResetCategories: () => void;
+  allSpots: Spot[];
   visibleSpots: Spot[];
   totalFilteredCount: number;
   selectedSpotId: string | null;
   checkedIds: Set<string>;
+  favoriteIds: Set<string>;
   selectedWeekday: WeekdayCode | null;
   basemapId: BasemapId;
   onSelectBasemap: (id: BasemapId) => void;
@@ -52,6 +54,12 @@ interface MobileMapChromeProps {
   hasOverlayCard: boolean;
 }
 
+function rubberBand(val: number, min: number, max: number): number {
+  if (val < min) return min - (1 - Math.exp(-(min - val) / 70)) * 34;
+  if (val > max) return max + (1 - Math.exp(-(val - max) / 70)) * 34;
+  return val;
+}
+
 export function MobileMapChrome({
   query,
   onQueryChange,
@@ -63,10 +71,12 @@ export function MobileMapChrome({
   viewportCounts,
   onToggleCategory,
   onResetCategories,
+  allSpots,
   visibleSpots,
   totalFilteredCount,
   selectedSpotId,
   checkedIds,
+  favoriteIds,
   selectedWeekday,
   basemapId,
   onSelectBasemap,
@@ -84,15 +94,163 @@ export function MobileMapChrome({
 
   const [regionOpen, setRegionOpen] = useState(false);
   const [basemapOpen, setBasemapOpen] = useState(false);
-  const [drawerExpanded, setDrawerExpanded] = useState(false);
-  const touchStartYRef = useRef<number | null>(null);
+  const [sheetMode, setSheetMode] = useState<0 | 1>(0); // 0 = Explore, 1 = Wishlist
+  const [isOpenState, setIsOpenState] = useState(false); // flips ONLY when crossing 24px (0 per-frame re-renders!)
+  const [isDraggingUI, setIsDraggingUI] = useState(false);
 
-  // Auto-expand drawer when user enters a search query so global results show immediately
+  // Pure DOM refs for 0-re-render 60/120fps GPU spring physics
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  const scrimRef = useRef<HTMLDivElement | null>(null);
+  const maskRef = useRef<HTMLDivElement | null>(null);
+  const gridWrapRef = useRef<HTMLDivElement | null>(null);
+  const chevRef = useRef<HTMLSpanElement | null>(null);
+
+  const maxOpenPx = useMemo(() => {
+    if (typeof window === 'undefined') return 410;
+    return Math.min(410, Math.max(300, Math.round(window.innerHeight * 0.56)));
+  }, []);
+  const halfOpenPx = useMemo(() => Math.round(maxOpenPx * 0.57), [maxOpenPx]);
+  const detents = useMemo(() => [0, halfOpenPx, maxOpenPx], [halfOpenPx, maxOpenPx]);
+
+  const physRef = useRef({
+    pos: 0,
+    vel: 0,
+    target: 0,
+    rafId: 0,
+    lastFrame: 0,
+    dragging: false,
+    rawDragPos: 0,
+    lastY: 0,
+    lastT: 0,
+    dragVel: 0,
+    wasOpen: false
+  });
+
+  const applyVisuals = useCallback(() => {
+    const p = physRef.current.pos;
+    const translateY = maxOpenPx - p;
+    if (sheetRef.current) {
+      sheetRef.current.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
+    }
+    if (scrimRef.current) {
+      const scrimAlpha =
+        Math.max(0, (p - halfOpenPx) / Math.max(1, maxOpenPx - halfOpenPx)) * 0.18;
+      scrimRef.current.style.opacity = scrimAlpha.toFixed(3);
+    }
+    if (maskRef.current) {
+      maskRef.current.style.opacity = Math.min(1, Math.max(0, p / 36)).toFixed(3);
+    }
+    if (gridWrapRef.current) {
+      gridWrapRef.current.style.opacity = Math.min(1, Math.max(0, p / 48)).toFixed(3);
+    }
+    if (chevRef.current) {
+      chevRef.current.style.transform = p > 24 ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+    const openNow = p > 24;
+    if (openNow !== physRef.current.wasOpen) {
+      physRef.current.wasOpen = openNow;
+      setIsOpenState(openNow);
+    }
+  }, [halfOpenPx, maxOpenPx]);
+
+  const springTo = useCallback(
+    (targetPos: number, initialVel = 0) => {
+      const st = physRef.current;
+      st.target = targetPos;
+      if (initialVel !== 0) st.vel = initialVel;
+      if (st.rafId) return;
+      st.lastFrame = performance.now();
+
+      const tick = (now: number) => {
+        const dt = Math.min(0.032, (now - st.lastFrame) / 1000 || 0.016);
+        st.lastFrame = now;
+        // Apple Maps critically-damped spring (k=340, c=29)
+        const force = -340 * (st.pos - st.target) - 29 * st.vel;
+        st.vel += force * dt;
+        st.pos += st.vel * dt;
+        applyVisuals();
+
+        if (Math.abs(st.pos - st.target) < 0.35 && Math.abs(st.vel) < 2) {
+          st.pos = st.target;
+          st.vel = 0;
+          st.rafId = 0;
+          applyVisuals();
+          return;
+        }
+        st.rafId = requestAnimationFrame(tick);
+      };
+      st.rafId = requestAnimationFrame(tick);
+    },
+    [applyVisuals]
+  );
+
+  // Initialize collapsed position on mount & cleanup rAF on unmount
+  useEffect(() => {
+    applyVisuals();
+    return () => {
+      if (physRef.current.rafId) cancelAnimationFrame(physRef.current.rafId);
+    };
+  }, [applyVisuals]);
+
+  // Auto-open to half detent when user types a search query
   useEffect(() => {
     if (query.trim().length > 0) {
-      setDrawerExpanded(true);
+      setSheetMode(0);
+      if (physRef.current.pos < halfOpenPx * 0.7) {
+        springTo(halfOpenPx);
+      }
     }
-  }, [query]);
+  }, [query, halfOpenPx, springTo]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const st = physRef.current;
+    if (st.rafId) {
+      cancelAnimationFrame(st.rafId);
+      st.rafId = 0;
+    }
+    st.dragging = true;
+    st.vel = 0;
+    st.dragVel = 0;
+    st.rawDragPos = st.pos;
+    st.lastY = e.clientY;
+    st.lastT = performance.now();
+    setIsDraggingUI(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = physRef.current;
+    if (!st.dragging) return;
+    const now = performance.now();
+    const dy = st.lastY - e.clientY; // positive when dragging UP
+    const dt = Math.max(1, now - st.lastT) / 1000;
+    st.dragVel = st.dragVel * 0.55 + (dy / dt) * 0.45;
+    st.rawDragPos += dy;
+    st.pos = rubberBand(st.rawDragPos, 0, maxOpenPx);
+    st.lastY = e.clientY;
+    st.lastT = now;
+    applyVisuals();
+  };
+
+  const finishDrag = () => {
+    const st = physRef.current;
+    if (!st.dragging) return;
+    st.dragging = false;
+    setIsDraggingUI(false);
+
+    const projected = st.pos + st.dragVel * 0.16;
+    let best = detents[0];
+    let bestDist = Infinity;
+    for (const d of detents) {
+      const dist = Math.abs(projected - d);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = d;
+      }
+    }
+    springTo(best, Math.max(-1800, Math.min(1800, st.dragVel)));
+  };
 
   const currentRegion = regions.find((r) => r.id === currentRegionId);
   const currentRegionLabel =
@@ -106,22 +264,23 @@ export function MobileMapChrome({
             : '金泽市'
       : currentRegion?.name || (locale === 'en' ? 'Kanazawa' : '金泽市');
 
-  const categoryMap = new Map(categories.map((c) => [c.id, c]));
+  const categoryMap = useMemo(
+    () => new Map(categories.map((c) => [c.id, c])),
+    [categories]
+  );
+  const wishlistSpots = useMemo(
+    () => allSpots.filter((s) => favoriteIds.has(s.id)),
+    [allSpots, favoriteIds]
+  );
+  const sheetSpots = sheetMode === 0 ? visibleSpots : wishlistSpots;
+
   const normalizedBearing = ((mapBearing % 360) + 360) % 360;
   const isOffNorth = normalizedBearing > 1 && normalizedBearing < 359;
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartYRef.current = e.touches[0]?.clientY ?? null;
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartYRef.current === null) return;
-    const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
-    const delta = endY - touchStartYRef.current;
-    touchStartYRef.current = null;
-    if (delta < -28) setDrawerExpanded(true);
-    else if (delta > 28) setDrawerExpanded(false);
-  };
+  const exploreLabel =
+    locale === 'en' ? 'Explore' : locale === 'ja' ? '探索' : locale === 'ko' ? '탐색' : '探索';
+  const wishLabel =
+    locale === 'en' ? 'Wishlist' : locale === 'ja' ? '行きたい' : locale === 'ko' ? '찜' : '想去';
 
   return (
     <>
@@ -130,7 +289,6 @@ export function MobileMapChrome({
         className="pointer-events-none fixed left-3 right-3 z-20 flex flex-col gap-2"
         style={{ top: 'calc(10px + env(safe-area-inset-top, 0px))' }}
       >
-        {/* Integrated Region + Search Pill */}
         <div className="pointer-events-auto relative">
           <div className="hud-surface flex items-center h-11 rounded-full px-2 shadow-[0_6px_20px_rgba(15,23,42,0.09)]">
             <button
@@ -162,7 +320,7 @@ export function MobileMapChrome({
                 type="button"
                 onClick={() => {
                   onQueryChange('');
-                  setDrawerExpanded(false);
+                  springTo(0);
                 }}
                 aria-label={t.clearSearch}
                 className="w-7 h-7 mr-1 rounded-full bg-slate-200/80 text-slate-600 flex items-center justify-center cursor-pointer"
@@ -176,7 +334,6 @@ export function MobileMapChrome({
             )}
           </div>
 
-          {/* Region Jump Popover */}
           {regionOpen && (
             <div className="hud-popover animate-menu-pop mt-1.5 rounded-2xl p-1.5 max-h-[50dvh] overflow-y-auto w-56">
               {regions.map((region) => {
@@ -208,7 +365,6 @@ export function MobileMapChrome({
           )}
         </div>
 
-        {/* Horizontal Character Category Pill Bar */}
         <CategoryBar
           categories={categories}
           activeCategories={activeCategories}
@@ -218,242 +374,300 @@ export function MobileMapChrome({
         />
       </div>
 
-      {/* Right-Side Floating Vertical Action Stack (Kotlin style) */}
-      {!hasOverlayCard && (
+      {/* Subtle Map Depth Scrim (pure DOM opacity, 0 React re-renders) */}
+      <div
+        ref={scrimRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-15 bg-slate-900 will-change-[opacity]"
+        style={{ opacity: 0, transition: hasOverlayCard ? 'opacity 220ms ease' : undefined }}
+      />
+
+      {/* Right-Side Floating Vertical Action Stack (GPU transform only, no layout reflow) */}
+      <div
+        className={`fixed right-3 z-20 flex flex-col items-end gap-2 will-change-transform transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          hasOverlayCard ? 'pointer-events-none opacity-0 translate-x-6' : 'opacity-100'
+        }`}
+        style={{
+          bottom: 'calc(154px + env(safe-area-inset-bottom, 0px))'
+        }}
+      >
+        {basemapOpen && (
+          <div className="hud-popover animate-menu-pop rounded-2xl p-1.5 flex flex-col gap-1 min-w-[138px]">
+            {BASEMAPS.map((bm) => (
+              <button
+                key={bm.id}
+                type="button"
+                onClick={() => {
+                  onSelectBasemap(bm.id);
+                  setBasemapOpen(false);
+                }}
+                className={`text-left px-3 py-2 rounded-xl text-xs cursor-pointer transition-colors ${
+                  basemapId === bm.id
+                    ? 'bg-rose-600 text-white font-semibold'
+                    : 'text-slate-700 active:bg-slate-100'
+                }`}
+              >
+                {t.basemaps[bm.id]}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {isOffNorth && (
+          <button
+            type="button"
+            onClick={onResetNorth}
+            aria-label={t.resetNorth}
+            title={t.resetNorth}
+            className="animate-panel-enter w-10 h-10 rounded-full bg-white/95 border border-slate-200/80 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-5 h-5 will-change-transform"
+              style={{ transform: `rotate(${-mapBearing}deg)` }}
+              aria-hidden="true"
+            >
+              <polygon points="12,2 16,12 8,12" fill="#E11D48" />
+              <polygon points="12,22 16,12 8,12" fill="#CBD5E1" />
+              <circle cx="12" cy="12" r="1.8" fill="#FFFFFF" />
+            </svg>
+          </button>
+        )}
+
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={onOpenAdminMedia}
+            aria-label={t.mediaManager}
+            className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200/90 text-rose-600 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+          >
+            <ImagePlus className="w-[18px] h-[18px]" />
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            setBasemapOpen((v) => !v);
+            setRegionOpen(false);
+          }}
+          aria-label={t.switchBasemap}
+          className={`w-10 h-10 rounded-full shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${
+            basemapOpen
+              ? 'bg-rose-600 text-white'
+              : 'bg-white/95 border border-slate-200/80 text-slate-700'
+          }`}
+        >
+          <Layers className="w-[18px] h-[18px]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenClosedDays}
+          aria-label={ms.kanazawaClosedTitle}
+          className={`relative w-10 h-10 rounded-full shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${
+            selectedWeekday ? 'bg-amber-500 text-white' : 'bg-slate-900 text-white'
+          }`}
+        >
+          <Calendar className="w-[18px] h-[18px]" />
+          {selectedWeekday && (
+            <span className="absolute -top-1 -right-1 px-1 h-4 rounded-full bg-rose-600 text-[9px] font-bold text-white flex items-center justify-center">
+              {ms.weekdaysShort[selectedWeekday]}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onLocateUser}
+          aria-label={t.locateMe}
+          className="w-10 h-10 rounded-full bg-white/95 border border-slate-200/80 text-slate-700 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+        >
+          <LocateFixed className="w-[18px] h-[18px]" />
+        </button>
+      </div>
+
+      {/* Apple Maps-Grade Zero-Re-Render GPU Spring Bottom Drawer (kept mounted -> smooth cross-slide with overlays!) */}
+      <div
+        className={`fixed inset-x-0 bottom-0 z-20 pointer-events-none transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          hasOverlayCard ? 'translate-y-[120%] opacity-0' : 'translate-y-0 opacity-100'
+        }`}
+      >
         <div
-          className="fixed right-3 z-20 flex flex-col items-end gap-2 transition-all duration-200"
+          ref={sheetRef}
+          className="pointer-events-auto mx-auto max-w-[480px] bg-white/[0.98] rounded-t-[26px] shadow-[0_-8px_28px_rgba(15,23,42,0.13)] border-t border-slate-200/70 will-change-transform flex flex-col"
           style={{
-            bottom: drawerExpanded
-              ? 'calc(60dvh + 90px)'
-              : 'calc(146px + env(safe-area-inset-bottom, 0px))'
+            height: `${maxOpenPx + 148}px`,
+            paddingBottom: 'calc(84px + env(safe-area-inset-bottom, 0px))',
+            transform: `translate3d(0, ${maxOpenPx}px, 0)`,
+            contain: 'layout style'
           }}
         >
-          {basemapOpen && (
-            <div className="hud-popover animate-menu-pop rounded-2xl p-1.5 flex flex-col gap-1 min-w-[138px]">
-              {BASEMAPS.map((bm) => (
+          {/* Draggable Header: Handle + GPU-Sliding Explore/Wishlist Pill + Expand Toggle */}
+          <div
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
+            className="px-3.5 pt-2 pb-2.5 select-none touch-none cursor-grab active:cursor-grabbing shrink-0"
+          >
+            <div className="flex justify-center py-1 mb-1.5">
+              <div
+                className={`h-1 rounded-full transition-[width,background-color] duration-200 ${
+                  isDraggingUI ? 'w-12 bg-slate-400' : 'w-10 bg-slate-300'
+                }`}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              {/* GPU-Sliding Segmented Pill (探索 | 想去) */}
+              <div className="relative inline-grid grid-cols-2 p-[3px] rounded-full bg-slate-100 min-w-[178px]">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-white shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform"
+                  style={{ transform: `translate3d(${sheetMode * 100}%, 0, 0)` }}
+                />
                 <button
-                  key={bm.id}
                   type="button"
                   onClick={() => {
-                    onSelectBasemap(bm.id);
-                    setBasemapOpen(false);
+                    setSheetMode(0);
+                    if (physRef.current.pos < halfOpenPx * 0.5) springTo(halfOpenPx);
                   }}
-                  className={`text-left px-3 py-2 rounded-xl text-xs cursor-pointer transition-colors ${
-                    basemapId === bm.id
-                      ? 'bg-rose-600 text-white font-semibold'
-                      : 'text-slate-700 active:bg-slate-100'
+                  className={`relative z-10 px-3 py-1 rounded-full text-[11.5px] cursor-pointer transition-colors ${
+                    sheetMode === 0 ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
                   }`}
                 >
-                  {t.basemaps[bm.id]}
+                  {exploreLabel} ({query.trim() ? totalFilteredCount : visibleSpots.length})
                 </button>
-              ))}
-            </div>
-          )}
-
-          {isOffNorth && (
-            <button
-              type="button"
-              onClick={onResetNorth}
-              aria-label={t.resetNorth}
-              title={t.resetNorth}
-              className="animate-panel-enter w-10 h-10 rounded-full bg-white/95 border border-slate-200/80 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="w-5 h-5 will-change-transform"
-                style={{ transform: `rotate(${-mapBearing}deg)` }}
-                aria-hidden="true"
-              >
-                <polygon points="12,2 16,12 8,12" fill="#E11D48" />
-                <polygon points="12,22 16,12 8,12" fill="#CBD5E1" />
-                <circle cx="12" cy="12" r="1.8" fill="#FFFFFF" />
-              </svg>
-            </button>
-          )}
-
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={onOpenAdminMedia}
-              aria-label={t.mediaManager}
-              className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200/90 text-rose-600 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-            >
-              <ImagePlus className="w-[18px] h-[18px]" />
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              setBasemapOpen((v) => !v);
-              setRegionOpen(false);
-            }}
-            aria-label={t.switchBasemap}
-            className={`w-10 h-10 rounded-full shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${
-              basemapOpen
-                ? 'bg-rose-600 text-white'
-                : 'bg-white/95 border border-slate-200/80 text-slate-700'
-            }`}
-          >
-            <Layers className="w-[18px] h-[18px]" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenClosedDays}
-            aria-label={ms.kanazawaClosedTitle}
-            className={`relative w-10 h-10 rounded-full shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${
-              selectedWeekday
-                ? 'bg-amber-500 text-white'
-                : 'bg-slate-900 text-white'
-            }`}
-          >
-            <Calendar className="w-[18px] h-[18px]" />
-            {selectedWeekday && (
-              <span className="absolute -top-1 -right-1 px-1 h-4 rounded-full bg-rose-600 text-[9px] font-bold text-white flex items-center justify-center">
-                {ms.weekdaysShort[selectedWeekday]}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={onLocateUser}
-            aria-label={t.locateMe}
-            className="w-10 h-10 rounded-full bg-white/95 border border-slate-200/80 text-slate-700 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-          >
-            <LocateFixed className="w-[18px] h-[18px]" />
-          </button>
-        </div>
-      )}
-
-      {/* Flush Pull-Up Spot Peek Drawer (right above floating bottom nav) */}
-      {!hasOverlayCard && (
-        <div
-          className="fixed left-3 right-3 z-20 mx-auto max-w-[460px] bg-white/98 backdrop-blur-md rounded-2xl shadow-[0_10px_28px_rgba(15,23,42,0.13)] border border-slate-200/80 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{
-            bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))'
-          }}
-        >
-          {/* Touch-draggable handle + header bar */}
-          <div
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-            onClick={() => setDrawerExpanded((v) => !v)}
-            className="px-3.5 pt-1.5 pb-2 cursor-pointer select-none"
-          >
-            <div className="w-8 h-1 rounded-full bg-slate-300 mx-auto mb-1.5" />
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-bold text-slate-800 truncate">
-                  {query.trim()
-                    ? ms.searchResultsCount(totalFilteredCount)
-                    : ms.spotsInView(visibleSpots.length)}
-                </span>
-                {selectedWeekday && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold shrink-0">
-                    {ms.weekdaysShort[selectedWeekday]}
-                  </span>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSheetMode(1);
+                    if (physRef.current.pos < halfOpenPx * 0.5) springTo(halfOpenPx);
+                  }}
+                  className={`relative z-10 px-3 py-1 rounded-full text-[11.5px] cursor-pointer transition-colors ${
+                    sheetMode === 1 ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
+                  }`}
+                >
+                  {wishLabel} ({favoriteIds.size})
+                </button>
               </div>
-              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-rose-600 shrink-0">
-                {drawerExpanded ? (
-                  <>
-                    <span>{ms.collapseList}</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </>
-                ) : (
-                  <>
-                    <span>{ms.pullUpHint}</span>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                  </>
-                )}
-              </span>
+
+              <button
+                type="button"
+                onClick={() => springTo(isOpenState ? 0 : halfOpenPx)}
+                className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-xs font-semibold text-slate-500 active:bg-slate-100 cursor-pointer shrink-0"
+              >
+                <span>{isOpenState ? ms.collapseList : ms.pullUpHint}</span>
+                <span
+                  ref={chevRef}
+                  className="inline-flex transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                >
+                  <ChevronUp className="w-4 h-4" />
+                </span>
+              </button>
             </div>
           </div>
 
-          {/* Expanded 3-column thumbnail grid */}
-          {drawerExpanded && (
-            <div className="px-2.5 pb-2.5 max-h-[46dvh] overflow-y-auto border-t border-slate-100 pt-2">
-              {visibleSpots.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-400">
-                  {t.noSpotsInView}
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 gap-1.5">
-                  {visibleSpots.slice(0, 60).map((spot) => {
-                    const cat = categoryMap.get(spot.sourceTag);
-                    const place = PLACE_TYPE_META[spot.placeType];
-                    const isSelected = spot.id === selectedSpotId;
-                    const isChecked = checkedIds.has(spot.id);
-                    const isClosedDay =
-                      selectedWeekday && spot.closedDays?.includes(selectedWeekday);
+          {/* Fixed-height GPU-faded 3-column thumbnail grid (never re-measured during drag!) */}
+          <div
+            ref={gridWrapRef}
+            className="flex-1 px-3 pb-16 overflow-y-auto overscroll-contain will-change-[opacity]"
+            style={{ opacity: 0 }}
+          >
+            {sheetSpots.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-400">
+                {sheetMode === 0 ? t.noSpotsInView : '还没有收藏想去的地标'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-1.5">
+                {sheetSpots.slice(0, 60).map((spot) => {
+                  const cat = categoryMap.get(spot.sourceTag);
+                  const place = PLACE_TYPE_META[spot.placeType];
+                  const isSelected = spot.id === selectedSpotId;
+                  const isChecked = checkedIds.has(spot.id);
+                  const isClosedDay =
+                    selectedWeekday && spot.closedDays?.includes(selectedWeekday);
 
-                    return (
-                      <button
-                        key={spot.id}
-                        type="button"
-                        onClick={() => {
-                          setDrawerExpanded(false);
-                          onSelectSpot(spot);
-                        }}
-                        className={`relative aspect-[4/3] rounded-xl overflow-hidden text-left cursor-pointer border transition-transform active:scale-95 ${
-                          isSelected
-                            ? 'border-rose-500 ring-2 ring-rose-400/50'
-                            : 'border-slate-200/70'
-                        }`}
-                        style={{ backgroundColor: cat?.placeholderColor ?? '#64748b' }}
-                      >
-                        {spot.image ? (
-                          <img
-                            src={spot.image}
-                            alt={getSpotTitle(spot, locale)}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            style={{ objectPosition: spot.imageFocus || '50% 50%' }}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-lg">
-                            {place?.emoji ?? '📍'}
-                          </div>
-                        )}
-
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-1.5 pt-4 pb-1">
-                          <div className="text-[10px] font-semibold text-white truncate leading-tight">
-                            {getSpotTitle(spot, locale)}
-                          </div>
+                  return (
+                    <button
+                      key={spot.id}
+                      type="button"
+                      onClick={() => {
+                        springTo(0);
+                        onSelectSpot(spot);
+                      }}
+                      className={`relative aspect-[4/3] rounded-[11px] overflow-hidden text-left cursor-pointer border active:scale-95 transition-transform ${
+                        isSelected
+                          ? 'border-rose-500 ring-2 ring-rose-400/50'
+                          : 'border-slate-200/70'
+                      }`}
+                      style={{ backgroundColor: cat?.placeholderColor ?? '#64748b' }}
+                    >
+                      {spot.image ? (
+                        <img
+                          src={spot.image}
+                          alt={getSpotTitle(spot, locale)}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          style={{ objectPosition: spot.imageFocus || '50% 50%' }}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-lg">
+                          {place?.emoji ?? '📍'}
                         </div>
+                      )}
 
-                        {cat && (
-                          <span
-                            className="absolute top-1 left-1 px-1 py-0.5 rounded text-[8px] font-bold text-white leading-none shadow-sm"
-                            style={{ backgroundColor: cat.color }}
-                          >
-                            {cat.short}
-                          </span>
-                        )}
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-1.5 pt-4 pb-1">
+                        <div className="text-[10px] font-semibold text-white truncate leading-tight">
+                          {getSpotTitle(spot, locale)}
+                        </div>
+                      </div>
 
-                        {isChecked && (
-                          <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow">
-                            <Check className="w-2.5 h-2.5" strokeWidth={3} />
-                          </span>
-                        )}
+                      {cat && (
+                        <span
+                          className="absolute top-1 left-1 px-1 py-0.5 rounded text-[8px] font-bold text-white leading-none shadow-sm"
+                          style={{ backgroundColor: cat.color }}
+                        >
+                          {cat.short}
+                        </span>
+                      )}
 
-                        {isClosedDay && !isChecked && (
-                          <span className="absolute top-1 right-1 px-1 rounded bg-red-600 text-[8px] font-bold text-white">
-                            休
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
+                      {isChecked && (
+                        <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow">
+                          <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                        </span>
+                      )}
+
+                      {isClosedDay && !isChecked && (
+                        <span className="absolute top-1 right-1 px-1 rounded bg-amber-500 text-[8px] font-bold text-white">
+                          休
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
-      )}
+      </div>
+
+      {/* Soft white-mist fade mask behind the floating bottom nav bar so cards never poke underneath */}
+      <div
+        ref={maskRef}
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-x-0 bottom-0 z-25 h-[106px] will-change-[opacity] ${
+          hasOverlayCard ? 'hidden' : ''
+        }`}
+        style={{
+          opacity: 0,
+          background:
+            'linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.88) 42%, rgba(255,255,255,0.99) 76%, #ffffff 100%)'
+        }}
+      />
     </>
   );
 }

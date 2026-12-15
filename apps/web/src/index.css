@@ -33,6 +33,23 @@
   -webkit-backdrop-filter: blur(24px) saturate(1.3);
 }
 
+@media (max-width: 639px) {
+  /* Mobile browsers choke on heavy backdrop-filter over a live WebGL canvas; use crisp high-opacity frost for 60/120fps */
+  .hud-surface {
+    background-color: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    contain: layout style;
+  }
+
+  .hud-popover {
+    background-color: rgba(255, 255, 255, 0.97);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    contain: layout style;
+  }
+}
+
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .hud-surface,
   .hud-popover {
