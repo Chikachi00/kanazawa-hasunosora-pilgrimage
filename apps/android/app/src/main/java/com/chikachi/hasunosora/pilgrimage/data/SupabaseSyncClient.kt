@@ -197,6 +197,16 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.0.6",
+        date = "2026-12-15",
+        items = listOf(
+            "全新重构「金泽定休速查」（方案 A1+）：7 日一屏日历条升级为 GPU 弹簧滑块，直接展示每日闭店数量",
+            "切换星期新增方向感知滑动淡入转场，查看非今日时副标题旁提供「回到今日」快捷回归",
+            "列表改为单张统一白卡 + 62×46 真实地点封面缩略图，拆分紧凑琥珀定休胶囊与单行营业时间，右侧精简为极简箭头",
+            "修复地图点击空白处「附近最近巡礼点」弹出与关闭时，底部抽屉机械闪回的问题，改为双向弹簧平滑滑入/滑出"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.0.5",
         date = "2026-12-15",
         items = listOf(

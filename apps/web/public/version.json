@@ -1,10 +1,20 @@
 {
-  "versionName": "1.0.5",
-  "versionCode": 7,
-  "releaseNotes": "首页底部抽屉彻底重构为 0 重组 GPU 物理弹簧引擎（三档磁吸 + 惯性轻甩 + 橡皮筋阻尼 + 探索/想去滑块 + 底部白雾渐隐遮罩）",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.5/hasunosora-pilgrimage-v1.0.5.apk",
+  "versionName": "1.0.6",
+  "versionCode": 8,
+  "releaseNotes": "全新重构「金泽定休速查」（方案 A1+）：7 日一屏 GPU 弹簧滑块日历条、方向感知列表切换动效、真实地点缩略图统一白卡与极简右侧交互",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.6/hasunosora-pilgrimage-v1.0.6.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.0.6",
+      "date": "2026-12-15",
+      "items": [
+        "全新重构「金泽定休速查」（方案 A1+）：7 日一屏日历条升级为 GPU 弹簧滑块，直接展示每日闭店数量",
+        "切换星期新增方向感知滑动淡入转场，查看非今日时副标题旁提供「回到今日」快捷回归",
+        "列表改为单张统一白卡 + 62×46 真实地点封面缩略图，拆分紧凑琥珀定休胶囊与单行营业时间，右侧精简为极简箭头",
+        "修复地图点击空白处「附近最近巡礼点」弹出与关闭时，底部抽屉机械闪回的问题，改为双向弹簧平滑滑入/滑出"
+      ]
+    },
     {
       "version": "v1.0.5",
       "date": "2026-12-15",

@@ -931,170 +931,25 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 }
             }
 
-            // Peekable White Bottom Sheet (or Arbitrary Picked-Point Nearby Card)
+            // Peekable White Bottom Sheet + Arbitrary Picked-Point Nearby Card (Smooth GPU Cross-Slide, zero flash!)
             val activePicked = pickedPoint
-            if (activePicked != null && nearbySpots.isNotEmpty()) {
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(bottom = 86.dp, start = 12.dp, end = 12.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.White.copy(alpha = 0.97f),
-                    shadowElevation = 10.dp
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "附近最近巡礼点 · ${String.format("%.5f, %.5f", activePicked.first, activePicked.second)}",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF475569),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(
-                                onClick = { pickedPoint = null },
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "关闭",
-                                    tint = Color(0xFF64748B),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
+            val showNearbyCard = activePicked != null && nearbySpots.isNotEmpty()
+            var lastPickedPoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+            var lastNearbySpots by remember { mutableStateOf<List<Pair<Spot, Double>>>(emptyList()) }
+            if (showNearbyCard && activePicked != null) {
+                lastPickedPoint = activePicked
+                lastNearbySpots = nearbySpots
+            }
 
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(nearbySpots, key = { it.first.id }) { (spot, dist) ->
-                                val cat = categoryMap[spot.sourceTag]
-                                val placeEmoji = PLACE_TYPE_EMOJIS[spot.placeType]?.second ?: "📍"
+            // Pure GPU hide-progress for the bottom drawer while nearby card is visible
+            val drawerHideProgress by animateFloatAsState(
+                targetValue = if (showNearbyCard) 1f else 0f,
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 340f),
+                label = "drawerHideForNearby"
+            )
 
-                                Box(
-                                    modifier = Modifier
-                                        .width(108.dp)
-                                        .height(74.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable {
-                                            pickedPoint = null
-                                            selectedSpot = spot
-                                        }
-                                ) {
-                                    RemoteThumbnailImage(
-                                        url = spot.image,
-                                        placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
-                                        maxDim = 360,
-                                        modifier = Modifier.fillMaxSize()
-                                    ) {
-                                        Text(
-                                            text = placeEmoji,
-                                            fontSize = 19.sp,
-                                            modifier = Modifier.padding(bottom = 14.dp)
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopStart)
-                                            .padding(4.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(parseHexColor(cat?.color ?: "#E11D48"))
-                                            .padding(horizontal = 4.dp, vertical = 1.dp)
-                                    ) {
-                                        Text(
-                                            text = cat?.short ?: "",
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .fillMaxWidth()
-                                            .background(
-                                                Brush.verticalGradient(
-                                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.84f))
-                                                )
-                                            )
-                                            .padding(horizontal = 6.dp, vertical = 4.dp)
-                                    ) {
-                                        Column {
-                                            Text(
-                                                text = formatDistanceLabel(dist),
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color(0xFFFCD34D),
-                                                lineHeight = 11.sp
-                                            )
-                                            Text(
-                                                text = spot.nameZh.ifBlank { spot.nameJa },
-                                                fontSize = 10.sp,
-                                                color = Color.White,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                lineHeight = 12.sp
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            val nearest = nearbySpots.first()
-                            OutlinedButton(
-                                onClick = {
-                                    pickedPoint = null
-                                    selectedSpot = nearest.first
-                                    mapController.animateTo(nearest.first.lat, nearest.first.lng, 16.4)
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-                            ) {
-                                Text(
-                                    text = "去最近点 (${formatDistanceLabel(nearest.second)})",
-                                    fontSize = 12.sp,
-                                    maxLines = 1
-                                )
-                            }
-
-                            Button(
-                                onClick = { openGoogleMapsCoords(context, activePicked.first, activePicked.second) },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Navigation,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text("谷歌导航", fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-            } else {
-                // Apple Maps-Grade Zero-Recomposition GPU Spring Bottom Sheet
-                // (0 recompositions during drag/spring + VelocityTracker 3-detent fling + rubber-band overscroll)
+            // 1) Bottom Drawer (kept mounted so it smoothly glides down/up instead of flashing back!)
+            run {
                 val sheetDensity = LocalDensity.current
                 val sheetMaxOpenDp = 410f
                 val sheetDetents = remember { listOf(0f, 235f, 410f) }
@@ -1124,7 +979,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         .fillMaxSize()
                         .graphicsLayer {
                             alpha = ((sheetOpenAnim.value - 220f) / (sheetMaxOpenDp - 220f))
-                                .coerceIn(0f, 1f) * 0.18f
+                                .coerceIn(0f, 1f) * 0.18f * (1f - drawerHideProgress)
                         }
                         .background(Color(0xFF0F172A))
                 )
@@ -1134,7 +989,10 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .graphicsLayer {
-                            translationY = with(sheetDensity) { (sheetMaxOpenDp - sheetOpenAnim.value).dp.toPx() }
+                            val baseY = with(sheetDensity) { (sheetMaxOpenDp - sheetOpenAnim.value).dp.toPx() }
+                            val hideShift = with(sheetDensity) { (sheetOpenAnim.value + 160f).dp.toPx() } * drawerHideProgress
+                            translationY = baseY + hideShift
+                            alpha = (1f - drawerHideProgress * 1.15f).coerceIn(0f, 1f)
                         },
                     shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
                     color = Color.White.copy(alpha = 0.98f),
@@ -1460,7 +1318,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         .navigationBarsPadding()
                         .height(106.dp)
                         .graphicsLayer {
-                            alpha = (sheetOpenAnim.value / 36f).coerceIn(0f, 1f)
+                            alpha = (sheetOpenAnim.value / 36f).coerceIn(0f, 1f) * (1f - drawerHideProgress)
                         }
                         .background(
                             Brush.verticalGradient(
@@ -1473,6 +1331,183 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             )
                         )
                 )
+            }
+
+            // 2) Arbitrary Picked-Point Nearby Card (Smooth Spring Slide-In / Slide-Out)
+            AnimatedVisibility(
+                visible = showNearbyCard,
+                enter = slideInVertically(
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f),
+                    initialOffsetY = { it / 2 }
+                ) + fadeIn(tween(180)),
+                exit = slideOutVertically(
+                    animationSpec = tween(200),
+                    targetOffsetY = { it / 2 }
+                ) + fadeOut(tween(150)),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = 86.dp, start = 12.dp, end = 12.dp)
+            ) {
+                val displayPicked = activePicked ?: lastPickedPoint
+                val displayNearby = if (showNearbyCard) nearbySpots else lastNearbySpots
+                if (displayPicked != null && displayNearby.isNotEmpty()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White.copy(alpha = 0.97f),
+                        shadowElevation = 10.dp
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "附近最近巡礼点 · ${String.format("%.5f, %.5f", displayPicked.first, displayPicked.second)}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF475569),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(
+                                    onClick = { pickedPoint = null },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "关闭",
+                                        tint = Color(0xFF64748B),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(displayNearby, key = { it.first.id }) { (spot, dist) ->
+                                    val cat = categoryMap[spot.sourceTag]
+                                    val placeEmoji = PLACE_TYPE_EMOJIS[spot.placeType]?.second ?: "📍"
+
+                                    Box(
+                                        modifier = Modifier
+                                            .width(108.dp)
+                                            .height(74.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                pickedPoint = null
+                                                selectedSpot = spot
+                                            }
+                                    ) {
+                                        RemoteThumbnailImage(
+                                            url = spot.image,
+                                            placeholderColor = parseHexColor(cat?.placeholderColor ?: "#8C706B"),
+                                            maxDim = 360,
+                                            modifier = Modifier.fillMaxSize()
+                                        ) {
+                                            Text(
+                                                text = placeEmoji,
+                                                fontSize = 19.sp,
+                                                modifier = Modifier.padding(bottom = 14.dp)
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopStart)
+                                                .padding(4.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(parseHexColor(cat?.color ?: "#E11D48"))
+                                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                        ) {
+                                            Text(
+                                                text = cat?.short ?: "",
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .fillMaxWidth()
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.84f))
+                                                    )
+                                                )
+                                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                                        ) {
+                                            Column {
+                                                Text(
+                                                    text = formatDistanceLabel(dist),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFFFCD34D),
+                                                    lineHeight = 11.sp
+                                                )
+                                                Text(
+                                                    text = spot.nameZh.ifBlank { spot.nameJa },
+                                                    fontSize = 10.sp,
+                                                    color = Color.White,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    lineHeight = 12.sp
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                val nearest = displayNearby.first()
+                                OutlinedButton(
+                                    onClick = {
+                                        pickedPoint = null
+                                        selectedSpot = nearest.first
+                                        mapController.animateTo(nearest.first.lat, nearest.first.lng, 16.4)
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = "去最近点 (${formatDistanceLabel(nearest.second)})",
+                                        fontSize = 12.sp,
+                                        maxLines = 1
+                                    )
+                                }
+
+                                Button(
+                                    onClick = { openGoogleMapsCoords(context, displayPicked.first, displayPicked.second) },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Navigation,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("谷歌导航", fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
