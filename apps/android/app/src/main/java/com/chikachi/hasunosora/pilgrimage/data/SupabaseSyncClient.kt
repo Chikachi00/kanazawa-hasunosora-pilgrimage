@@ -156,6 +156,15 @@ data class CustomSpotRow(
     val status: String? = null
 )
 
+@Serializable
+data class AppVersionInfo(
+    val versionName: String = "1.0.0",
+    val versionCode: Int = 1,
+    val releaseNotes: String = "",
+    val downloadUrl: String = "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
+    val releasePageUrl: String = "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest"
+)
+
 class SupabaseSyncClient {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -604,6 +613,47 @@ class SupabaseSyncClient {
                     status = r.status ?: "open"
                 )
             }
+        }
+    }
+
+    suspend fun checkLatestAppVersion(): Result<AppVersionInfo> = withContext(Dispatchers.IO) {
+        runCatching {
+            // Primary: Cloudflare Pages static version.json (fast, zero rate limit)
+            val primary = runCatching {
+                val url = "https://hasunosora.pages.dev/version.json?t=${System.currentTimeMillis()}"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("Cache-Control", "no-cache")
+                    connectTimeout = 6000
+                    readTimeout = 6000
+                }
+                if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
+                val text = conn.inputStream.bufferedReader().readText()
+                json.decodeFromString<AppVersionInfo>(text)
+            }
+            if (primary.isSuccess) return@runCatching primary.getOrThrow()
+
+            // Fallback: GitHub Releases latest API
+            val ghUrl = "https://api.github.com/repos/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest"
+            val conn = (URL(ghUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("Accept", "application/vnd.github+json")
+                connectTimeout = 7000
+                readTimeout = 7000
+            }
+            if (conn.responseCode !in 200..299) error("检查更新失败 (HTTP ${conn.responseCode})")
+            val obj = json.parseToJsonElement(conn.inputStream.bufferedReader().readText()).jsonObject
+            val tag = obj["tag_name"]?.jsonPrimitive?.content?.removePrefix("v") ?: "1.0.0"
+            val body = obj["body"]?.jsonPrimitive?.content ?: ""
+            val htmlUrl = obj["html_url"]?.jsonPrimitive?.content
+                ?: "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest"
+            AppVersionInfo(
+                versionName = tag,
+                versionCode = 0,
+                releaseNotes = body.take(180),
+                downloadUrl = htmlUrl,
+                releasePageUrl = htmlUrl
+            )
         }
     }
 }

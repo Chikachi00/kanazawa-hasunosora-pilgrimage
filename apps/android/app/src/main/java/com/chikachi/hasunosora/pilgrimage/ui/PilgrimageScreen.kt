@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.view.WindowCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -22,9 +23,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -90,6 +94,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -103,6 +108,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -120,6 +126,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -139,6 +146,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import com.chikachi.hasunosora.pilgrimage.R
+import com.chikachi.hasunosora.pilgrimage.data.AppVersionInfo
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.data.PilgrimageRepository
 import com.chikachi.hasunosora.pilgrimage.data.SpotEditLogItem
@@ -243,6 +251,14 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var adminRole by remember { mutableStateOf<String?>(null) }
     var collabRequestStatus by remember { mutableStateOf<String?>(null) }
     var uploadingAvatar by remember { mutableStateOf(false) }
+    var availableUpdateDialog by remember { mutableStateOf<AppVersionInfo?>(null) }
+
+    val (installedVersionName, installedVersionCode) = remember {
+        runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            (info.versionName ?: "1.0.0") to PackageInfoCompat.getLongVersionCode(info).toInt()
+        }.getOrDefault("1.0.0" to 1)
+    }
 
     LaunchedEffect(Unit) {
         repository.supabase.fetchGlobalSpotMedia().onSuccess { overrides ->
@@ -253,6 +269,17 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         }
         repository.supabase.fetchCustomSpots().onSuccess { added ->
             customSpots = added
+        }
+        // Silent non-blocking update check on startup
+        repository.supabase.checkLatestAppVersion().onSuccess { remote ->
+            val hasNew = if (remote.versionCode > 0) {
+                remote.versionCode > installedVersionCode
+            } else {
+                remote.versionName.trim() != installedVersionName.trim()
+            }
+            if (hasNew) {
+                availableUpdateDialog = remote
+            }
         }
     }
     LaunchedEffect(authSession?.userId, authSession?.email) {
@@ -693,7 +720,11 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 }
             }
 
-            // Right-side Floating Circular Controls (Layers, Weekday, Reset Kanazawa, Zoom +/-)
+            // Right-side Floating Circular Controls (Compass when rotated, Photos, Layers, Weekday, Reset Kanazawa, Zoom +/-)
+            val mapBearing = mapController.bearing.doubleValue
+            val normalizedBearing = ((mapBearing % 360.0) + 360.0) % 360.0
+            val isOffNorth = normalizedBearing > 1.0 && normalizedBearing < 359.0
+
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -701,6 +732,61 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.End
             ) {
+                // Auto-appearing Compass Needle (shows when rotated away from North, tap to reset to 0°)
+                AnimatedVisibility(
+                    visible = isOffNorth,
+                    enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.75f, animationSpec = tween(200)),
+                    exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.75f, animationSpec = tween(180))
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clickable { mapController.resetNorth() },
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.96f),
+                        shadowElevation = 5.dp
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Canvas(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer {
+                                        rotationZ = -mapBearing.toFloat()
+                                    }
+                            ) {
+                                val cx = size.width / 2f
+                                val cy = size.height / 2f
+                                val halfW = size.width * 0.21f
+                                val tipPad = size.height * 0.04f
+
+                                // North needle (Hasunosora rose-red)
+                                val northPath = Path().apply {
+                                    moveTo(cx, tipPad)
+                                    lineTo(cx + halfW, cy)
+                                    lineTo(cx - halfW, cy)
+                                    close()
+                                }
+                                drawPath(northPath, color = Color(0xFFE11D48))
+
+                                // South needle (cool slate gray)
+                                val southPath = Path().apply {
+                                    moveTo(cx, size.height - tipPad)
+                                    lineTo(cx + halfW, cy)
+                                    lineTo(cx - halfW, cy)
+                                    close()
+                                }
+                                drawPath(southPath, color = Color(0xFFCBD5E1))
+
+                                // Center pivot dot
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = size.width * 0.08f
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // Map Floating Thumbnail Toggle Button (Pink-tinted when active, matching reference)
                 Surface(
                     modifier = Modifier
@@ -1291,6 +1377,12 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 },
                 onLoadGlobalEditLogs = {
                     repository.supabase.fetchRecentSpotEditLogs(50).getOrDefault(emptyList())
+                },
+                onCheckUpdate = {
+                    repository.supabase.checkLatestAppVersion()
+                },
+                onShowUpdateDialog = { info ->
+                    availableUpdateDialog = info
                 },
                 onJumpToSpotId = { spotId ->
                     val target = allSpots.find { it.id == spotId }
@@ -2644,6 +2736,59 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
             }
+        }
+
+        // Non-forced Update Available Dialog (Confirm / Cancel, dismissible)
+        val updateInfo = availableUpdateDialog
+        if (updateInfo != null) {
+            AlertDialog(
+                onDismissRequest = { availableUpdateDialog = null },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(24.dp),
+                title = {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "发现新版本 v${updateInfo.versionName}",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                        Text(
+                            text = "当前版本 v$installedVersionName → 最新版本 v${updateInfo.versionName}",
+                            fontSize = 11.sp,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+                },
+                text = {
+                    Text(
+                        text = updateInfo.releaseNotes.ifBlank {
+                            "检测到新的正式版安装包，建议前往更新以获得最新功能与体验优化。"
+                        },
+                        fontSize = 13.sp,
+                        color = Color(0xFF334155),
+                        lineHeight = 20.sp
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            val targetUrl = updateInfo.downloadUrl.ifBlank { updateInfo.releasePageUrl }
+                            availableUpdateDialog = null
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)))
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                    ) {
+                        Text("确认更新", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { availableUpdateDialog = null }) {
+                        Text("取消", color = Color(0xFF64748B))
+                    }
+                }
+            )
         }
     }
 }

@@ -31,6 +31,7 @@ interface MapCanvasProps {
   onHoverSpot: (spotId: string | null) => void;
   onPreviewSpotImage: (spot: Spot) => void;
   onBoundsChange: (bounds: MapBounds) => void;
+  onBearingChange?: (bearing: number) => void;
 }
 
 export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas(
@@ -51,7 +52,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     onPickCoord,
     onHoverSpot,
     onPreviewSpotImage,
-    onBoundsChange
+    onBoundsChange,
+    onBearingChange
   },
   ref
 ) {
@@ -307,7 +309,13 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       syncSourceData(map);
     });
 
-    map.on('moveend', () => emitBounds(map));
+    map.on('moveend', () => {
+      emitBounds(map);
+      onBearingChange?.(map.getBearing());
+    });
+    map.on('rotate', () => {
+      onBearingChange?.(map.getBearing());
+    });
 
     map.on('mouseenter', 'spots-circles', (e) => {
       if (coordPickModeRef.current) return;

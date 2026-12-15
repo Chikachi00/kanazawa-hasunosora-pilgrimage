@@ -89,6 +89,7 @@ export default function App() {
   );
   const [mobileTab, setMobileTab] = useState<MobileTabId>('map');
   const [mobileClosedDaysOpen, setMobileClosedDaysOpen] = useState(false);
+  const [mapBearing, setMapBearing] = useState(0);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)');
@@ -843,6 +844,7 @@ export default function App() {
           }
         }}
         onBoundsChange={setBounds}
+        onBearingChange={setMapBearing}
       />
 
       {/* Desktop Top Floating HUD (Anitabi 1:1 layout, hidden on mobile) */}
@@ -1026,6 +1028,8 @@ export default function App() {
           selectedWeekday={selectedWeekday}
           basemapId={basemapId}
           onSelectBasemap={setBasemapId}
+          mapBearing={mapBearing}
+          onResetNorth={() => mapRef.current?.resetNorth()}
           onLocateUser={() => mapRef.current?.locateUser()}
           onOpenClosedDays={() => setMobileClosedDaysOpen(true)}
           isAdmin={isAdmin}

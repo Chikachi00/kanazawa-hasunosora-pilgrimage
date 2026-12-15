@@ -42,6 +42,8 @@ interface MobileMapChromeProps {
   selectedWeekday: WeekdayCode | null;
   basemapId: BasemapId;
   onSelectBasemap: (id: BasemapId) => void;
+  mapBearing: number;
+  onResetNorth: () => void;
   onLocateUser: () => void;
   onOpenClosedDays: () => void;
   isAdmin: boolean;
@@ -68,6 +70,8 @@ export function MobileMapChrome({
   selectedWeekday,
   basemapId,
   onSelectBasemap,
+  mapBearing,
+  onResetNorth,
   onLocateUser,
   onOpenClosedDays,
   isAdmin,
@@ -103,6 +107,8 @@ export function MobileMapChrome({
       : currentRegion?.name || (locale === 'en' ? 'Kanazawa' : '金泽市');
 
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
+  const normalizedBearing = ((mapBearing % 360) + 360) % 360;
+  const isOffNorth = normalizedBearing > 1 && normalizedBearing < 359;
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartYRef.current = e.touches[0]?.clientY ?? null;
@@ -242,6 +248,27 @@ export function MobileMapChrome({
                 </button>
               ))}
             </div>
+          )}
+
+          {isOffNorth && (
+            <button
+              type="button"
+              onClick={onResetNorth}
+              aria-label={t.resetNorth}
+              title={t.resetNorth}
+              className="animate-panel-enter w-10 h-10 rounded-full bg-white/95 border border-slate-200/80 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="w-5 h-5 will-change-transform"
+                style={{ transform: `rotate(${-mapBearing}deg)` }}
+                aria-hidden="true"
+              >
+                <polygon points="12,2 16,12 8,12" fill="#E11D48" />
+                <polygon points="12,22 16,12 8,12" fill="#CBD5E1" />
+                <circle cx="12" cy="12" r="1.8" fill="#FFFFFF" />
+              </svg>
+            </button>
           )}
 
           {isAdmin && (

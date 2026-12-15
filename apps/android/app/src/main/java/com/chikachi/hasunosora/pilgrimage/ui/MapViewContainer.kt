@@ -3,6 +3,7 @@ package com.chikachi.hasunosora.pilgrimage.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -40,6 +41,7 @@ data class CameraCommand(
 class MapController {
     var map: MapLibreMap? = null
     val cameraTick = mutableLongStateOf(0L)
+    val bearing = mutableDoubleStateOf(0.0)
 
     fun animateTo(lat: Double, lng: Double, zoom: Double) {
         val pos = CameraPosition.Builder()
@@ -53,6 +55,15 @@ class MapController {
         val m = map ?: return
         val current = m.cameraPosition.zoom
         m.animateCamera(CameraUpdateFactory.zoomTo((current + delta).coerceIn(4.5, 18.5)), 220)
+    }
+
+    fun resetNorth() {
+        val m = map ?: return
+        val pos = CameraPosition.Builder(m.cameraPosition)
+            .bearing(0.0)
+            .tilt(0.0)
+            .build()
+        m.animateCamera(CameraUpdateFactory.newCameraPosition(pos), 320)
     }
 
     fun project(lat: Double, lng: Double): Pair<Float, Float>? {
@@ -298,10 +309,12 @@ fun MapViewContainer(
                 }
 
                 map.addOnCameraMoveListener {
+                    controller.bearing.doubleValue = map.cameraPosition.bearing
                     controller.cameraTick.longValue++
                 }
 
                 map.addOnCameraIdleListener {
+                    controller.bearing.doubleValue = map.cameraPosition.bearing
                     val region = map.projection.visibleRegion.latLngBounds
                     onBoundsChanged(
                         MapViewportBounds(
