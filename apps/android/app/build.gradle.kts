@@ -27,10 +27,26 @@ android {
             enableV2Signing = true
             enableV3Signing = true
         }
+        create("release") {
+            val ksFile = file("${System.getProperty("user.home")}/.android/hasunosora-release.jks")
+            if (ksFile.exists()) {
+                storeFile = ksFile
+                storePassword = System.getenv("HASUNOSORA_KS_PASS") ?: "hasunosora2026"
+                keyAlias = "hasunosora"
+                keyPassword = System.getenv("HASUNOSORA_KS_PASS") ?: "hasunosora2026"
+            }
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
     }
 
     buildTypes {
         release {
+            val ksFile = file("${System.getProperty("user.home")}/.android/hasunosora-release.jks")
+            if (ksFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
