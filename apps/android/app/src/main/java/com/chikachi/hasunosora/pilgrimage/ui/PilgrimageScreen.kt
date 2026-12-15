@@ -118,6 +118,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -127,6 +128,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -136,6 +138,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -161,8 +164,10 @@ import com.chikachi.hasunosora.pilgrimage.util.ApkUpdateInstaller
 import com.chikachi.hasunosora.pilgrimage.util.SpotSearchMatcher
 import java.io.File
 import kotlinx.coroutines.Job
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -597,8 +602,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         if (sheetOpenAnim.value < 180f) {
                                             scope.launch {
                                                 sheetOpenAnim.animateTo(
-                                                    220f,
-                                                    spring(dampingRatio = 0.84f, stiffness = 360f)
+                                                    235f,
+                                                    spring(dampingRatio = 0.80f, stiffness = 340f)
                                                 )
                                             }
                                         }
@@ -1088,16 +1093,42 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
             } else {
-                // GPU-Accelerated Free-Follow Bottom Sheet (fixed 360dp grid + translationY + spring settle)
+                // Apple Maps-Grade Zero-Recomposition GPU Spring Bottom Sheet
+                // (0 recompositions during drag/spring + VelocityTracker 3-detent fling + rubber-band overscroll)
                 val sheetDensity = LocalDensity.current
-                val sheetMaxOpenDp = 360f
-                val sheetOpenDp = sheetOpenAnim.value
-                val isSheetOpen = sheetOpenDp > 12f
+                val sheetMaxOpenDp = 410f
+                val sheetDetents = remember { listOf(0f, 235f, 410f) }
+                val sheetSpringSpec = remember { spring<Float>(dampingRatio = 0.80f, stiffness = 340f) }
+                val isSheetOpen by remember { derivedStateOf { sheetOpenAnim.value > 24f } }
+                var isDraggingSheet by remember { mutableStateOf(false) }
+                val handleWidthDp by animateDpAsState(
+                    targetValue = if (isDraggingSheet) 52.dp else 40.dp,
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                    label = "sheetHandleWidth"
+                )
                 val chevronRotation by animateFloatAsState(
                     targetValue = if (isSheetOpen) 180f else 0f,
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 380f),
                     label = "sheetChevron"
                 )
+
+                fun rubberBandSheet(value: Float, min: Float, max: Float): Float = when {
+                    value < min -> min - (1f - exp(-(min - value) / 70f)) * 34f
+                    value > max -> max + (1f - exp(-(value - max) / 70f)) * 34f
+                    else -> value
+                }
+
+                // Subtle map scrim that fades in only when expanding past half-open (pure draw-phase)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = ((sheetOpenAnim.value - 220f) / (sheetMaxOpenDp - 220f))
+                                .coerceIn(0f, 1f) * 0.18f
+                        }
+                        .background(Color(0xFF0F172A))
+                )
+
                 Surface(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -1105,35 +1136,59 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         .graphicsLayer {
                             translationY = with(sheetDensity) { (sheetMaxOpenDp - sheetOpenAnim.value).dp.toPx() }
                         },
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
                     color = Color.White.copy(alpha = 0.98f),
-                    shadowElevation = 12.dp
+                    shadowElevation = 14.dp
                 ) {
                     Column(
                         modifier = Modifier
                             .navigationBarsPadding()
                             .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 86.dp)
                     ) {
-                        // Continuous drag header (handle + segmented tabs)
+                        // Continuous drag header with VelocityTracker + rubber-band overscroll
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .pointerInput(Unit) {
+                                    val velocityTracker = VelocityTracker()
+                                    var rawDragDp = 0f
+                                    var cumulativeDragPx = 0f
                                     detectVerticalDragGestures(
-                                        onDragEnd = {
-                                            if (sheetOpenAnim.value < 24f) {
-                                                scope.launch {
-                                                    sheetOpenAnim.animateTo(
-                                                        0f,
-                                                        spring(dampingRatio = 0.84f, stiffness = 360f)
-                                                    )
-                                                }
+                                        onDragStart = {
+                                            velocityTracker.resetTracking()
+                                            rawDragDp = sheetOpenAnim.value
+                                            cumulativeDragPx = 0f
+                                            isDraggingSheet = true
+                                        },
+                                        onDragCancel = {
+                                            isDraggingSheet = false
+                                            val nearest = sheetDetents.minByOrNull { abs(sheetOpenAnim.value - it) } ?: 0f
+                                            scope.launch {
+                                                sheetOpenAnim.animateTo(nearest, animationSpec = sheetSpringSpec)
                                             }
                                         },
-                                        onVerticalDrag = { _, dragAmount ->
+                                        onDragEnd = {
+                                            isDraggingSheet = false
+                                            val velocityDpPerSec = (-velocityTracker.calculateVelocity().y / sheetDensity.density)
+                                                .coerceIn(-1800f, 1800f)
+                                            val projected = sheetOpenAnim.value + velocityDpPerSec * 0.16f
+                                            val targetDetent = sheetDetents.minByOrNull { abs(projected - it) } ?: 0f
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            scope.launch {
+                                                sheetOpenAnim.animateTo(
+                                                    targetValue = targetDetent,
+                                                    animationSpec = sheetSpringSpec,
+                                                    initialVelocity = velocityDpPerSec
+                                                )
+                                            }
+                                        },
+                                        onVerticalDrag = { change, dragAmount ->
+                                            cumulativeDragPx += dragAmount
+                                            velocityTracker.addPosition(change.uptimeMillis, Offset(0f, cumulativeDragPx))
                                             val deltaDp = dragAmount / sheetDensity.density
-                                            val next = (sheetOpenAnim.value - deltaDp).coerceIn(0f, sheetMaxOpenDp)
-                                            scope.launch { sheetOpenAnim.snapTo(next) }
+                                            rawDragDp -= deltaDp
+                                            val damped = rubberBandSheet(rawDragDp, 0f, sheetMaxOpenDp)
+                                            scope.launch { sheetOpenAnim.snapTo(damped) }
                                         }
                                     )
                                 }
@@ -1143,10 +1198,11 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     .align(Alignment.CenterHorizontally)
                                     .clip(RoundedCornerShape(999.dp))
                                     .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         scope.launch {
                                             sheetOpenAnim.animateTo(
-                                                if (isSheetOpen) 0f else 220f,
-                                                spring(dampingRatio = 0.84f, stiffness = 360f)
+                                                if (isSheetOpen) 0f else 235f,
+                                                animationSpec = sheetSpringSpec
                                             )
                                         }
                                     }
@@ -1154,50 +1210,86 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .width(40.dp)
+                                        .width(handleWidthDp)
                                         .height(4.dp)
                                         .clip(RoundedCornerShape(999.dp))
-                                        .background(Color(0xFFCBD5E1))
+                                        .background(if (isDraggingSheet) Color(0xFF94A3B8) else Color(0xFFCBD5E1))
                                 )
                             }
                             Spacer(Modifier.height(6.dp))
 
-                            // Segmented pill (探索 | 想去) + expand toggle
+                            // GPU-Sliding Segmented Pill (探索 | 想去) + expand toggle
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                val segTitles = listOf(
+                                    "${strings.exploreLabel} (${visibleSpots.size})",
+                                    "${strings.wishlistLabel} (${favoriteIds.size})"
+                                )
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
-                                    color = Color(0xFFF1F5F9)
+                                    color = Color(0xFFF1F5F9),
+                                    modifier = Modifier
+                                        .width(176.dp)
+                                        .height(32.dp)
                                 ) {
-                                    Row(modifier = Modifier.padding(3.dp)) {
-                                        listOf("${strings.exploreLabel} (${visibleSpots.size})", "${strings.wishlistLabel} (${favoriteIds.size})").forEachIndexed { i, title ->
-                                            val active = sheetMode == i
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(if (active) Color.White else Color.Transparent)
-                                                    .clickable {
-                                                        sheetMode = i
-                                                        if (sheetOpenAnim.value < 100f) {
-                                                            scope.launch {
-                                                                sheetOpenAnim.animateTo(
-                                                                    220f,
-                                                                    spring(dampingRatio = 0.84f, stiffness = 360f)
-                                                                )
+                                    BoxWithConstraints(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(3.dp)
+                                    ) {
+                                        val segSlotWidth = maxWidth / 2
+                                        val segOffsetDp by animateDpAsState(
+                                            targetValue = segSlotWidth * sheetMode,
+                                            animationSpec = spring(dampingRatio = 0.80f, stiffness = 420f),
+                                            label = "sheetSegSlider"
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = Color.White,
+                                            shadowElevation = 2.dp,
+                                            modifier = Modifier
+                                                .width(segSlotWidth)
+                                                .fillMaxSize()
+                                                .graphicsLayer {
+                                                    translationX = with(sheetDensity) { segOffsetDp.toPx() }
+                                                }
+                                        ) {}
+                                        Row(modifier = Modifier.fillMaxSize()) {
+                                            segTitles.forEachIndexed { i, title ->
+                                                val active = sheetMode == i
+                                                Box(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .fillMaxSize()
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .clickable(
+                                                            interactionSource = remember { MutableInteractionSource() },
+                                                            indication = null
+                                                        ) {
+                                                            sheetMode = i
+                                                            if (sheetOpenAnim.value < 120f) {
+                                                                scope.launch {
+                                                                    sheetOpenAnim.animateTo(
+                                                                        235f,
+                                                                        animationSpec = sheetSpringSpec
+                                                                    )
+                                                                }
                                                             }
-                                                        }
-                                                    }
-                                                    .padding(horizontal = 12.dp, vertical = 5.dp)
-                                            ) {
-                                                Text(
-                                                    text = title,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                                    color = if (active) Color(0xFF0F172A) else Color(0xFF64748B)
-                                                )
+                                                        },
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = title,
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                                        color = if (active) Color(0xFF0F172A) else Color(0xFF64748B),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -1207,10 +1299,11 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(999.dp))
                                         .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             scope.launch {
                                                 sheetOpenAnim.animateTo(
-                                                    if (isSheetOpen) 0f else 220f,
-                                                    spring(dampingRatio = 0.84f, stiffness = 360f)
+                                                    if (isSheetOpen) 0f else 235f,
+                                                    animationSpec = sheetSpringSpec
                                                 )
                                             }
                                         }
@@ -1239,7 +1332,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 .fillMaxWidth()
                                 .height(sheetMaxOpenDp.dp)
                                 .graphicsLayer {
-                                    alpha = (sheetOpenAnim.value / 36f).coerceIn(0f, 1f)
+                                    alpha = (sheetOpenAnim.value / 48f).coerceIn(0f, 1f)
                                 }
                         ) {
                             Spacer(Modifier.height(10.dp))
@@ -1358,6 +1451,28 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         }
                     }
                 }
+
+                // Soft white-mist fade mask behind the floating bottom nav bar so cards never poke underneath
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .height(106.dp)
+                        .graphicsLayer {
+                            alpha = (sheetOpenAnim.value / 36f).coerceIn(0f, 1f)
+                        }
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to Color.White.copy(alpha = 0f),
+                                    0.40f to Color.White.copy(alpha = 0.88f),
+                                    0.76f to Color.White.copy(alpha = 0.99f),
+                                    1.0f to Color.White
+                                )
+                            )
+                        )
+                )
             }
         }
 

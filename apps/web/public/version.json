@@ -1,10 +1,20 @@
 {
-  "versionName": "1.0.4",
-  "versionCode": 6,
-  "releaseNotes": "全新重构地点详情卡片、图库管理、协作者管理与时间轴更新日志；首页底部抽屉升级 GPU 弹簧顺滑动效，新增同步中旋转态与修改日志流光骨架屏，并修复头像右下角相机徽标裁切问题",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.4/hasunosora-pilgrimage-v1.0.4.apk",
+  "versionName": "1.0.5",
+  "versionCode": 7,
+  "releaseNotes": "首页底部抽屉彻底重构为 0 重组 GPU 物理弹簧引擎（三档磁吸 + 惯性轻甩 + 橡皮筋阻尼 + 探索/想去滑块 + 底部白雾渐隐遮罩）",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.5/hasunosora-pilgrimage-v1.0.5.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.0.5",
+      "date": "2026-12-15",
+      "items": [
+        "首页底部抽屉彻底重构为 0 重组 GPU 物理弹簧引擎，彻底消除拖动卡顿",
+        "新增三档物理磁吸（收起 / 半展 / 全展）、VelocityTracker 惯性轻甩与 iOS 橡皮筋越界阻尼",
+        "「探索 / 想去」切换升级为连续滑动白胶囊，全展时新增地图微暗景深蒙层",
+        "悬浮底部导航栏后方新增白雾渐隐遮罩，解决卡片从底栏下方穿出的视觉问题"
+      ]
+    },
     {
       "version": "v1.0.4",
       "date": "2026-12-15",

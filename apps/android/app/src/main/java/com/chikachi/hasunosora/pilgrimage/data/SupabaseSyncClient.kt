@@ -197,6 +197,16 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.0.5",
+        date = "2026-12-15",
+        items = listOf(
+            "首页底部抽屉彻底重构为 0 重组 GPU 物理弹簧引擎，彻底消除拖动卡顿",
+            "新增三档物理磁吸（收起 / 半展 / 全展）、VelocityTracker 惯性轻甩与 iOS 橡皮筋越界阻尼",
+            "「探索 / 想去」切换升级为连续滑动白胶囊，全展时新增地图微暗景深蒙层",
+            "悬浮底部导航栏后方新增白雾渐隐遮罩，解决卡片从底栏下方穿出的视觉问题"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.0.4",
         date = "2026-12-15",
         items = listOf(
