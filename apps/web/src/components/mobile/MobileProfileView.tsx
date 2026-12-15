@@ -7,7 +7,8 @@ import {
   Compass,
   Calendar,
   ChevronRight,
-  ImagePlus
+  ImagePlus,
+  Users
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import type { CategoryConfig, SourceTagId, Spot } from '../../types';
@@ -28,6 +29,7 @@ interface MobileProfileViewProps {
   onOpenAuth: () => void;
   onOpenClosedDays: () => void;
   onOpenAdminMedia: () => void;
+  onOpenTeamManager: () => void;
   onGoToMap: () => void;
   onFilterCategoryOnMap: (categoryId: SourceTagId) => void;
 }
@@ -45,6 +47,7 @@ export function MobileProfileView({
   onOpenAuth,
   onOpenClosedDays,
   onOpenAdminMedia,
+  onOpenTeamManager,
   onGoToMap,
   onFilterCategoryOnMap
 }: MobileProfileViewProps) {
@@ -83,16 +86,27 @@ export function MobileProfileView({
       }}
     >
       <div className="px-4 pt-3 space-y-3.5 max-w-lg mx-auto">
-        {/* Top bar with right-side gear icon (Kotlin / StageLog clean layout) */}
+        {/* Top bar with Admin shortcuts (Gallery + Collaborators) & Settings gear */}
         <div className="flex items-center justify-end gap-2">
           {isAdmin && (
             <button
               type="button"
               onClick={onOpenAdminMedia}
               aria-label={t.mediaManager}
-              className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center shadow-xs active:scale-95 transition cursor-pointer"
+              className="h-9 px-3 rounded-full bg-rose-50 border border-rose-200/80 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer"
             >
-              <ImagePlus className="w-[18px] h-[18px]" />
+              <ImagePlus className="w-3.5 h-3.5 text-rose-600" />
+              <span>{t.mediaManager}</span>
+            </button>
+          )}
+          {adminRole === 'owner' && (
+            <button
+              type="button"
+              onClick={onOpenTeamManager}
+              className="h-9 px-3 rounded-full bg-indigo-50 border border-indigo-200/80 text-indigo-700 text-[11px] font-bold inline-flex items-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer"
+            >
+              <Users className="w-3.5 h-3.5 text-indigo-600" />
+              <span>管理协作者</span>
             </button>
           )}
           <button

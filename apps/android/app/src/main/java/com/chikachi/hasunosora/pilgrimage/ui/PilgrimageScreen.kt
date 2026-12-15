@@ -103,6 +103,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -153,7 +154,10 @@ import com.chikachi.hasunosora.pilgrimage.data.SpotEditLogItem
 import com.chikachi.hasunosora.pilgrimage.model.MapViewportBounds
 import com.chikachi.hasunosora.pilgrimage.model.RegionConfig
 import com.chikachi.hasunosora.pilgrimage.model.Spot
+import com.chikachi.hasunosora.pilgrimage.util.ApkUpdateInstaller
 import com.chikachi.hasunosora.pilgrimage.util.SpotSearchMatcher
+import java.io.File
+import kotlinx.coroutines.Job
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.pow
@@ -252,6 +256,12 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var collabRequestStatus by remember { mutableStateOf<String?>(null) }
     var uploadingAvatar by remember { mutableStateOf(false) }
     var availableUpdateDialog by remember { mutableStateOf<AppVersionInfo?>(null) }
+    var updateDownloadJob by remember { mutableStateOf<Job?>(null) }
+    var updateDownloading by remember { mutableStateOf(false) }
+    var updateDownloadedBytes by remember { mutableStateOf(0L) }
+    var updateTotalBytes by remember { mutableStateOf(-1L) }
+    var updateDownloadError by remember { mutableStateOf<String?>(null) }
+    var downloadedApkFile by remember { mutableStateOf<File?>(null) }
 
     val (installedVersionName, installedVersionCode) = remember {
         runCatching {
@@ -1338,6 +1348,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 localePref = localePref,
                 strings = strings,
                 allSpots = allSpots,
+                globalMediaOverrides = globalMediaOverrides,
                 categories = categories,
                 checkedIds = checkedIds,
                 favoriteIds = favoriteIds,
@@ -1377,6 +1388,21 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 },
                 onLoadGlobalEditLogs = {
                     repository.supabase.fetchRecentSpotEditLogs(50).getOrDefault(emptyList())
+                },
+                onLoadAdminTeam = {
+                    repository.listAdminTeamAndRequests()
+                },
+                onAddCollaborator = { email, note ->
+                    repository.addCollaboratorByEmail(email, note)
+                },
+                onRemoveCollaborator = { email ->
+                    repository.removeCollaboratorByEmail(email)
+                },
+                onApproveCollabReq = { req ->
+                    repository.approveCollaboratorReq(req)
+                },
+                onRejectCollabReq = { reqId ->
+                    repository.rejectCollaboratorReq(reqId)
                 },
                 onCheckUpdate = {
                     repository.supabase.checkLatestAppVersion()
@@ -2738,17 +2764,48 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             }
         }
 
-        // Non-forced Update Available Dialog (Confirm / Cancel, dismissible)
+        // Non-forced Update Available Dialog with Real-Time In-App Download Progress Bar
         val updateInfo = availableUpdateDialog
         if (updateInfo != null) {
+            val dismissUpdateDialog = {
+                updateDownloadJob?.cancel()
+                updateDownloadJob = null
+                updateDownloading = false
+                updateDownloadedBytes = 0L
+                updateTotalBytes = -1L
+                updateDownloadError = null
+                downloadedApkFile = null
+                availableUpdateDialog = null
+            }
+            val progressFraction = if (updateTotalBytes > 0L) {
+                (updateDownloadedBytes.toFloat() / updateTotalBytes.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            val pct = (progressFraction * 100).toInt()
+            val downloadedMb = String.format("%.1f", updateDownloadedBytes / (1024.0 * 1024.0))
+            val totalMb = if (updateTotalBytes > 0L) {
+                String.format("%.1f", updateTotalBytes / (1024.0 * 1024.0))
+            } else {
+                null
+            }
+
             AlertDialog(
-                onDismissRequest = { availableUpdateDialog = null },
+                onDismissRequest = {
+                    if (!updateDownloading) dismissUpdateDialog()
+                },
                 containerColor = Color.White,
                 shape = RoundedCornerShape(24.dp),
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "发现新版本 v${updateInfo.versionName}",
+                            text = if (updateDownloading) {
+                                "正在下载 v${updateInfo.versionName}"
+                            } else if (downloadedApkFile != null) {
+                                "下载完成 · 准备安装"
+                            } else {
+                                "发现新版本 v${updateInfo.versionName}"
+                            },
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF0F172A)
@@ -2761,31 +2818,150 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 },
                 text = {
-                    Text(
-                        text = updateInfo.releaseNotes.ifBlank {
-                            "检测到新的正式版安装包，建议前往更新以获得最新功能与体验优化。"
-                        },
-                        fontSize = 13.sp,
-                        color = Color(0xFF334155),
-                        lineHeight = 20.sp
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = updateInfo.releaseNotes.ifBlank {
+                                "检测到新的正式版安装包，建议前往更新以获得最新功能与体验优化。"
+                            },
+                            fontSize = 13.sp,
+                            color = Color(0xFF334155),
+                            lineHeight = 20.sp
+                        )
+
+                        if (updateDownloading || downloadedApkFile != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (updateTotalBytes > 0L || downloadedApkFile != null) {
+                                    LinearProgressIndicator(
+                                        progress = { if (downloadedApkFile != null) 1f else progressFraction },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(999.dp)),
+                                        color = Color(0xFFE11D48),
+                                        trackColor = Color(0xFFFFE4E6)
+                                    )
+                                } else {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(999.dp)),
+                                        color = Color(0xFFE11D48),
+                                        trackColor = Color(0xFFFFE4E6)
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = if (downloadedApkFile != null) {
+                                            "安装包已就绪"
+                                        } else if (totalMb != null) {
+                                            "$downloadedMb MB / $totalMb MB"
+                                        } else {
+                                            "已下载 $downloadedMb MB..."
+                                        },
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF64748B)
+                                    )
+                                    Text(
+                                        text = if (downloadedApkFile != null) "100%" else if (updateTotalBytes > 0L) "$pct%" else "下载中",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFE11D48)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (updateDownloadError != null) {
+                            Text(
+                                text = "应用内下载失败：$updateDownloadError",
+                                fontSize = 11.sp,
+                                color = Color(0xFFDC2626),
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
                 },
                 confirmButton = {
-                    Button(
-                        onClick = {
-                            val targetUrl = updateInfo.downloadUrl.ifBlank { updateInfo.releasePageUrl }
-                            availableUpdateDialog = null
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)))
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
-                    ) {
-                        Text("确认更新", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    val readyApk = downloadedApkFile
+                    if (readyApk != null) {
+                        Button(
+                            onClick = {
+                                ApkUpdateInstaller.launchSystemInstaller(context, readyApk)
+                                    .onFailure { err ->
+                                        Toast.makeText(context, "唤起安装失败：${err.message}", Toast.LENGTH_LONG).show()
+                                    }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                        ) {
+                            Text("立即安装", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
+                    } else if (updateDownloadError != null) {
+                        Button(
+                            onClick = {
+                                val fallbackUrl = updateInfo.releasePageUrl.ifBlank { updateInfo.downloadUrl }
+                                dismissUpdateDialog()
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)))
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                        ) {
+                            Text("改用浏览器下载", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
+                    } else if (!updateDownloading) {
+                        Button(
+                            onClick = {
+                                val targetUrl = updateInfo.downloadUrl.ifBlank { updateInfo.releasePageUrl }
+                                if (!targetUrl.endsWith(".apk", ignoreCase = true)) {
+                                    dismissUpdateDialog()
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)))
+                                    return@Button
+                                }
+                                updateDownloading = true
+                                updateDownloadError = null
+                                updateDownloadedBytes = 0L
+                                updateTotalBytes = -1L
+                                downloadedApkFile = null
+                                updateDownloadJob = scope.launch {
+                                    val res = ApkUpdateInstaller.downloadApk(
+                                        context = context,
+                                        downloadUrl = targetUrl,
+                                        onProgress = { dl, total ->
+                                            updateDownloadedBytes = dl
+                                            updateTotalBytes = total
+                                        }
+                                    )
+                                    updateDownloading = false
+                                    res.onSuccess { file ->
+                                        downloadedApkFile = file
+                                        ApkUpdateInstaller.launchSystemInstaller(context, file)
+                                            .onFailure { err ->
+                                                Toast.makeText(context, "请允许安装应用：${err.message}", Toast.LENGTH_LONG).show()
+                                            }
+                                    }.onFailure { err ->
+                                        if (err !is kotlinx.coroutines.CancellationException) {
+                                            updateDownloadError = err.message ?: "网络连接中断"
+                                        }
+                                    }
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
+                        ) {
+                            Text("确认更新", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { availableUpdateDialog = null }) {
-                        Text("取消", color = Color(0xFF64748B))
+                    TextButton(onClick = dismissUpdateDialog) {
+                        Text(
+                            text = if (updateDownloading) "取消下载" else "取消",
+                            color = Color(0xFF64748B)
+                        )
                     }
                 }
             )

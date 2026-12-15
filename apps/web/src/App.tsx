@@ -1074,6 +1074,10 @@ export default function App() {
             setAdminModalTab('media');
             setAdminMediaOpen(true);
           }}
+          onOpenTeamManager={() => {
+            setAdminModalTab('team');
+            setAdminMediaOpen(true);
+          }}
           onGoToMap={() => setMobileTab('map')}
           onFilterCategoryOnMap={(catId) => {
             setActiveCategories(new Set([catId]));

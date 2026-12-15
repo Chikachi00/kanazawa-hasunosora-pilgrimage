@@ -1,7 +1,36 @@
 {
-  "versionName": "1.0.1",
-  "versionCode": 3,
-  "releaseNotes": "新增手机端相册加图/设封面/图库管理、右边栏动态指北针、设置内版本号显示与一键检查更新",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
-  "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest"
+  "versionName": "1.0.2",
+  "versionCode": 4,
+  "releaseNotes": "新增「我的」页图库与协作者管理入口、应用内实时进度条下载更新、设置内完整更新日志查看",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.2/hasunosora-pilgrimage-v1.0.2.apk",
+  "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
+  "changelog": [
+    {
+      "version": "v1.0.2",
+      "date": "2026-12-15",
+      "items": [
+        "「我的」页顶部新增图库管理与协作者审批/管理快捷入口",
+        "更新弹窗支持应用内实时进度条下载并自动唤起系统安装",
+        "系统设置版本号旁新增「更新日志」查看全部历史版本改动"
+      ]
+    },
+    {
+      "version": "v1.0.1",
+      "date": "2026-12-15",
+      "items": [
+        "Android 端支持点位详情页从相册加图、星标设封面与图库管理",
+        "双端地图右边栏新增偏离正北自动浮现的动态指北针一键回正",
+        "系统设置新增当前版本号显示与非强制在线检查更新"
+      ]
+    },
+    {
+      "version": "v1.0.0",
+      "date": "2026-12-14",
+      "items": [
+        "覆盖金泽及日本全国 202 处莲之空巡礼点位与 9 角色分类",
+        "支持 4 语言切换、全库多写法搜索、云端同步与定休速查",
+        "支持高清无裁切全屏灯箱长按收藏与保存原图至系统相册"
+      ]
+    }
+  ]
 }

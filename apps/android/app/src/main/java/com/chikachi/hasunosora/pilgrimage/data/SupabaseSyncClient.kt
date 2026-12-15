@@ -9,6 +9,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -90,6 +91,27 @@ data class AdminRoleRow(
 )
 
 @Serializable
+data class AdminMemberInfo(
+    val email: String = "",
+    val role: String = "editor",
+    val note: String? = null,
+    @SerialName("created_at") val createdAt: String = ""
+)
+
+@Serializable
+private data class AdminMemberInsert(
+    val email: String,
+    val role: String = "editor",
+    val note: String = ""
+)
+
+@Serializable
+private data class CollabRequestReviewPatch(
+    val status: String,
+    @SerialName("reviewed_by") val reviewedBy: String
+)
+
+@Serializable
 data class CollaboratorRequestInfo(
     val id: String = "",
     val email: String = "",
@@ -157,12 +179,50 @@ data class CustomSpotRow(
 )
 
 @Serializable
+data class ChangelogEntry(
+    val version: String = "",
+    val date: String = "",
+    val items: List<String> = emptyList()
+)
+
+@Serializable
 data class AppVersionInfo(
     val versionName: String = "1.0.0",
     val versionCode: Int = 1,
     val releaseNotes: String = "",
     val downloadUrl: String = "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
-    val releasePageUrl: String = "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest"
+    val releasePageUrl: String = "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
+    val changelog: List<ChangelogEntry> = emptyList()
+)
+
+val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "v1.0.2",
+        date = "2026-12-15",
+        items = listOf(
+            "「我的」页顶部新增图库管理与协作者审批/管理快捷入口",
+            "更新弹窗支持应用内实时进度条下载并自动唤起系统安装",
+            "系统设置版本号旁新增「更新日志」查看全部历史版本改动"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.0.1",
+        date = "2026-12-15",
+        items = listOf(
+            "Android 端支持点位详情页从相册加图、星标设封面与图库管理",
+            "双端地图右边栏新增偏离正北自动浮现的动态指北针一键回正",
+            "系统设置新增当前版本号显示与非强制在线检查更新"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.0.0",
+        date = "2026-12-14",
+        items = listOf(
+            "覆盖金泽及日本全国 202 处莲之空巡礼点位与 9 角色分类",
+            "支持 4 语言切换、全库多写法搜索、云端同步与定休速查",
+            "支持高清无裁切全屏灯箱长按收藏与保存原图至系统相册"
+        )
+    )
 )
 
 class SupabaseSyncClient {
@@ -552,6 +612,113 @@ class SupabaseSyncClient {
         }
     }
 
+    suspend fun listAdminMembers(accessToken: String): Result<List<AdminMemberInfo>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val url = "${SupabaseConfig.URL}/rest/v1/app_admins?select=email,role,note,created_at&order=role.desc,created_at.asc"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    setRequestProperty("Authorization", "Bearer $accessToken")
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                if (conn.responseCode !in 200..299) error("拉取成员列表失败 (${conn.responseCode})")
+                val text = conn.inputStream.bufferedReader().readText()
+                json.decodeFromString<List<AdminMemberInfo>>(text)
+            }
+        }
+
+    suspend fun addAdminCollaborator(
+        accessToken: String,
+        email: String,
+        note: String = ""
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val clean = email.trim().lowercase()
+            if (!clean.contains("@")) error("请输入有效的邮箱地址")
+            val url = "${SupabaseConfig.URL}/rest/v1/app_admins"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            val body = json.encodeToString(AdminMemberInsert(email = clean, role = "editor", note = note.trim()))
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(160) ?: "HTTP $code"
+                if (code == 409) error("该邮箱已在协作者名单中")
+                error("添加协作者失败 ($code): $err")
+            }
+        }
+    }
+
+    suspend fun removeAdminCollaborator(
+        accessToken: String,
+        email: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val encoded = URLEncoder.encode(email.trim(), "UTF-8")
+            val url = "${SupabaseConfig.URL}/rest/v1/app_admins?email=eq.$encoded&role=eq.editor"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "DELETE"
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            val code = conn.responseCode
+            if (code !in 200..299) error("移除协作者失败 ($code)")
+        }
+    }
+
+    suspend fun listCollaboratorRequests(accessToken: String): Result<List<CollaboratorRequestInfo>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val url = "${SupabaseConfig.URL}/rest/v1/collaborator_requests?select=id,email,nickname,reason,status&order=created_at.desc"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    setRequestProperty("Authorization", "Bearer $accessToken")
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                if (conn.responseCode !in 200..299) error("拉取申请列表失败 (${conn.responseCode})")
+                val text = conn.inputStream.bufferedReader().readText()
+                json.decodeFromString<List<CollaboratorRequestInfo>>(text)
+            }
+        }
+
+    suspend fun reviewCollaboratorRequest(
+        accessToken: String,
+        requestId: String,
+        status: String,
+        reviewerEmail: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val encoded = URLEncoder.encode(requestId, "UTF-8")
+            val url = "${SupabaseConfig.URL}/rest/v1/collaborator_requests?id=eq.$encoded"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "PATCH"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            val body = json.encodeToString(CollabRequestReviewPatch(status = status, reviewedBy = reviewerEmail))
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) error("更新申请状态失败 ($code)")
+        }
+    }
+
     suspend fun fetchSpotEditLogs(spotId: String, limit: Int = 30): Result<List<SpotEditLogItem>> =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -647,12 +814,17 @@ class SupabaseSyncClient {
             val body = obj["body"]?.jsonPrimitive?.content ?: ""
             val htmlUrl = obj["html_url"]?.jsonPrimitive?.content
                 ?: "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest"
+            val apkAssetUrl = obj["assets"]?.jsonArray
+                ?.firstOrNull { it.jsonObject["name"]?.jsonPrimitive?.content?.endsWith(".apk") == true }
+                ?.jsonObject?.get("browser_download_url")?.jsonPrimitive?.content
+                ?: htmlUrl
             AppVersionInfo(
                 versionName = tag,
                 versionCode = 0,
                 releaseNotes = body.take(180),
-                downloadUrl = htmlUrl,
-                releasePageUrl = htmlUrl
+                downloadUrl = apkAssetUrl,
+                releasePageUrl = htmlUrl,
+                changelog = BUILTIN_CHANGELOG
             )
         }
     }

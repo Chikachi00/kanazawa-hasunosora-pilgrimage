@@ -3,6 +3,7 @@ package com.chikachi.hasunosora.pilgrimage.ui
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.widget.Toast
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -14,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,9 +37,12 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -73,8 +78,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chikachi.hasunosora.pilgrimage.data.AdminMemberInfo
 import com.chikachi.hasunosora.pilgrimage.data.AppVersionInfo
 import com.chikachi.hasunosora.pilgrimage.data.AuthSession
+import com.chikachi.hasunosora.pilgrimage.data.BUILTIN_CHANGELOG
+import com.chikachi.hasunosora.pilgrimage.data.CollaboratorRequestInfo
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.data.SpotEditLogItem
 import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
@@ -96,6 +104,7 @@ fun ProfileTabScreen(
     localePref: String,
     strings: AppStrings,
     allSpots: List<Spot>,
+    globalMediaOverrides: Map<String, List<String>>,
     categories: List<CategoryConfig>,
     checkedIds: Set<String>,
     favoriteIds: Set<String>,
@@ -105,6 +114,11 @@ fun ProfileTabScreen(
     uploadingAvatar: Boolean,
     onApplyCollaborator: (String) -> Unit,
     onLoadGlobalEditLogs: suspend () -> List<SpotEditLogItem>,
+    onLoadAdminTeam: suspend () -> Result<Pair<List<AdminMemberInfo>, List<CollaboratorRequestInfo>>>,
+    onAddCollaborator: suspend (email: String, note: String) -> Result<Unit>,
+    onRemoveCollaborator: suspend (email: String) -> Result<Unit>,
+    onApproveCollabReq: suspend (CollaboratorRequestInfo) -> Result<Unit>,
+    onRejectCollabReq: suspend (String) -> Result<Unit>,
     onCheckUpdate: suspend () -> Result<AppVersionInfo>,
     onShowUpdateDialog: (AppVersionInfo) -> Unit,
     onJumpToSpotId: (String) -> Unit,
@@ -142,6 +156,39 @@ fun ProfileTabScreen(
     var checkingUpdate by remember { mutableStateOf(false) }
     var latestVersionInfo by remember { mutableStateOf<AppVersionInfo?>(null) }
     var updateCheckError by remember { mutableStateOf<String?>(null) }
+    var showChangelogSheet by remember { mutableStateOf(false) }
+
+    // Admin Gallery Manager & Collaborator Team Manager sheets
+    var showAdminGallerySheet by remember { mutableStateOf(false) }
+    var gallerySearchQuery by remember { mutableStateOf("") }
+    var galleryFilterMode by remember { mutableStateOf(0) } // 0=all, 1=uploaded, 2=missing
+    var showCollabManagerSheet by remember { mutableStateOf(false) }
+    var adminMembers by remember { mutableStateOf<List<AdminMemberInfo>>(emptyList()) }
+    var collabRequests by remember { mutableStateOf<List<CollaboratorRequestInfo>>(emptyList()) }
+    var loadingAdminTeam by remember { mutableStateOf(false) }
+    var newCollabEmail by remember { mutableStateOf("") }
+    var newCollabNote by remember { mutableStateOf("") }
+    var adminTeamBusy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(adminRole) {
+        if (adminRole == "owner") {
+            onLoadAdminTeam().onSuccess { (members, reqs) ->
+                adminMembers = members
+                collabRequests = reqs
+            }
+        }
+    }
+
+    LaunchedEffect(showCollabManagerSheet) {
+        if (showCollabManagerSheet && adminRole == "owner") {
+            loadingAdminTeam = true
+            onLoadAdminTeam().onSuccess { (members, reqs) ->
+                adminMembers = members
+                collabRequests = reqs
+            }
+            loadingAdminTeam = false
+        }
+    }
 
     LaunchedEffect(showSettingsSheet, settingsSubPage) {
         if (showSettingsSheet && settingsSubPage == 1) {
@@ -218,12 +265,71 @@ fun ProfileTabScreen(
             .padding(bottom = 115.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Top-right Settings Gear Entrance (matching clean minimalist Profile layout)
+        // Top-right Admin Shortcuts (Gallery + Collaborators) & Settings Gear
+        val pendingCollabCount = remember(collabRequests) {
+            collabRequests.count { it.status == "pending" }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (adminRole != null) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0xFFFFF1F2),
+                    modifier = Modifier
+                        .border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(999.dp))
+                        .clickable { showAdminGallerySheet = true }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PhotoLibrary,
+                            contentDescription = "图库管理",
+                            tint = Color(0xFFE11D48),
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "图库管理",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFBE123C)
+                        )
+                    }
+                }
+            }
+            if (adminRole == "owner") {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0xFFEEF2FF),
+                    modifier = Modifier
+                        .border(1.dp, Color(0xFFC7D2FE), RoundedCornerShape(999.dp))
+                        .clickable { showCollabManagerSheet = true }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Group,
+                            contentDescription = "管理协作者",
+                            tint = Color(0xFF4F46E5),
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = if (pendingCollabCount > 0) "协作者 ($pendingCollabCount)" else "管理协作者",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF4338CA)
+                        )
+                    }
+                }
+            }
             IconButton(
                 onClick = {
                     settingsSubPage = 0
@@ -1225,13 +1331,33 @@ fun ProfileTabScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text(
-                                        text = "应用版本",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF0F172A)
-                                    )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "应用版本",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF0F172A)
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = Color.White,
+                                            modifier = Modifier
+                                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(999.dp))
+                                                .clickable { showChangelogSheet = true }
+                                        ) {
+                                            Text(
+                                                text = "更新日志",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color(0xFF475569),
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
                                     Text(
                                         text = "当前版本 v$installedVersionName (Build $installedVersionCode)",
                                         fontSize = 12.sp,
@@ -1313,14 +1439,14 @@ fun ProfileTabScreen(
                                             }
                                             Button(
                                                 onClick = {
-                                                    val targetUrl = remote.downloadUrl.ifBlank { remote.releasePageUrl }
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)))
+                                                    showSettingsSheet = false
+                                                    onShowUpdateDialog(remote)
                                                 },
                                                 shape = RoundedCornerShape(10.dp),
                                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
                                                 modifier = Modifier.fillMaxWidth()
                                             ) {
-                                                Text("前往下载新版本", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                                Text("立即下载更新", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
                                             }
                                         }
                                     }
@@ -1345,6 +1471,574 @@ fun ProfileTabScreen(
                                     fontSize = 11.sp,
                                     color = Color(0xFFDC2626)
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Version Changelog History Sheet
+    if (showChangelogSheet) {
+        val changelogSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val entries = remember(latestVersionInfo) {
+            latestVersionInfo?.changelog?.takeIf { it.isNotEmpty() } ?: BUILTIN_CHANGELOG
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = { showChangelogSheet = false },
+            sheetState = changelogSheetState,
+            containerColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column {
+                    Text(
+                        text = "更新日志",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                    Text(
+                        text = "当前已安装 v$installedVersionName (Build $installedVersionCode)",
+                        fontSize = 11.sp,
+                        color = Color(0xFF64748B)
+                    )
+                }
+
+                entries.forEachIndexed { idx, entry ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (idx == 0) Color(0xFFFFF1F2) else Color(0xFFF8FAFC),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                width = 1.dp,
+                                color = if (idx == 0) Color(0xFFFECDD3) else Color(0xFFE2E8F0),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = entry.version,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (idx == 0) Color(0xFFBE123C) else Color(0xFF0F172A)
+                                    )
+                                    if (entry.version.removePrefix("v") == installedVersionName) {
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = Color(0xFFE11D48)
+                                        ) {
+                                            Text(
+                                                text = "当前版本",
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                if (entry.date.isNotBlank()) {
+                                    Text(
+                                        text = entry.date,
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF94A3B8)
+                                    )
+                                }
+                            }
+                            entry.items.forEach { line ->
+                                Text(
+                                    text = "• $line",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF334155),
+                                    lineHeight = 18.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Admin Spot Gallery Manager Sheet (Browse / Filter / Jump to edit photos)
+    if (showAdminGallerySheet && adminRole != null) {
+        val gallerySheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val catMap = remember(categories) { categories.associateBy { it.id } }
+        val uploadedCount = remember(allSpots, globalMediaOverrides) {
+            allSpots.count { (globalMediaOverrides[it.id]?.size ?: 0) > 0 }
+        }
+        val filteredGallerySpots = remember(allSpots, globalMediaOverrides, gallerySearchQuery, galleryFilterMode) {
+            val q = gallerySearchQuery.trim().lowercase()
+            allSpots.filter { spot ->
+                val count = globalMediaOverrides[spot.id]?.size ?: 0
+                val modeOk = when (galleryFilterMode) {
+                    1 -> count > 0
+                    2 -> count == 0
+                    else -> true
+                }
+                val queryOk = q.isEmpty() ||
+                    spot.nameZh.lowercase().contains(q) ||
+                    spot.nameJa.lowercase().contains(q) ||
+                    spot.id.lowercase().contains(q)
+                modeOk && queryOk
+            }
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = { showAdminGallerySheet = false },
+            sheetState = gallerySheetState,
+            containerColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "全站图库管理",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                        Text(
+                            text = "已上传高清图 $uploadedCount / ${allSpots.size} 处 · 点击点位即可加图/改图",
+                            fontSize = 11.sp,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = gallerySearchQuery,
+                    onValueChange = { gallerySearchQuery = it },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    placeholder = { Text("搜索点位名称...", fontSize = 12.sp) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0 to "全部 (${allSpots.size})", 1 to "已传图 ($uploadedCount)", 2 to "待补图 (${allSpots.size - uploadedCount})").forEach { (mode, label) ->
+                        val active = galleryFilterMode == mode
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (active) Color(0xFFE11D48) else Color(0xFFF1F5F9),
+                            modifier = Modifier.clickable { galleryFilterMode = mode }
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (active) Color.White else Color(0xFF475569),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(380.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    filteredGallerySpots.take(120).forEach { spot ->
+                        val cat = catMap[spot.sourceTag]
+                        val photoCount = globalMediaOverrides[spot.id]?.size ?: 0
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFFF8FAFC),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
+                                .clickable {
+                                    showAdminGallerySheet = false
+                                    onJumpToSpotId(spot.id)
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            try {
+                                                Color(android.graphics.Color.parseColor(cat?.color ?: "#E11D48"))
+                                            } catch (_: Exception) {
+                                                Color(0xFFE11D48)
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = cat?.short ?: "圣",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = spot.nameZh.ifBlank { spot.nameJa },
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF0F172A),
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = spot.nameJa,
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF64748B),
+                                        maxLines = 1
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (photoCount > 0) Color(0xFFECFDF5) else Color(0xFFFFF7ED)
+                                ) {
+                                    Text(
+                                        text = if (photoCount > 0) "$photoCount 张" else "待补图",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (photoCount > 0) Color(0xFF047857) else Color(0xFFC2410C),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = Color(0xFF94A3B8),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Owner Collaborator Team & Requests Manager Sheet
+    if (showCollabManagerSheet && adminRole == "owner") {
+        val collabSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val pendingReqs = remember(collabRequests) { collabRequests.filter { it.status == "pending" } }
+
+        ModalBottomSheet(
+            onDismissRequest = { showCollabManagerSheet = false },
+            sheetState = collabSheetState,
+            containerColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column {
+                    Text(
+                        text = "协作者与申请管理",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                    Text(
+                        text = "审核用户的协作者申请，或直接通过邮箱授权/移除图库协作者",
+                        fontSize = 11.sp,
+                        color = Color(0xFF64748B)
+                    )
+                }
+
+                if (loadingAdminTeam) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFFE11D48))
+                        Spacer(Modifier.width(8.dp))
+                        Text("正在加载协作者名单...", fontSize = 12.sp, color = Color(0xFF64748B))
+                    }
+                } else {
+                    // Pending Collaborator Requests
+                    if (pendingReqs.isNotEmpty()) {
+                        Text(
+                            text = "待审核申请 (${pendingReqs.size})",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFBE123C)
+                        )
+                        pendingReqs.forEach { req ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFFFFF1F2),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, Color(0xFFFECDD3), RoundedCornerShape(14.dp))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "${req.nickname.ifBlank { "莲之空旅人" }} · ${req.email}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF0F172A)
+                                    )
+                                    if (req.reason.isNotBlank()) {
+                                        Text(
+                                            text = req.reason,
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF475569)
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            enabled = !adminTeamBusy,
+                                            onClick = {
+                                                adminTeamBusy = true
+                                                coroutineScope.launch {
+                                                    val res = onApproveCollabReq(req)
+                                                    onLoadAdminTeam().onSuccess { (m, r) ->
+                                                        adminMembers = m
+                                                        collabRequests = r
+                                                    }
+                                                    adminTeamBusy = false
+                                                    Toast.makeText(
+                                                        context,
+                                                        if (res.isSuccess) "已通过授权：${req.email}" else "操作失败：${res.exceptionOrNull()?.message}",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Text("通过授权", fontSize = 12.sp, color = Color.White)
+                                        }
+                                        OutlinedButton(
+                                            enabled = !adminTeamBusy,
+                                            onClick = {
+                                                adminTeamBusy = true
+                                                coroutineScope.launch {
+                                                    val res = onRejectCollabReq(req.id)
+                                                    onLoadAdminTeam().onSuccess { (m, r) ->
+                                                        adminMembers = m
+                                                        collabRequests = r
+                                                    }
+                                                    adminTeamBusy = false
+                                                    Toast.makeText(
+                                                        context,
+                                                        if (res.isSuccess) "已拒绝申请" else "操作失败：${res.exceptionOrNull()?.message}",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Text("拒绝", fontSize = 12.sp, color = Color(0xFF64748B))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Manual Add Collaborator Form
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFFF8FAFC),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("直接添加协作者", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                            OutlinedTextField(
+                                value = newCollabEmail,
+                                onValueChange = { newCollabEmail = it },
+                                singleLine = true,
+                                shape = RoundedCornerShape(10.dp),
+                                placeholder = { Text("对方登录邮箱（例如 xxx@gmail.com）", fontSize = 12.sp) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedTextField(
+                                    value = newCollabNote,
+                                    onValueChange = { newCollabNote = it },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp),
+                                    placeholder = { Text("备注（可选）", fontSize = 12.sp) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Button(
+                                    enabled = !adminTeamBusy && newCollabEmail.trim().contains("@"),
+                                    onClick = {
+                                        val emailToAdd = newCollabEmail.trim()
+                                        val noteToAdd = newCollabNote.trim()
+                                        adminTeamBusy = true
+                                        coroutineScope.launch {
+                                            val res = onAddCollaborator(emailToAdd, noteToAdd)
+                                            if (res.isSuccess) {
+                                                newCollabEmail = ""
+                                                newCollabNote = ""
+                                            }
+                                            onLoadAdminTeam().onSuccess { (m, r) ->
+                                                adminMembers = m
+                                                collabRequests = r
+                                            }
+                                            adminTeamBusy = false
+                                            Toast.makeText(
+                                                context,
+                                                if (res.isSuccess) "已添加协作者：$emailToAdd" else (res.exceptionOrNull()?.message ?: "添加失败"),
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("添加", fontSize = 12.sp, color = Color.White)
+                                }
+                            }
+                        }
+                    }
+
+                    // Current Admin / Collaborator Members List
+                    Text(
+                        text = "当前成员 (${adminMembers.size})",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                    adminMembers.forEach { member ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF8FAFC),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = member.email,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF0F172A)
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = if (member.role == "owner") Color(0xFFE11D48) else Color(0xFF4F46E5)
+                                        ) {
+                                            Text(
+                                                text = if (member.role == "owner") "✦ 开发者" else "✦ 协作者",
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                    if (!member.note.isNullOrBlank()) {
+                                        Text(
+                                            text = member.note,
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF64748B)
+                                        )
+                                    }
+                                }
+                                if (member.role != "owner") {
+                                    IconButton(
+                                        enabled = !adminTeamBusy,
+                                        onClick = {
+                                            adminTeamBusy = true
+                                            coroutineScope.launch {
+                                                val res = onRemoveCollaborator(member.email)
+                                                onLoadAdminTeam().onSuccess { (m, r) ->
+                                                    adminMembers = m
+                                                    collabRequests = r
+                                                }
+                                                adminTeamBusy = false
+                                                Toast.makeText(
+                                                    context,
+                                                    if (res.isSuccess) "已移除协作者" else (res.exceptionOrNull()?.message ?: "移除失败"),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.DeleteOutline,
+                                            contentDescription = "移除协作者",
+                                            tint = Color(0xFFDC2626),
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

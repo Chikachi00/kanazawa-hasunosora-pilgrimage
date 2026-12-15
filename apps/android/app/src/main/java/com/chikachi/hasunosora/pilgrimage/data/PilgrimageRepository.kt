@@ -456,6 +456,68 @@ class PilgrimageRepository(private val context: Context) {
         return Result.success(clean)
     }
 
+    suspend fun listAdminTeamAndRequests(): Result<Pair<List<AdminMemberInfo>, List<CollaboratorRequestInfo>>> {
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录主开发者账号"))
+        var membersRes = supabase.listAdminMembers(session.accessToken)
+        if (membersRes.isFailure && membersRes.exceptionOrNull()?.message?.contains("(401)") == true) {
+            session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期，请重新登录"))
+            membersRes = supabase.listAdminMembers(session.accessToken)
+        }
+        val members = membersRes.getOrElse { return Result.failure(it) }
+        val reqs = supabase.listCollaboratorRequests(session.accessToken).getOrDefault(emptyList())
+        return Result.success(members to reqs)
+    }
+
+    suspend fun addCollaboratorByEmail(email: String, note: String = ""): Result<Unit> {
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录主开发者账号"))
+        var res = supabase.addAdminCollaborator(session.accessToken, email, note)
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
+            session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期"))
+            res = supabase.addAdminCollaborator(session.accessToken, email, note)
+        }
+        return res
+    }
+
+    suspend fun removeCollaboratorByEmail(email: String): Result<Unit> {
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录主开发者账号"))
+        var res = supabase.removeAdminCollaborator(session.accessToken, email)
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
+            session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期"))
+            res = supabase.removeAdminCollaborator(session.accessToken, email)
+        }
+        return res
+    }
+
+    suspend fun approveCollaboratorReq(req: CollaboratorRequestInfo): Result<Unit> {
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录主开发者账号"))
+        val note = buildString {
+            if (req.nickname.isNotBlank()) append(req.nickname)
+            if (req.reason.isNotBlank()) {
+                if (isNotEmpty()) append(" · ")
+                append(req.reason.take(24))
+            }
+        }
+        val addRes = addCollaboratorByEmail(req.email, note)
+        if (addRes.isFailure && addRes.exceptionOrNull()?.message?.contains("已在协作者") != true) {
+            return addRes
+        }
+        session = ensureValidSession().getOrNull() ?: session
+        return supabase.reviewCollaboratorRequest(session.accessToken, req.id, "approved", session.email)
+    }
+
+    suspend fun rejectCollaboratorReq(reqId: String): Result<Unit> {
+        val session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录主开发者账号"))
+        return supabase.reviewCollaboratorRequest(session.accessToken, reqId, "rejected", session.email)
+    }
+
     suspend fun signOut() {
         context.dataStore.edit { prefs ->
             prefs.remove(accessTokenKey)
