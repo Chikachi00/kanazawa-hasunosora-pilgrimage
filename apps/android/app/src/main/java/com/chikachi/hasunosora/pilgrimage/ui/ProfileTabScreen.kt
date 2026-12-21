@@ -96,6 +96,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -127,6 +128,8 @@ import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.data.SpotEditLogItem
 import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
 import com.chikachi.hasunosora.pilgrimage.model.Spot
+import com.chikachi.hasunosora.pilgrimage.util.OfflineMapManager
+import com.chikachi.hasunosora.pilgrimage.util.OfflineMapState
 import com.chikachi.hasunosora.pilgrimage.util.SpotSearchMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -164,6 +167,7 @@ fun ProfileTabScreen(
     onQuickUploadSpotImages: suspend (Spot, List<Uri>) -> Result<Unit>,
     onCheckUpdate: suspend () -> Result<AppVersionInfo>,
     onShowUpdateDialog: (AppVersionInfo) -> Unit,
+    onOpenAdminFeedback: () -> Unit = {},
     onJumpToSpotId: (String) -> Unit,
     onGoogleLogin: () -> Unit,
     onEmailMagicLink: (String) -> Unit,
@@ -1753,6 +1757,157 @@ fun ProfileTabScreen(
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
+                                }
+                            }
+
+                            // 4b. Admin Spot Feedback Review Row (for developers & collaborators)
+                            if (adminRole != null) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 42.dp),
+                                    color = Color(0xFFF1F5F9)
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            showSettingsSheet = false
+                                            onOpenAdminFeedback()
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(11.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = null,
+                                        tint = Color(0xFF475569),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "点位勘误反馈审核",
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF0F172A),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = "查看",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color(0xFF64748B)
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Default.ChevronRight,
+                                        contentDescription = null,
+                                        tint = Color(0xFFCBD5E1),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 42.dp),
+                                color = Color(0xFFF1F5F9)
+                            )
+
+                            // 4c. Kanazawa Offline Vector Map Pack Row (~15-30 MB via MapLibre OfflineManager)
+                            val offlineMapState by OfflineMapManager.state.collectAsState()
+                            LaunchedEffect(showSettingsSheet) {
+                                if (showSettingsSheet) OfflineMapManager.refreshStatus(context)
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(11.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Download,
+                                        contentDescription = null,
+                                        tint = Color(0xFF475569),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "金泽离线矢量底图",
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFF0F172A)
+                                        )
+                                        Text(
+                                            text = when (val st = offlineMapState) {
+                                                is OfflineMapState.NotDownloaded -> "约 20 MB · 进山/地下弱网秒开"
+                                                is OfflineMapState.Downloading -> "正在缓存 ${st.progressPct}% (${"%.1f".format(st.sizeMb)} MB)"
+                                                is OfflineMapState.Downloaded -> "已离线缓存 ${"%.1f".format(st.sizeMb)} MB"
+                                                is OfflineMapState.Error -> st.message
+                                            },
+                                            fontSize = 11.sp,
+                                            color = when (offlineMapState) {
+                                                is OfflineMapState.Downloaded -> Color(0xFF059669)
+                                                is OfflineMapState.Error -> Color(0xFFDC2626)
+                                                else -> Color(0xFF64748B)
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    when (offlineMapState) {
+                                        is OfflineMapState.Downloading -> {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(18.dp),
+                                                strokeWidth = 2.dp,
+                                                color = Color(0xFFE11D48)
+                                            )
+                                        }
+                                        is OfflineMapState.Downloaded -> {
+                                            Surface(
+                                                onClick = { OfflineMapManager.deleteKanazawaPack(context) },
+                                                shape = RoundedCornerShape(999.dp),
+                                                color = Color(0xFFF1F5F9)
+                                            ) {
+                                                Text(
+                                                    text = "清理",
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = Color(0xFF64748B),
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                        else -> {
+                                            Surface(
+                                                onClick = { OfflineMapManager.downloadKanazawaPack(context) },
+                                                shape = RoundedCornerShape(999.dp),
+                                                color = Color(0xFFFFF1F2)
+                                            ) {
+                                                Text(
+                                                    text = "下载",
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFFE11D48),
+                                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                val dlState = offlineMapState as? OfflineMapState.Downloading
+                                if (dlState != null) {
+                                    LinearProgressIndicator(
+                                        progress = { (dlState.progressPct / 100f).coerceIn(0f, 1f) },
+                                        color = Color(0xFFE11D48),
+                                        trackColor = Color(0xFFF1F5F9),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 29.dp)
+                                            .height(4.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                    )
                                 }
                             }
 

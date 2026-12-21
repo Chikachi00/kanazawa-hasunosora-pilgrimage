@@ -505,3 +505,59 @@ export async function calibratePlaceWithGoogle(
   }
   return result;
 }
+
+export interface SpotFeedbackReport {
+  id: string;
+  spot_id: string;
+  spot_name: string;
+  category: string;
+  detail: string;
+  reporter_email: string;
+  reporter_name: string;
+  status: 'pending' | 'resolved' | 'dismissed';
+  created_at: string;
+}
+
+export async function submitSpotFeedback(payload: {
+  spotId: string;
+  spotName: string;
+  category: string;
+  detail: string;
+  reporterId?: string | null;
+  reporterEmail?: string;
+  reporterName?: string;
+}): Promise<void> {
+  const { error } = await supabase.from('spot_feedback_reports').insert({
+    spot_id: payload.spotId,
+    spot_name: payload.spotName,
+    category: payload.category,
+    detail: payload.detail.trim(),
+    reporter_id: payload.reporterId ?? null,
+    reporter_email: payload.reporterEmail || '',
+    reporter_name: payload.reporterName || '巡礼旅人',
+    status: 'pending'
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function fetchSpotFeedbackReports(): Promise<SpotFeedbackReport[]> {
+  const { data, error } = await supabase
+    .from('spot_feedback_reports')
+    .select('id,spot_id,spot_name,category,detail,reporter_email,reporter_name,status,created_at')
+    .order('created_at', { ascending: false })
+    .limit(80);
+  if (error || !Array.isArray(data)) return [];
+  return data as SpotFeedbackReport[];
+}
+
+export async function updateSpotFeedbackStatus(
+  id: string,
+  status: 'resolved' | 'dismissed',
+  reviewerEmail: string
+): Promise<void> {
+  const { error } = await supabase
+    .from('spot_feedback_reports')
+    .update({ status, reviewed_by: reviewerEmail, reviewed_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw new Error(error.message);
+}

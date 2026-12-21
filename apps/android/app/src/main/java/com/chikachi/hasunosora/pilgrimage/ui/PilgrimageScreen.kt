@@ -375,6 +375,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var spotImageUrlInput by remember { mutableStateOf("") }
     var showAddSpotSheet by remember { mutableStateOf(false) }
     var editingCustomSpot by remember { mutableStateOf<Spot?>(null) }
+    var compareSpot by remember { mutableStateOf<Pair<Spot, List<String>>?>(null) }
+    var feedbackSpot by remember { mutableStateOf<Spot?>(null) }
+    var showAdminFeedbackSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedSpot?.id) {
         showSpotMediaManager = false
@@ -1647,6 +1650,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 onShowUpdateDialog = { info ->
                     availableUpdateDialog = info
                 },
+                onOpenAdminFeedback = {
+                    showAdminFeedbackSheet = true
+                },
                 onJumpToSpotId = { spotId ->
                     val target = allSpots.find { it.id == spotId }
                     if (target != null) {
@@ -2424,6 +2430,63 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         }
                     }
 
+                    // Quick Utility Row: Pilgrimage Compare Collage + Spot Feedback Report
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (galleryUrls.isNotEmpty()) {
+                            Surface(
+                                onClick = { compareSpot = detailSpot to galleryUrls },
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFFFF1F2),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFECDD3)),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.PhotoLibrary,
+                                        contentDescription = null,
+                                        tint = Color(0xFFBE123C),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = "圣地对比拼图",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFBE123C)
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            onClick = { feedbackSpot = detailSpot },
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF8FAFC),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "勘误 / 闭店反馈",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF475569)
+                                )
+                            }
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -2477,6 +2540,39 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         mapController.animateTo(first.lat, first.lng, 16.2)
                     }
                 }
+            )
+        }
+
+        val activeCompare = compareSpot
+        if (activeCompare != null) {
+            PilgrimageCompareSheet(
+                spot = activeCompare.first,
+                referenceUrls = activeCompare.second,
+                onDismiss = { compareSpot = null }
+            )
+        }
+
+        val activeFeedbackSpot = feedbackSpot
+        if (activeFeedbackSpot != null) {
+            SpotFeedbackSubmitDialog(
+                spot = activeFeedbackSpot,
+                repository = repository,
+                onDismiss = { feedbackSpot = null }
+            )
+        }
+
+        if (showAdminFeedbackSheet && adminRole != null) {
+            AdminFeedbackReviewSheet(
+                repository = repository,
+                onJumpToSpotId = { spotId ->
+                    val found = allSpots.find { it.id == spotId }
+                    if (found != null) {
+                        currentTab = BottomTab.MAP
+                        selectedSpot = found
+                        mapController.animateTo(found.lat, found.lng, 16.4)
+                    }
+                },
+                onDismiss = { showAdminFeedbackSheet = false }
             )
         }
 

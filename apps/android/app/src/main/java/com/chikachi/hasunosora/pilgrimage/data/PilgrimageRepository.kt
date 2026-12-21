@@ -633,6 +633,49 @@ class PilgrimageRepository(private val context: Context) {
         return res
     }
 
+    suspend fun submitSpotFeedback(
+        spot: Spot,
+        category: String,
+        detail: String
+    ): Result<Unit> {
+        val session = ensureValidSession().getOrNull()
+        val prof = profileFlow.first()
+        val payload = SpotFeedbackInsert(
+            spotId = spot.id,
+            spotName = spot.nameZh.ifBlank { spot.nameJa },
+            category = category,
+            detail = detail.trim(),
+            reporterId = session?.userId,
+            reporterEmail = session?.email.orEmpty(),
+            reporterName = prof.nickname.ifBlank { "巡礼旅人" }
+        )
+        return supabase.submitSpotFeedback(session?.accessToken, payload)
+    }
+
+    suspend fun listSpotFeedbackWithAutoRefresh(): Result<List<SpotFeedbackItem>> {
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录管理员账号"))
+        var res = supabase.fetchSpotFeedbackReports(session.accessToken)
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("401") == true) {
+            session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期"))
+            res = supabase.fetchSpotFeedbackReports(session.accessToken)
+        }
+        return res
+    }
+
+    suspend fun resolveSpotFeedbackWithAutoRefresh(reportId: String, status: String): Result<Unit> {
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录管理员账号"))
+        var res = supabase.updateSpotFeedbackStatus(session.accessToken, reportId, status, session.email)
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("401") == true) {
+            session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期"))
+            res = supabase.updateSpotFeedbackStatus(session.accessToken, reportId, status, session.email)
+        }
+        return res
+    }
+
     suspend fun signOut() {
         context.dataStore.edit { prefs ->
             prefs.remove(accessTokenKey)

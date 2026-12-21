@@ -1,10 +1,19 @@
 {
-  "versionName": "1.0.13",
-  "versionCode": 15,
-  "releaseNotes": "「收藏」页恢复大号醒目标题（24sp）与玫瑰红底线并严格底边对齐「足迹海报」，每行卡片拉高至宽敞统一的 90dp + 76×56 大缩略图",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.13/hasutabi-v1.0.13.apk",
+  "versionName": "1.1.0",
+  "versionCode": 16,
+  "releaseNotes": "大版本更新：新增金泽离线矢量底图包（约20MB弱网秒开）、圣地实景对比拼图（相册导入/现场拍 + 上下/左右/叠图导出）、点位勘误/闭店反馈与管理员审核",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.0/hasutabi-v1.1.0.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.0",
+      "date": "2026-12-21",
+      "items": [
+        "新增「金泽离线矢量底图」：系统设置内一键缓存约 20MB 铁路详图离线包，进山或地下弱网环境下秒开地图",
+        "新增「圣地对比拼图」：点位详情页支持导入自己的相册照片或现场拍照，提供上下拼图 / 左右拼图 / 半透明叠图对比，带 Hasutabi 巡礼水印高清存相册",
+        "新增「点位勘误 / 闭店反馈」：普通用户无需协作者权限即可一键反馈停业、营业时间或位置变动，管理员可在设置内审核采纳并一键跳转修改"
+      ]
+    },
     {
       "version": "v1.0.13",
       "date": "2026-12-21",

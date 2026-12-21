@@ -142,6 +142,37 @@ data class SpotEditLogItem(
 )
 
 @Serializable
+data class SpotFeedbackItem(
+    val id: String = "",
+    @SerialName("spot_id") val spotId: String = "",
+    @SerialName("spot_name") val spotName: String = "",
+    val category: String = "other",
+    val detail: String = "",
+    @SerialName("reporter_email") val reporterEmail: String = "",
+    @SerialName("reporter_name") val reporterName: String = "",
+    val status: String = "pending",
+    @SerialName("created_at") val createdAt: String = ""
+)
+
+@Serializable
+data class SpotFeedbackInsert(
+    @SerialName("spot_id") val spotId: String,
+    @SerialName("spot_name") val spotName: String,
+    val category: String,
+    val detail: String,
+    @SerialName("reporter_id") val reporterId: String? = null,
+    @SerialName("reporter_email") val reporterEmail: String = "",
+    @SerialName("reporter_name") val reporterName: String = "",
+    val status: String = "pending"
+)
+
+@Serializable
+private data class SpotFeedbackPatch(
+    val status: String,
+    @SerialName("reviewed_by") val reviewedBy: String
+)
+
+@Serializable
 private data class SpotMediaUpsertPayload(
     @SerialName("spot_id") val spotId: String,
     @SerialName("image_url") val imageUrl: String,
@@ -251,6 +282,15 @@ data class AppVersionInfo(
 )
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "v1.1.0",
+        date = "2026-12-21",
+        items = listOf(
+            "新增「金泽离线矢量底图」：系统设置内一键缓存约 20MB 铁路详图离线包，进山或地下弱网环境下秒开地图",
+            "新增「圣地对比拼图」：点位详情页支持导入自己的相册照片或现场拍照，提供上下拼图 / 左右拼图 / 半透明叠图对比，带 Hasutabi 巡礼水印高清存相册",
+            "新增「点位勘误 / 闭店反馈」：普通用户无需协作者权限即可一键反馈停业、营业时间或位置变动，管理员可在设置内审核采纳并一键跳转修改"
+        )
+    ),
     ChangelogEntry(
         version = "v1.0.13",
         date = "2026-12-21",
@@ -1056,6 +1096,80 @@ class SupabaseSyncClient {
                 val err = conn.errorStream?.bufferedReader()?.readText()?.take(140) ?: "HTTP $code"
                 error("更新简介失败 ($code): $err")
             }
+        }
+    }
+
+    suspend fun submitSpotFeedback(
+        accessToken: String?,
+        payload: SpotFeedbackInsert
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = "${SupabaseConfig.URL}/rest/v1/spot_feedback_reports"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                if (!accessToken.isNullOrBlank()) {
+                    setRequestProperty("Authorization", "Bearer $accessToken")
+                }
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Prefer", "return=minimal")
+                connectTimeout = 10000
+                readTimeout = 10000
+            }
+            val body = json.encodeToString(payload)
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(140) ?: "HTTP $code"
+                error("提交勘误失败 ($code): $err")
+            }
+        }
+    }
+
+    suspend fun fetchSpotFeedbackReports(accessToken: String): Result<List<SpotFeedbackItem>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val url = "${SupabaseConfig.URL}/rest/v1/spot_feedback_reports?select=id,spot_id,spot_name,category,detail,reporter_email,reporter_name,status,created_at&order=created_at.desc&limit=80"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    setRequestProperty("Authorization", "Bearer $accessToken")
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }
+                val code = conn.responseCode
+                if (code == 401) error("HTTP 401")
+                if (code !in 200..299) error("拉取反馈失败 ($code)")
+                val text = conn.inputStream.bufferedReader().readText()
+                json.decodeFromString<List<SpotFeedbackItem>>(text)
+            }
+        }
+
+    suspend fun updateSpotFeedbackStatus(
+        accessToken: String,
+        reportId: String,
+        status: String,
+        reviewerEmail: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val encoded = URLEncoder.encode(reportId, "UTF-8")
+            val url = "${SupabaseConfig.URL}/rest/v1/spot_feedback_reports?id=eq.$encoded"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "PATCH"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Prefer", "return=minimal")
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            val body = json.encodeToString(SpotFeedbackPatch(status = status, reviewedBy = reviewerEmail))
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code == 401) error("HTTP 401")
+            if (code !in 200..299) error("更新反馈状态失败 ($code)")
         }
     }
 
