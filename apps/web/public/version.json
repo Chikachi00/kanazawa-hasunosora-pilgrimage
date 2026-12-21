@@ -1,10 +1,17 @@
 {
-  "versionName": "1.1.5",
-  "versionCode": 21,
-  "releaseNotes": "全库巡礼点位扩充至 207 处（新增香林寺、金泽市町民文化馆、青少年综合研修中心前、石川综合体育中心、世界最长长椅）；补齐手取鱼乐园并升级 11 处点位高清封面图",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.5/hasutabi-v1.1.5.apk",
+  "versionName": "1.1.6",
+  "versionCode": 22,
+  "releaseNotes": "Android 全屏原图灯箱支持左右丝滑滑动翻看该地点的全部图集（HorizontalPager + 相邻图预加载）",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.6/hasutabi-v1.1.6.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.6",
+      "date": "2026-12-22",
+      "items": [
+        "全屏原图灯箱升级为原生 HorizontalPager：点击打开原图后可直接左右丝滑滑动翻看该地点的全部图集，并预加载相邻高清图"
+      ]
+    },
     {
       "version": "v1.1.5",
       "date": "2026-12-22",

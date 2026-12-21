@@ -62,6 +62,13 @@ const FEEDBACK_CAT_LABELS: Record<string, string> = {
 
 const CHANGELOG_ITEMS = [
   {
+    version: 'v1.1.6',
+    date: '2026.12.22',
+    notes: [
+      'Android 全屏原图灯箱支持左右丝滑滑动翻看该地点的全部图集'
+    ]
+  },
+  {
     version: 'v1.1.5',
     date: '2026.12.22',
     notes: [
@@ -611,7 +618,7 @@ export function SettingsModal({
                 >
                   <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
                     <Sparkles className="w-3.5 h-3.5 text-rose-500" />
-                    <span>Hasutabi Web · v1.1.5</span>
+                    <span>Hasutabi Web · v1.1.6</span>
                   </span>
                   <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-rose-600">
                     <span>{fs.changelogTitle}</span>

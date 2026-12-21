@@ -3086,11 +3086,20 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         // Full-Screen Uncropped HD Original Image Lightbox
         // Rendered directly in MainActivity's real Edge-to-Edge window (no Dialog cutout clipping!)
         if (lightboxImages.isNotEmpty()) {
-            val safeIdx = lightboxIndex.coerceIn(0, lightboxImages.lastIndex)
+            val initialSafeIdx = lightboxIndex.coerceIn(0, lightboxImages.lastIndex)
+            val lightboxPagerState = rememberPagerState(
+                initialPage = initialSafeIdx,
+                pageCount = { lightboxImages.size }
+            )
+            val safeIdx = lightboxPagerState.currentPage.coerceIn(0, lightboxImages.lastIndex)
             val currentUrl = lightboxImages[safeIdx]
             val currentSpotId = lightboxSpotId
             val isCurrentFavorite = currentSpotId != null && favoriteIds.contains(currentSpotId)
             var showLightboxActionSheet by remember(safeIdx, lightboxImages) { mutableStateOf(false) }
+
+            LaunchedEffect(lightboxPagerState.currentPage) {
+                lightboxIndex = lightboxPagerState.currentPage
+            }
 
             BackHandler(enabled = true) {
                 if (showLightboxActionSheet) {
@@ -3116,39 +3125,47 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black)
-                    .clickable {
-                        if (showLightboxActionSheet) {
-                            showLightboxActionSheet = false
-                        } else {
-                            lightboxImages = emptyList()
-                        }
-                    }
             ) {
-                // Uncropped HD original image (long-press or top-right ... opens action sheet)
-                RemoteThumbnailImage(
-                    url = currentUrl,
-                    placeholderColor = Color.Transparent,
-                    maxDim = 2048,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding()
-                        .navigationBarsPadding()
-                        .padding(vertical = 64.dp, horizontal = 4.dp)
-                        .combinedClickable(
-                            onClick = {
-                                if (showLightboxActionSheet) {
-                                    showLightboxActionSheet = false
-                                } else {
-                                    lightboxImages = emptyList()
+                // Swipeable HorizontalPager for all HD original photos in the spot's gallery
+                HorizontalPager(
+                    state = lightboxPagerState,
+                    beyondViewportPageCount = 1,
+                    modifier = Modifier.fillMaxSize()
+                ) { pageIdx ->
+                    val pageUrl = lightboxImages.getOrNull(pageIdx).orEmpty()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .combinedClickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {
+                                    if (showLightboxActionSheet) {
+                                        showLightboxActionSheet = false
+                                    } else {
+                                        lightboxImages = emptyList()
+                                    }
+                                },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showLightboxActionSheet = true
                                 }
-                            },
-                            onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showLightboxActionSheet = true
-                            }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        RemoteThumbnailImage(
+                            url = pageUrl,
+                            placeholderColor = Color.Transparent,
+                            maxDim = 2048,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding()
+                                .navigationBarsPadding()
+                                .padding(vertical = 64.dp, horizontal = 4.dp)
                         )
-                )
+                    }
+                }
 
                 // Top bar: Left circular Close (X), optional center counter, Right circular More (...)
                 Box(
@@ -3215,7 +3232,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 if (lightboxImages.size > 1) {
                     Surface(
                         onClick = {
-                            lightboxIndex = (safeIdx - 1 + lightboxImages.size) % lightboxImages.size
+                            val prev = (safeIdx - 1 + lightboxImages.size) % lightboxImages.size
+                            scope.launch { lightboxPagerState.animateScrollToPage(prev) }
                         },
                         shape = CircleShape,
                         color = Color.White.copy(alpha = 0.16f),
@@ -3236,7 +3254,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
 
                     Surface(
                         onClick = {
-                            lightboxIndex = (safeIdx + 1) % lightboxImages.size
+                            val next = (safeIdx + 1) % lightboxImages.size
+                            scope.launch { lightboxPagerState.animateScrollToPage(next) }
                         },
                         shape = CircleShape,
                         color = Color.White.copy(alpha = 0.16f),

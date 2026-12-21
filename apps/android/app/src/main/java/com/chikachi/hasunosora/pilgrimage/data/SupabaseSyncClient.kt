@@ -283,6 +283,13 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.1.6",
+        date = "2026-12-22",
+        items = listOf(
+            "全屏原图灯箱升级为原生 HorizontalPager：点击打开原图后可直接左右丝滑滑动翻看该地点的全部图集，并预加载相邻高清图"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.5",
         date = "2026-12-22",
         items = listOf(
