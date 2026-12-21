@@ -1563,7 +1563,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 },
                 onNavigateSpot = { spot -> openGoogleMaps(context, spot) },
                 onGoExploreMap = { currentTab = BottomTab.MAP },
-                onToggleFavorite = { id -> scope.launch { repository.toggleFavorite(id) } }
+                onToggleFavorite = { id -> scope.launch { repository.toggleFavorite(id) } },
+                strings = strings
             )
         }
 
@@ -2456,7 +2457,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     )
                                     Spacer(Modifier.width(5.dp))
                                     Text(
-                                        text = "圣地对比拼图",
+                                        text = strings.features().compareEntryBtn,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFFBE123C)
@@ -2478,7 +2479,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "勘误 / 闭店反馈",
+                                    text = strings.features().feedbackBtn,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = Color(0xFF475569)
@@ -2548,6 +2549,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             PilgrimageCompareSheet(
                 spot = activeCompare.first,
                 referenceUrls = activeCompare.second,
+                strings = strings,
                 onDismiss = { compareSpot = null }
             )
         }
@@ -2557,6 +2559,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             SpotFeedbackSubmitDialog(
                 spot = activeFeedbackSpot,
                 repository = repository,
+                strings = strings,
                 onDismiss = { feedbackSpot = null }
             )
         }
@@ -2564,6 +2567,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         if (showAdminFeedbackSheet && adminRole != null) {
             AdminFeedbackReviewSheet(
                 repository = repository,
+                strings = strings,
                 onJumpToSpotId = { spotId ->
                     val found = allSpots.find { it.id == spotId }
                     if (found != null) {

@@ -38,6 +38,7 @@ import {
 } from '../lib/supabase';
 import { parseCoordsInput } from '../utils/geo';
 import { useI18n } from '../i18n/LocaleContext';
+import { getFeatureStrings } from '../i18n/featureStrings';
 import { getSpotDescription, getSpotTitle } from '../i18n/translations';
 
 gsap.registerPlugin(useGSAP);
@@ -112,6 +113,7 @@ export function SpotDetailCard({
   onClose
 }: SpotDetailCardProps) {
   const { locale, t } = useI18n();
+  const fs = getFeatureStrings(locale);
   const [copied, setCopied] = useState(false);
   const [editingImage, setEditingImage] = useState(false);
   const [editingFocus, setEditingFocus] = useState(false);
@@ -825,7 +827,7 @@ export function SpotDetailCard({
               className="h-9 px-3 rounded-xl bg-rose-50/80 hover:bg-rose-100/70 border border-rose-200/80 text-rose-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
             >
               <Camera className="w-3.5 h-3.5 shrink-0" />
-              <span>圣地对比拼图</span>
+              <span>{fs.compareEntryBtn}</span>
             </button>
             <button
               type="button"
@@ -839,7 +841,7 @@ export function SpotDetailCard({
               className="h-9 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
             >
               <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span>勘误 / 闭店反馈</span>
+              <span>{fs.feedbackBtn}</span>
             </button>
           </div>
         )}
@@ -920,7 +922,7 @@ export function SpotDetailCard({
               }}
               className="text-slate-500 hover:text-rose-600 font-medium cursor-pointer"
             >
-              勘误反馈
+              {fs.feedbackBtn}
             </button>
             <button
               type="button"

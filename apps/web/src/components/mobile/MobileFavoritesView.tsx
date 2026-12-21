@@ -3,6 +3,7 @@ import { Compass, Sparkles, ChevronRight, Download, X } from 'lucide-react';
 import type { CategoryConfig, Spot } from '../../types';
 import { PLACE_TYPE_META } from '../../constants/basemaps';
 import { useI18n } from '../../i18n/LocaleContext';
+import { getFeatureStrings } from '../../i18n/featureStrings';
 import { getSpotTitle } from '../../i18n/translations';
 import { getMobileStrings } from './mobileStrings';
 
@@ -263,6 +264,7 @@ export function MobileFavoritesView({
   onGoExplore
 }: MobileFavoritesViewProps) {
   const { locale } = useI18n();
+  const fs = getFeatureStrings(locale);
   const ms = getMobileStrings(locale);
   const [subTab, setSubTab] = useState<'favorites' | 'checked'>('favorites');
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
@@ -354,7 +356,7 @@ export function MobileFavoritesView({
           className="px-3 py-1.5 rounded-full bg-white border border-slate-200/80 shadow-xs text-xs font-bold text-slate-700 active:scale-95 transition cursor-pointer inline-flex items-center gap-1"
         >
           <Sparkles className="w-3.5 h-3.5 text-rose-600" />
-          <span>足迹海报</span>
+          <span>{fs.footprintPosterBtn}</span>
         </button>
       </div>
 

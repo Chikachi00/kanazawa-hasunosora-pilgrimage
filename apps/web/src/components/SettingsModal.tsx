@@ -21,6 +21,7 @@ import {
 import type { User } from '@supabase/supabase-js';
 import { BASEMAPS, type BasemapId } from '../constants/basemaps';
 import { useI18n } from '../i18n/LocaleContext';
+import { getFeatureStrings } from '../i18n/featureStrings';
 import { LOCALE_OPTIONS, type Locale, type LocalePref } from '../i18n/translations';
 import {
   fetchRecentSpotEditLogs,
@@ -60,6 +61,14 @@ const FEEDBACK_CAT_LABELS: Record<string, string> = {
 };
 
 const CHANGELOG_ITEMS = [
+  {
+    version: 'v1.1.3',
+    date: '2026.12.21',
+    notes: [
+      'Android 与 Web 双端全量四语适配（简体中文 / 日本語 / English / 한국어）',
+      '手机端 Web 极限帧率优化：限制 WebGL 像素比、移除毛玻璃回读与长列表虚拟化'
+    ]
+  },
   {
     version: 'v1.1.2',
     date: '2026.12.21',
@@ -111,7 +120,8 @@ export function SettingsModal({
   onJumpToSpotId,
   onClose
 }: SettingsModalProps) {
-  const { pref, systemLocale, t, setPref } = useI18n();
+  const { locale, pref, systemLocale, t, setPref } = useI18n();
+  const fs = getFeatureStrings(locale);
   const [view, setView] = useState<SettingsView>('main');
   const [logs, setLogs] = useState<SpotEditLogRow[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
@@ -163,9 +173,9 @@ export function SettingsModal({
     view === 'logs'
       ? t.editLogsTab
       : view === 'feedback'
-        ? '点位勘误反馈审核'
+        ? fs.feedbackReviewTitle
         : view === 'changelog'
-          ? '更新日志'
+          ? fs.changelogTitle
           : t.settingsTitle;
 
   return (
@@ -272,7 +282,7 @@ export function SettingsModal({
                 </div>
               ) : reports.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-[#EAECEF] py-12 text-center text-xs text-slate-400">
-                  暂无用户勘误反馈
+                  {fs.feedbackEmpty}
                 </div>
               ) : (
                 reports.map((rep) => {
@@ -298,7 +308,7 @@ export function SettingsModal({
                               hour: '2-digit',
                               minute: '2-digit'
                             })}
-                            {rep.reporter_email ? ` · ${rep.reporter_email}` : ' · 匿名旅人'}
+                            {rep.reporter_email ? ` · ${rep.reporter_email}` : ` · ${fs.feedbackAnonymous}`}
                           </div>
                         </button>
                         <span
@@ -310,7 +320,7 @@ export function SettingsModal({
                                 : 'bg-amber-50 text-amber-700'
                           }`}
                         >
-                          {FEEDBACK_CAT_LABELS[rep.category] || rep.category}
+                          {fs.feedbackCats[rep.category] || FEEDBACK_CAT_LABELS[rep.category] || rep.category}
                         </span>
                       </div>
 
@@ -327,7 +337,7 @@ export function SettingsModal({
                             className="h-7 px-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <XCircle className="w-3.5 h-3.5" />
-                            <span>忽略</span>
+                            <span>{fs.feedbackDismissBtn}</span>
                           </button>
                           <button
                             type="button"
@@ -336,7 +346,7 @@ export function SettingsModal({
                             className="h-7 px-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>标记已采纳</span>
+                            <span>{fs.feedbackApproveBtn}</span>
                           </button>
                         </div>
                       )}
@@ -363,7 +373,7 @@ export function SettingsModal({
                     <span className="text-xs font-extrabold text-slate-900">{item.version}</span>
                     {idx === 0 && (
                       <span className="px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-600 text-[9.5px] font-bold">
-                        最新
+                        {fs.changelogLatest}
                       </span>
                     )}
                     <span className="text-[10.5px] text-slate-400 ml-auto">{item.date}</span>
@@ -385,15 +395,15 @@ export function SettingsModal({
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-[10px] font-extrabold tracking-wider text-rose-600">
-                      SUPABASE 云同步
+                      {fs.cloudSyncEyebrow}
                     </div>
                     <div className="text-[13px] font-bold text-slate-900 truncate mt-0.5">
-                      {user ? user.email : '当前为本地离线模式'}
+                      {user ? user.email : fs.localOfflineMode}
                     </div>
                   </div>
                   {user ? (
                     <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
-                      已连接
+                      {fs.cloudConnected}
                     </span>
                   ) : null}
                 </div>
@@ -410,7 +420,7 @@ export function SettingsModal({
                         <RefreshCw
                           className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
                         />
-                        <span>{syncStatus === 'syncing' ? '同步中…' : '立即同步云端'}</span>
+                        <span>{syncStatus === 'syncing' ? fs.syncingBtn : fs.syncNowBtn}</span>
                       </button>
                       {onSignOut && (
                         <button
@@ -419,7 +429,7 @@ export function SettingsModal({
                           className="h-9 px-3.5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <LogOut className="w-3.5 h-3.5" />
-                          <span>退出</span>
+                          <span>{fs.signOutBtn}</span>
                         </button>
                       )}
                     </>
@@ -434,7 +444,7 @@ export function SettingsModal({
                         className="w-full h-9 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <LogIn className="w-3.5 h-3.5" />
-                        <span>登录同步打卡与收藏</span>
+                        <span>{fs.signInSyncBtn}</span>
                       </button>
                     )
                   )}
@@ -455,7 +465,7 @@ export function SettingsModal({
                     <div className="min-w-0">
                       <div className="text-[13px] font-bold text-slate-900">{t.editLogsTab}</div>
                       <div className="text-[10.5px] text-slate-400 truncate">
-                        查看协作者对点位图库与坐标的修改记录
+                        {fs.editLogsHint}
                       </div>
                     </div>
                   </div>
@@ -473,9 +483,9 @@ export function SettingsModal({
                         <Flag className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[13px] font-bold text-slate-900">点位勘误反馈审核</div>
+                        <div className="text-[13px] font-bold text-slate-900">{fs.feedbackReviewTitle}</div>
                         <div className="text-[10.5px] text-slate-400 truncate">
-                          处理用户提交的闭店、定休与坐标纠错
+                          {fs.feedbackReviewHint}
                         </div>
                       </div>
                     </div>
@@ -571,7 +581,7 @@ export function SettingsModal({
                   rel="noopener noreferrer"
                   className="w-full px-4 py-2.5 flex items-center justify-between text-xs hover:bg-slate-50/70 transition"
                 >
-                  <span className="font-semibold text-slate-700">GitHub 开源仓库</span>
+                  <span className="font-semibold text-slate-700">{fs.githubRepoTitle}</span>
                   <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
                     <span>Chikachi00</span>
                     <ExternalLink className="w-3 h-3" />
@@ -584,10 +594,10 @@ export function SettingsModal({
                 >
                   <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
                     <Sparkles className="w-3.5 h-3.5 text-rose-500" />
-                    <span>Hasutabi Web · v1.1.2</span>
+                    <span>Hasutabi Web · v1.1.3</span>
                   </span>
                   <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-rose-600">
-                    <span>更新日志</span>
+                    <span>{fs.changelogTitle}</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </span>
                 </button>

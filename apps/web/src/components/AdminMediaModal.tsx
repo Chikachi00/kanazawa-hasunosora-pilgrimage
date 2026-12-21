@@ -30,6 +30,8 @@ import {
   type SpotMediaOverride
 } from '../lib/supabase';
 import { useI18n } from '../i18n/LocaleContext';
+import { getFeatureStrings } from '../i18n/featureStrings';
+import { getSpotTitle } from '../i18n/translations';
 
 interface AdminMediaModalProps {
   spots: Spot[];
@@ -56,7 +58,8 @@ export function AdminMediaModal({
   onJumpToSpot,
   onClose
 }: AdminMediaModalProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const fs = getFeatureStrings(locale);
   const [activeTab, setActiveTab] = useState<'media' | 'team'>(isOwner ? initialTab : 'media');
   const [query, setQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'overridden' | 'default'>('all');
@@ -275,12 +278,12 @@ export function AdminMediaModal({
         <div className="px-4 sm:px-5 pt-2 sm:pt-4 pb-3 flex items-start justify-between gap-2 shrink-0">
           <div className="min-w-0 flex-1">
             <h2 className="text-[19px] font-extrabold text-slate-900 tracking-tight truncate">
-              {activeTab === 'team' ? '协作者与申请管理' : '全站图库管理'}
+              {activeTab === 'team' ? fs.collabTitle : fs.galleryTitle}
             </h2>
             <p className="text-[11.5px] text-slate-500 mt-0.5 truncate">
               {activeTab === 'team'
-                ? '审核协作者申请，或通过邮箱直接授权与移除'
-                : `已上传高清图 ${overriddenCount} / ${spots.length} 处 · 点击点位即可加图/改图`}
+                ? fs.collabSub
+                : fs.gallerySub(overriddenCount, spots.length)}
             </p>
           </div>
 
@@ -329,7 +332,7 @@ export function AdminMediaModal({
                 }`}
               >
                 <Images className="w-3.5 h-3.5" />
-                <span>图库管理</span>
+                <span>{fs.tabGallery}</span>
               </button>
               <button
                 type="button"
@@ -342,7 +345,7 @@ export function AdminMediaModal({
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
-                <span>协作者管理</span>
+                <span>{fs.tabCollab}</span>
                 {pendingRequests.length > 0 && (
                   <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-bold">
                     {pendingRequests.length}
@@ -374,7 +377,7 @@ export function AdminMediaModal({
               <div className="bg-white rounded-2xl border border-amber-200/80 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-extrabold text-amber-800">
-                    待审核申请 ({pendingRequests.length})
+                    {fs.pendingRequests(pendingRequests.length)}
                   </span>
                   <span className="text-[10.5px] text-amber-600">通过后自动授予编辑权限</span>
                 </div>
@@ -400,7 +403,7 @@ export function AdminMediaModal({
                           onClick={() => void handleApproveRequest(req)}
                           className="h-8 px-3 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
                         >
-                          通过授权
+                          {fs.approveBtn}
                         </button>
                         <button
                           type="button"
@@ -408,7 +411,7 @@ export function AdminMediaModal({
                           onClick={() => void handleRejectRequest(req)}
                           className="h-8 px-3 rounded-full bg-white border border-slate-200 text-slate-600 hover:text-rose-600 text-[11px] font-semibold cursor-pointer"
                         >
-                          拒绝
+                          {fs.rejectBtn}
                         </button>
                       </div>
                     </div>
@@ -422,13 +425,13 @@ export function AdminMediaModal({
               onSubmit={handleInviteCollaborator}
               className="bg-white rounded-2xl border border-[#EAECEF] p-4 space-y-2.5"
             >
-              <div className="text-[13px] font-extrabold text-slate-900">直接添加协作者</div>
+              <div className="text-[13px] font-extrabold text-slate-900">{fs.directAddCollab}</div>
               <input
                 type="email"
                 required
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
-                placeholder="对方登录邮箱（例如 xxx@gmail.com）"
+                placeholder={fs.collabEmailPlaceholder}
                 className="w-full h-10 px-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200/90 text-xs text-slate-900 outline-none focus:border-rose-500 focus:bg-white transition"
               />
               <div className="flex items-center gap-2">
@@ -436,7 +439,7 @@ export function AdminMediaModal({
                   type="text"
                   value={inviteNote}
                   onChange={(e) => setInviteNote(e.target.value)}
-                  placeholder="备注（可选）"
+                  placeholder={fs.collabNotePlaceholder}
                   className="flex-1 h-10 px-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200/90 text-xs text-slate-900 outline-none focus:border-rose-500 focus:bg-white transition"
                 />
                 <button
@@ -449,7 +452,7 @@ export function AdminMediaModal({
                   ) : (
                     <UserPlus className="w-3.5 h-3.5" />
                   )}
-                  <span>添加</span>
+                  <span>{fs.addBtn}</span>
                 </button>
               </div>
             </form>
@@ -457,7 +460,7 @@ export function AdminMediaModal({
             {/* Current Members Grouped White Card */}
             <div className="space-y-2">
               <div className="px-1 text-xs font-extrabold text-slate-700">
-                当前成员 ({members.length})
+                {fs.currentMembers(members.length)}
               </div>
               {loadingMembers ? (
                 <div className="bg-white rounded-2xl border border-[#EAECEF] py-10 flex items-center justify-center gap-2 text-xs text-slate-400">
@@ -479,12 +482,12 @@ export function AdminMediaModal({
                           {m.role === 'owner' ? (
                             <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shrink-0">
                               <Sparkles className="w-2.5 h-2.5" />
-                              <span>开发者</span>
+                              <span>{fs.devBadgeShort}</span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold shrink-0">
                               <Sparkles className="w-2.5 h-2.5" />
-                              <span>协作者</span>
+                              <span>{fs.editorBadgeShort}</span>
                             </span>
                           )}
                         </div>
@@ -524,7 +527,7 @@ export function AdminMediaModal({
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="搜索点位名称、日语名或卡面…"
+                  placeholder={fs.searchSpotPlaceholder}
                   className="w-full bg-transparent text-xs text-slate-900 outline-none"
                 />
                 {query && (
@@ -550,9 +553,9 @@ export function AdminMediaModal({
                 />
                 {(
                   [
-                    ['all', `全部 (${spots.length})`],
-                    ['overridden', `已传图 (${overriddenCount})`],
-                    ['default', `待补图 (${spots.length - overriddenCount})`]
+                    ['all', fs.filterAll(spots.length)],
+                    ['overridden', fs.filterUploaded(overriddenCount)],
+                    ['default', fs.filterMissing(spots.length - overriddenCount)]
                   ] as const
                 ).map(([key, label]) => (
                   <button
@@ -579,7 +582,7 @@ export function AdminMediaModal({
                       : 'bg-white border border-[#EAECEF] text-slate-600'
                   }`}
                 >
-                  全部分类
+                  {fs.allCategories}
                 </button>
                 {categories.map((cat) => (
                   <button
@@ -593,7 +596,7 @@ export function AdminMediaModal({
                     }`}
                     style={categoryFilter === cat.id ? { backgroundColor: cat.color } : undefined}
                   >
-                    {cat.label}
+                    {t.categories[cat.id]?.label ?? cat.label}
                   </button>
                 ))}
               </div>
@@ -682,7 +685,7 @@ export function AdminMediaModal({
                         }}
                       >
                         <div className="text-[13.5px] font-bold text-slate-900 truncate">
-                          {spot.nameZh || spot.nameJa}
+                          {getSpotTitle(spot, locale)}
                         </div>
                         <div className="text-[11px] text-slate-400 truncate mt-0.5">
                           {spot.nameJa}
@@ -698,11 +701,11 @@ export function AdminMediaModal({
                               : 'bg-amber-50 text-amber-700'
                           }`}
                         >
-                          {hasOverride ? `${galleryCount} 张` : '待补图'}
+                          {hasOverride ? fs.photosCount(galleryCount) : fs.missingPhotoBadge}
                         </span>
 
                         <label
-                          title={hasOverride ? '追加传图' : '本地传图'}
+                          title={fs.uploadBtn}
                           className={`h-8 px-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition ${
                             isBusy ? 'opacity-60 pointer-events-none' : ''
                           }`}
@@ -712,7 +715,7 @@ export function AdminMediaModal({
                           ) : (
                             <Upload className="w-3.5 h-3.5" />
                           )}
-                          <span className="hidden sm:inline">传图</span>
+                          <span className="hidden sm:inline">{fs.uploadBtn}</span>
                           <input
                             type="file"
                             multiple

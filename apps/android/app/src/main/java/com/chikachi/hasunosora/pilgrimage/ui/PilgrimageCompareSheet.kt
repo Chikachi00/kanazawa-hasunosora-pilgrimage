@@ -577,11 +577,20 @@ private suspend fun saveCompareBitmapToGallery(context: Context, bmp: Bitmap): R
         }
     }
 
+private fun WatermarkStyle.localizedLabel(fs: FeatureStrings): String = when (this) {
+    WatermarkStyle.MINIMAL -> fs.wmMinimal
+    WatermarkStyle.FILM -> fs.wmFilm
+    WatermarkStyle.WASHI -> fs.wmWashi
+    WatermarkStyle.FULL_BLEED -> fs.wmFullBleed
+    WatermarkStyle.NONE -> fs.wmNone
+}
+
 @Composable
 private fun InteractiveComparePhotoSlot(
     bitmap: Bitmap?,
     loading: Boolean,
     placeholderText: String,
+    resetLabel: String = "重置",
     cornerRadiusDp: androidx.compose.ui.unit.Dp,
     slotWidthPx: Float,
     slotHeightPx: Float,
@@ -734,7 +743,7 @@ private fun InteractiveComparePhotoSlot(
                 }
             ) {
                 Text(
-                    text = "重置",
+                    text = resetLabel,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -750,8 +759,10 @@ private fun InteractiveComparePhotoSlot(
 fun PilgrimageCompareSheet(
     spot: Spot,
     referenceUrls: List<String>,
+    strings: AppStrings = resolveAppStrings("auto"),
     onDismiss: () -> Unit
 ) {
+    val fs = remember(strings.code) { strings.features() }
     val context = LocalContext.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -834,13 +845,13 @@ fun PilgrimageCompareSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "圣地实景对比拼图",
+                        text = fs.compareTitle,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFF0F172A)
                     )
                     Text(
-                        text = "${spot.nameZh.ifBlank { spot.nameJa }} · 双指可缩放拖动",
+                        text = "${spot.localizedTitle(strings.code)} · ${fs.compareHint}",
                         fontSize = 11.sp,
                         color = Color(0xFF64748B),
                         maxLines = 1,
@@ -880,7 +891,7 @@ fun PilgrimageCompareSheet(
                                 }
                         ) {}
                         Row(modifier = Modifier.fillMaxSize()) {
-                            listOf("上下", "左右", "叠图").forEachIndexed { idx, lbl ->
+                            listOf(fs.compareModeVertical, fs.compareModeHorizontal, fs.compareModeOverlay).forEachIndexed { idx, lbl ->
                                 val active = layoutMode == idx
                                 val txtColor by animateColorAsState(
                                     targetValue = if (active) Color(0xFF0F172A) else Color(0xFF64748B),
@@ -1081,7 +1092,8 @@ fun PilgrimageCompareSheet(
                                 InteractiveComparePhotoSlot(
                                     bitmap = userBitmap,
                                     loading = false,
-                                    placeholderText = if (layoutMode == 2) "先导入你的实景照以叠加原图" else "点击导入你的实景照片",
+                                    placeholderText = if (layoutMode == 2) fs.compareTapToOverlay else fs.compareTapToImport,
+                                    resetLabel = fs.compareReset,
                                     cornerRadiusDp = safeCorner,
                                     slotWidthPx = with(density) { animUserW.coerceAtLeast(1.dp).toPx() },
                                     slotHeightPx = with(density) { animUserH.coerceAtLeast(1.dp).toPx() },
@@ -1110,7 +1122,8 @@ fun PilgrimageCompareSheet(
                                 InteractiveComparePhotoSlot(
                                     bitmap = refBitmap,
                                     loading = loadingRef,
-                                    placeholderText = "圣地原图",
+                                    placeholderText = "Ref",
+                                    resetLabel = fs.compareReset,
                                     cornerRadiusDp = safeCorner,
                                     slotWidthPx = with(density) { animRefW.coerceAtLeast(1.dp).toPx() },
                                     slotHeightPx = with(density) { animRefH.coerceAtLeast(1.dp).toPx() },
@@ -1396,7 +1409,7 @@ fun PilgrimageCompareSheet(
                         .padding(horizontal = 2.dp)
                 ) {
                     Text(
-                        text = "原图叠层 ${(overlayAlpha * 100).toInt()}%",
+                        text = "${fs.compareOverlayAlpha} ${(overlayAlpha * 100).toInt()}%",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF64748B)
@@ -1446,7 +1459,7 @@ fun PilgrimageCompareSheet(
                         }
                     ) {
                         Text(
-                            text = style.label,
+                            text = style.localizedLabel(fs),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = pillText,
@@ -1483,7 +1496,7 @@ fun PilgrimageCompareSheet(
                     ) {
                         Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = Color(0xFF334155), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("相册导入照片", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                        Text(fs.comparePickPhoto, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                     }
                 }
 
@@ -1515,7 +1528,7 @@ fun PilgrimageCompareSheet(
                     ) {
                         Icon(Icons.Default.CameraAlt, contentDescription = null, tint = Color(0xFF334155), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("现场拍一张", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                        Text(fs.compareTakePhoto, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
                     }
                 }
             }
@@ -1543,10 +1556,10 @@ fun PilgrimageCompareSheet(
                         val res = saveCompareBitmapToGallery(context, rendered)
                         exporting = false
                         res.onSuccess {
-                            Toast.makeText(context, "对比拼图已保存至 Pictures/Hasutabi！", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, fs.compareSavedToast, Toast.LENGTH_LONG).show()
                             onDismiss()
                         }.onFailure { err ->
-                            Toast.makeText(context, "保存失败：${err.message}", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, "${fs.compareSaveFailPrefix}${err.message}", Toast.LENGTH_LONG).show()
                         }
                     }
                 },
@@ -1562,7 +1575,7 @@ fun PilgrimageCompareSheet(
                 } else {
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("保存高清对比拼图到相册", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(fs.compareSaveBtn, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

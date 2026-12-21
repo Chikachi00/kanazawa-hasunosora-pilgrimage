@@ -1,10 +1,18 @@
 {
-  "versionName": "1.1.2",
-  "versionCode": 18,
-  "releaseNotes": "修复 Android 端圣地对比拼图点击「满幅浮层」水印闪退问题；手机端 Web 全面对齐 App 端 D2 详情页、精简「我的」页、收藏顶栏与图库/协作者弹窗",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.2/hasutabi-v1.1.2.apk",
+  "versionName": "1.1.3",
+  "versionCode": 19,
+  "releaseNotes": "Android 与 Web 双端全量四语适配（中/日/英/韩），覆盖圣地对比拼图、5款水印、离线底图、勘误反馈审核与图库/协作者管理",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.3/hasutabi-v1.1.3.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.3",
+      "date": "2026-12-21",
+      "items": [
+        "Android 与 Web 双端完成全量四语适配（简体中文 / 日本語 / English / 한국어），覆盖圣地对比拼图、5 款水印、离线底图、勘误反馈与管理后台",
+        "手机端 Web 极限帧率优化：限制 WebGL 像素比、移除地图毛玻璃回读并启用列表原生虚拟化"
+      ]
+    },
     {
       "version": "v1.1.2",
       "date": "2026-12-21",

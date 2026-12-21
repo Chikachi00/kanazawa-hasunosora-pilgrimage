@@ -69,8 +69,10 @@ private fun feedbackCategoryLabel(code: String): String =
 fun SpotFeedbackSubmitDialog(
     spot: Spot,
     repository: PilgrimageRepository,
+    strings: AppStrings = resolveAppStrings("auto"),
     onDismiss: () -> Unit
 ) {
+    val fs = remember(strings.code) { strings.features() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selectedCategory by remember { mutableStateOf("hours_changed") }
@@ -84,13 +86,13 @@ fun SpotFeedbackSubmitDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "点位勘误 / 闭店反馈",
+                    text = fs.feedbackTitle,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0F172A)
                 )
                 Text(
-                    text = spot.nameZh.ifBlank { spot.nameJa },
+                    text = spot.localizedTitle(strings.code),
                     fontSize = 12.sp,
                     color = Color(0xFF64748B),
                     maxLines = 1,
@@ -104,7 +106,8 @@ fun SpotFeedbackSubmitDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    FEEDBACK_CATEGORIES.forEach { (code, label) ->
+                    FEEDBACK_CATEGORIES.forEach { (code, fallback) ->
+                        val label = fs.feedbackCats[code] ?: fallback
                         val active = selectedCategory == code
                         Surface(
                             onClick = { selectedCategory = code },
@@ -140,7 +143,7 @@ fun SpotFeedbackSubmitDialog(
                     ) {
                         if (detail.isEmpty()) {
                             Text(
-                                text = "请补充具体情况（如：新营业时间、周三改定休、已搬迁至…）",
+                                text = fs.feedbackPlaceholder,
                                 fontSize = 12.sp,
                                 color = Color(0xFF94A3B8)
                             )
@@ -169,10 +172,10 @@ fun SpotFeedbackSubmitDialog(
                         )
                         submitting = false
                         res.onSuccess {
-                            Toast.makeText(context, "感谢反馈！管理员审核后会及时更新", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, fs.feedbackSubmittedToast, Toast.LENGTH_LONG).show()
                             onDismiss()
                         }.onFailure { err ->
-                            Toast.makeText(context, err.message ?: "提交失败", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, err.message ?: "Error", Toast.LENGTH_LONG).show()
                         }
                     }
                 },
@@ -183,13 +186,13 @@ fun SpotFeedbackSubmitDialog(
                 if (submitting) {
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
                 } else {
-                    Text("提交反馈", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(fs.feedbackSubmitBtn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消", color = Color(0xFF64748B))
+                Text(strings.cancelBtn, color = Color(0xFF64748B))
             }
         }
     )
@@ -199,9 +202,11 @@ fun SpotFeedbackSubmitDialog(
 @Composable
 fun AdminFeedbackReviewSheet(
     repository: PilgrimageRepository,
+    strings: AppStrings = resolveAppStrings("auto"),
     onJumpToSpotId: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val fs = remember(strings.code) { strings.features() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -235,13 +240,13 @@ fun AdminFeedbackReviewSheet(
             val pendingCount = reports.count { it.status == "pending" }
             Column {
                 Text(
-                    text = "点位勘误反馈审核",
+                    text = fs.feedbackReviewTitle,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = Color(0xFF0F172A)
                 )
                 Text(
-                    text = "待处理 $pendingCount 条 · 点击点位可直接飞去地图核对修改",
+                    text = "${fs.feedbackReviewHint} ($pendingCount)",
                     fontSize = 12.sp,
                     color = Color(0xFF64748B)
                 )
@@ -269,7 +274,7 @@ fun AdminFeedbackReviewSheet(
                             .padding(vertical = 40.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("暂无用户提交的勘误反馈", fontSize = 13.sp, color = Color(0xFF94A3B8))
+                        Text(fs.feedbackEmpty, fontSize = 13.sp, color = Color(0xFF94A3B8))
                     }
                 }
             } else {

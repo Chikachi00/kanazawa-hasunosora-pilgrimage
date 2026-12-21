@@ -1784,7 +1784,7 @@ fun ProfileTabScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "点位勘误反馈审核",
+                                        text = strings.features().feedbackReviewTitle,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color(0xFF0F172A),
@@ -1833,17 +1833,18 @@ fun ProfileTabScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
+                                        val fsOffline = strings.features()
                                         Text(
-                                            text = "金泽离线矢量底图",
+                                            text = fsOffline.offlineMapTitle,
                                             fontSize = 13.5.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = Color(0xFF0F172A)
                                         )
                                         Text(
                                             text = when (val st = offlineMapState) {
-                                                is OfflineMapState.NotDownloaded -> "约 20 MB · 进山/地下弱网秒开"
-                                                is OfflineMapState.Downloading -> "正在缓存 ${st.progressPct}% (${"%.1f".format(st.sizeMb)} MB)"
-                                                is OfflineMapState.Downloaded -> "已离线缓存 ${"%.1f".format(st.sizeMb)} MB"
+                                                is OfflineMapState.NotDownloaded -> fsOffline.offlineMapHint
+                                                is OfflineMapState.Downloading -> "${st.progressPct}% (${"%.1f".format(st.sizeMb)} MB)"
+                                                is OfflineMapState.Downloaded -> "${fsOffline.offlineMapReady} · ${"%.1f".format(st.sizeMb)} MB"
                                                 is OfflineMapState.Error -> st.message
                                             },
                                             fontSize = 11.sp,
@@ -1871,7 +1872,7 @@ fun ProfileTabScreen(
                                                 color = Color(0xFFF1F5F9)
                                             ) {
                                                 Text(
-                                                    text = "清理",
+                                                    text = strings.features().offlineMapClearBtn,
                                                     fontSize = 11.5.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = Color(0xFF64748B),
@@ -1886,7 +1887,7 @@ fun ProfileTabScreen(
                                                 color = Color(0xFFFFF1F2)
                                             ) {
                                                 Text(
-                                                    text = "下载",
+                                                    text = strings.features().offlineMapDownloadBtn,
                                                     fontSize = 11.5.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = Color(0xFFE11D48),

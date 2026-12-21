@@ -13,6 +13,7 @@ import type { User } from '@supabase/supabase-js';
 import type { CategoryConfig, SourceTagId, Spot } from '../../types';
 import type { AdminRole, UserProfile } from '../../lib/supabase';
 import { useI18n } from '../../i18n/LocaleContext';
+import { getFeatureStrings } from '../../i18n/featureStrings';
 import { getMobileStrings, getTodayWeekdayCode } from './mobileStrings';
 
 interface MobileProfileViewProps {
@@ -50,6 +51,7 @@ export function MobileProfileView({
   onFilterCategoryOnMap
 }: MobileProfileViewProps) {
   const { locale, t } = useI18n();
+  const fs = getFeatureStrings(locale);
   const ms = getMobileStrings(locale);
   const isAdmin = adminRole !== null;
 
@@ -104,7 +106,7 @@ export function MobileProfileView({
               className="h-9 px-3 rounded-full bg-indigo-50 border border-indigo-200/80 text-indigo-700 text-[11px] font-bold inline-flex items-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer"
             >
               <Users className="w-3.5 h-3.5 text-indigo-600" />
-              <span>管理协作者</span>
+              <span>{fs.manageCollabBtn}</span>
             </button>
           )}
           <button

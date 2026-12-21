@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, ImagePlus, Camera, Download, Loader2 } from 'lucide-react';
 import type { Spot } from '../types';
+import { useI18n } from '../i18n/LocaleContext';
+import { getFeatureStrings } from '../i18n/featureStrings';
+import { getSpotTitle } from '../i18n/translations';
 
 type WatermarkStyle = 'minimal' | 'film' | 'washi' | 'fullbleed' | 'none';
 
@@ -343,6 +346,7 @@ interface InteractiveSlotProps {
   imgObj: HTMLImageElement | null;
   loading?: boolean;
   placeholder: string;
+  resetLabel?: string;
   transform: CropTransform;
   onChange: (next: CropTransform) => void;
   onEmptyClick?: () => void;
@@ -355,6 +359,7 @@ function InteractivePhotoSlot({
   imgObj,
   loading,
   placeholder,
+  resetLabel = '重置',
   transform,
   onChange,
   onEmptyClick,
@@ -517,7 +522,7 @@ function InteractivePhotoSlot({
           }}
           className="absolute top-1.5 right-1.5 z-10 px-2 py-0.5 rounded-full bg-slate-900/70 text-white text-[10px] font-bold cursor-pointer"
         >
-          重置
+          {resetLabel}
         </button>
       )}
     </div>
@@ -535,6 +540,16 @@ export function PilgrimageCompareModal({
   referenceUrls,
   onClose
 }: PilgrimageCompareModalProps) {
+  const { locale } = useI18n();
+  const fs = getFeatureStrings(locale);
+  const localizedSpotTitle = getSpotTitle(spot, locale);
+  const wmLabels: Record<WatermarkStyle, string> = {
+    minimal: fs.wmMinimal,
+    film: fs.wmFilm,
+    washi: fs.wmWashi,
+    fullbleed: fs.wmFullBleed,
+    none: fs.wmNone
+  };
   const [selectedRefIdx, setSelectedRefIdx] = useState(0);
   const [layoutMode, setLayoutMode] = useState<0 | 1 | 2>(0);
   const [wmStyle, setWmStyle] = useState<WatermarkStyle>('minimal');
@@ -614,7 +629,7 @@ export function PilgrimageCompareModal({
       setUserTransform(DEFAULT_TRANSFORM);
     } catch {
       URL.revokeObjectURL(objUrl);
-      setToastMsg('读取照片失败，请重试');
+      setToastMsg(fs.compareLoadFail);
     }
   };
 
@@ -643,7 +658,7 @@ export function PilgrimageCompareModal({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
-      setToastMsg('高清对比拼图已保存！');
+      setToastMsg(fs.compareSavedToast);
     } catch (err) {
       setToastMsg(err instanceof Error ? err.message : '导出失败，请重试');
     } finally {
@@ -705,10 +720,10 @@ export function PilgrimageCompareModal({
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="text-[17px] font-extrabold text-slate-900 truncate">
-                圣地实景对比拼图
+                {fs.compareTitle}
               </div>
               <div className="text-[11px] text-slate-500 truncate">
-                {spot.nameZh || spot.nameJa} · 双指缩放拖动对齐
+                {localizedSpotTitle} · {fs.compareHint}
               </div>
             </div>
 
@@ -721,7 +736,7 @@ export function PilgrimageCompareModal({
                   transition: 'transform 0.38s cubic-bezier(0.22, 1.18, 0.36, 1)'
                 }}
               />
-              {(['上下', '左右', '叠图'] as const).map((lbl, idx) => (
+              {[fs.compareModeVertical, fs.compareModeHorizontal, fs.compareModeOverlay].map((lbl, idx) => (
                 <button
                   key={lbl}
                   type="button"
@@ -815,7 +830,8 @@ export function PilgrimageCompareModal({
                 <InteractivePhotoSlot
                   src={userPreviewUrl}
                   imgObj={userImgObj}
-                  placeholder={layoutMode === 2 ? '先导入你的实景照以叠加原图' : '点击导入你的实景照片'}
+                  placeholder={layoutMode === 2 ? fs.compareTapToOverlay : fs.compareTapToImport}
+                  resetLabel={fs.compareReset}
                   transform={userTransform}
                   onChange={setUserTransform}
                   onEmptyClick={() => galleryInputRef.current?.click()}
@@ -837,7 +853,8 @@ export function PilgrimageCompareModal({
                   src={activeRefUrl || null}
                   imgObj={refImgObj}
                   loading={loadingRef}
-                  placeholder="圣地原图"
+                  placeholder="Ref"
+                  resetLabel={fs.compareReset}
                   transform={refTransform}
                   onChange={setRefTransform}
                   className={`absolute top-0 left-0 z-2 ${
@@ -953,7 +970,7 @@ export function PilgrimageCompareModal({
           {layoutMode === 2 && (
             <div className="flex items-center gap-2.5 px-1">
               <span className="text-[11px] font-semibold text-slate-500 shrink-0">
-                原图叠层 {Math.round(overlayAlpha * 100)}%
+                {fs.compareOverlayAlpha} {Math.round(overlayAlpha * 100)}%
               </span>
               <input
                 type="range"
@@ -982,7 +999,7 @@ export function PilgrimageCompareModal({
                       : 'bg-white text-slate-600 border-[#EAECEF]'
                   }`}
                 >
-                  {opt.label}
+                  {wmLabels[opt.id]}
                 </button>
               );
             })}
@@ -1019,7 +1036,7 @@ export function PilgrimageCompareModal({
               className="h-10 rounded-xl bg-white border border-[#EAECEF] text-slate-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
             >
               <ImagePlus className="w-4 h-4 text-slate-600" />
-              <span>相册导入照片</span>
+              <span>{fs.comparePickPhoto}</span>
             </button>
             <button
               type="button"
@@ -1027,7 +1044,7 @@ export function PilgrimageCompareModal({
               className="h-10 rounded-xl bg-white border border-[#EAECEF] text-slate-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
             >
               <Camera className="w-4 h-4 text-slate-600" />
-              <span>现场拍一张</span>
+              <span>{fs.compareTakePhoto}</span>
             </button>
           </div>
 
@@ -1049,7 +1066,7 @@ export function PilgrimageCompareModal({
             ) : (
               <Download className="w-4 h-4" />
             )}
-            <span>保存高清对比拼图</span>
+            <span>{fs.compareSaveBtn}</span>
           </button>
         </div>
       </div>

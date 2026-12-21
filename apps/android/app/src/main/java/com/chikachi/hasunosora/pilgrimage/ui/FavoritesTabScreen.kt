@@ -89,7 +89,8 @@ fun FavoritesTabScreen(
     onJumpToSpotOnMap: (Spot) -> Unit,
     onNavigateSpot: (Spot) -> Unit,
     onGoExploreMap: () -> Unit,
-    onToggleFavorite: (String) -> Unit
+    onToggleFavorite: (String) -> Unit,
+    strings: AppStrings = resolveAppStrings("auto")
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -205,7 +206,7 @@ fun FavoritesTabScreen(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "足迹海报",
+                        text = strings.features().footprintPosterBtn,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF334155)

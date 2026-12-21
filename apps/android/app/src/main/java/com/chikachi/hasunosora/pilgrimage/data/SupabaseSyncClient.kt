@@ -283,6 +283,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.1.3",
+        date = "2026-12-21",
+        items = listOf(
+            "Android 与 Web 双端完成全量四语适配（简体中文 / 日本語 / English / 한국어），覆盖圣地对比拼图、5 款水印、离线底图、勘误反馈与管理后台",
+            "手机端 Web 极限帧率优化：限制 WebGL 像素比、移除地图毛玻璃回读并启用列表原生虚拟化"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.2",
         date = "2026-12-21",
         items = listOf(
