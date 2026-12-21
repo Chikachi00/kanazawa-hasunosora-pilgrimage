@@ -252,6 +252,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.0.13",
+        date = "2026-12-21",
+        items = listOf(
+            "「收藏」页恢复大号醒目标题（24sp）与玫瑰红指示线，并与右侧「足迹海报」底边严格水平对齐",
+            "每行地点卡片拉高至统一宽敞 90dp，同步放大缩略图（76×56）与店名字号（15sp）"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.0.12",
         date = "2026-12-21",
         items = listOf(

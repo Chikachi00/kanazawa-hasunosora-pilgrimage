@@ -1,10 +1,18 @@
 {
-  "versionName": "1.0.12",
-  "versionCode": 14,
-  "releaseNotes": "精修「收藏」页：底色严格对齐 #F7F7F5、固定 74dp 统一行高、顶栏严格水平居中、右侧回归极简淡灰箭头 ›",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.12/hasutabi-v1.0.12.apk",
+  "versionName": "1.0.13",
+  "versionCode": 15,
+  "releaseNotes": "「收藏」页恢复大号醒目标题（24sp）与玫瑰红底线并严格底边对齐「足迹海报」，每行卡片拉高至宽敞统一的 90dp + 76×56 大缩略图",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.13/hasutabi-v1.0.13.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.0.13",
+      "date": "2026-12-21",
+      "items": [
+        "「收藏」页恢复大号醒目标题（24sp）与玫瑰红指示线，并与右侧「足迹海报」底边严格水平对齐",
+        "每行地点卡片拉高至统一宽敞 90dp，同步放大缩略图（76×56）与店名字号（15sp）"
+      ]
+    },
     {
       "version": "v1.0.12",
       "date": "2026-12-21",

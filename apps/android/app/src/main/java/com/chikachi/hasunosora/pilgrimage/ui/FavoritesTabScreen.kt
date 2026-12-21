@@ -105,17 +105,17 @@ fun FavoritesTabScreen(
             .background(Color(0xFFF7F7F5))
             .statusBarsPadding()
     ) {
-        // Single-Row Top Bar: Strictly Center-Aligned Title-Tabs ("想去 2" | "已打卡 1") + "足迹海报" Pill
+        // Single-Row Top Bar: Bold Large Title-Tabs (24sp) + Red Underline strictly BOTTOM-ALIGNED with "足迹海报" Pill
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Bottom
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(18.dp)
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 val tabs = listOf(
                     "想去" to favoriteIds.size,
@@ -129,11 +129,11 @@ fun FavoritesTabScreen(
                         label = "favTabTitleColor"
                     )
                     val titleSize by animateFloatAsState(
-                        targetValue = if (selected) 21f else 16f,
+                        targetValue = if (selected) 24f else 17f,
                         animationSpec = spring(dampingRatio = 0.80f, stiffness = 400f),
                         label = "favTabTitleSize"
                     )
-                    Row(
+                    Column(
                         modifier = Modifier
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -144,24 +144,36 @@ fun FavoritesTabScreen(
                                     mode = idx
                                 }
                             },
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalAlignment = Alignment.Start
                     ) {
-                        Text(
-                            text = label,
-                            fontSize = titleSize.sp,
-                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
-                            color = titleColor
-                        )
-                        if (count > 0) {
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
-                                text = count.toString(),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (selected) Color(0xFFE11D48) else Color(0xFF94A3B8),
-                                modifier = Modifier.padding(bottom = 2.dp)
+                                text = label,
+                                fontSize = titleSize.sp,
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                color = titleColor
                             )
+                            if (count > 0) {
+                                Text(
+                                    text = count.toString(),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) Color(0xFFE11D48) else Color(0xFF94A3B8),
+                                    modifier = Modifier.padding(bottom = 3.dp)
+                                )
+                            }
                         }
+                        Spacer(Modifier.height(5.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(if (selected) 28.dp else 0.dp)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (selected) Color(0xFFE11D48) else Color.Transparent)
+                        )
                     }
                 }
             }
@@ -296,42 +308,42 @@ fun FavoritesTabScreen(
                                         )
                                     }
 
-                                    // Uniform 74dp row height + A1+ minimal right chevron (matches Closed Days sheet)
+                                    // Spacious & uniform 90dp row height + larger 76x56 thumbnail + bold 15sp title
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(74.dp)
+                                            .height(90.dp)
                                             .clickable { onJumpToSpotOnMap(spot) }
-                                            .padding(horizontal = 12.dp),
+                                            .padding(horizontal = 14.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(11.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(13.dp)
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .width(62.dp)
-                                                .height(46.dp)
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .width(76.dp)
+                                                .height(56.dp)
+                                                .clip(RoundedCornerShape(12.dp))
                                                 .background(Color(0xFFF1F5F9))
                                         ) {
                                             RemoteThumbnailImage(
                                                 url = spot.image,
                                                 placeholderColor = parseColorSafe(cat?.placeholderColor ?: "#9F5D6E"),
-                                                maxDim = 200,
+                                                maxDim = 240,
                                                 modifier = Modifier.fillMaxSize()
                                             ) {
-                                                Text(text = placeEmoji, fontSize = 18.sp)
+                                                Text(text = placeEmoji, fontSize = 20.sp)
                                             }
                                             Box(
                                                 modifier = Modifier
                                                     .align(Alignment.TopStart)
-                                                    .padding(3.dp)
+                                                    .padding(4.dp)
                                                     .clip(RoundedCornerShape(4.dp))
                                                     .background(catColor)
-                                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                                                    .padding(horizontal = 4.5.dp, vertical = 1.dp)
                                             ) {
                                                 Text(
                                                     text = cat?.short ?: "",
-                                                    fontSize = 8.sp,
+                                                    fontSize = 8.5.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (spot.sourceTag == "activity" || spot.sourceTag == "other") {
                                                         Color(0xFF291C07)
@@ -344,11 +356,11 @@ fun FavoritesTabScreen(
 
                                         Column(
                                             modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(1.5.dp)
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
                                         ) {
                                             Text(
                                                 text = spot.nameZh.ifBlank { spot.nameJa },
-                                                fontSize = 13.5.sp,
+                                                fontSize = 15.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Color(0xFF0F172A),
                                                 maxLines = 1,
@@ -357,7 +369,7 @@ fun FavoritesTabScreen(
                                             if (spot.nameJa.isNotBlank() && spot.nameJa != spot.nameZh) {
                                                 Text(
                                                     text = spot.nameJa,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     color = Color(0xFF94A3B8),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -365,7 +377,7 @@ fun FavoritesTabScreen(
                                             }
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 if (isChecked && currentMode == 0) {
                                                     Surface(
@@ -374,17 +386,17 @@ fun FavoritesTabScreen(
                                                     ) {
                                                         Text(
                                                             text = "已打卡",
-                                                            fontSize = 9.5.sp,
+                                                            fontSize = 10.sp,
                                                             fontWeight = FontWeight.Bold,
                                                             color = Color(0xFF059669),
-                                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
                                                         )
                                                     }
                                                 }
                                                 if (!spot.hours.isNullOrBlank()) {
                                                     Text(
                                                         text = spot.hours,
-                                                        fontSize = 10.5.sp,
+                                                        fontSize = 11.5.sp,
                                                         color = Color(0xFF64748B),
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis

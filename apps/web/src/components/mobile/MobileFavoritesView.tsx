@@ -294,57 +294,67 @@ export function MobileFavoritesView({
       className="fixed inset-0 z-25 bg-[#F7F7F5] flex flex-col overflow-hidden"
       style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
     >
-      {/* Single-Row Top Bar: Strictly Center-Aligned Title-Tabs + "足迹海报" Pill */}
-      <div className="px-4 pt-3.5 pb-3.5 flex items-center justify-between gap-2 shrink-0 max-w-lg w-full mx-auto">
-        <div className="flex items-center gap-4">
+      {/* Single-Row Top Bar: Bold 24px Title-Tabs + Red Underline strictly BOTTOM-ALIGNED with "足迹海报" Pill */}
+      <div className="px-4 pt-4 pb-3.5 flex items-end justify-between gap-2 shrink-0 max-w-lg w-full mx-auto">
+        <div className="flex items-end gap-5">
           <button
             type="button"
             onClick={() => setSubTab('favorites')}
-            className="cursor-pointer text-left inline-flex items-baseline gap-1"
+            className="relative pb-2 cursor-pointer text-left inline-flex items-baseline gap-1"
           >
             <span
               className={`transition-all duration-200 leading-none ${
                 subTab === 'favorites'
-                  ? 'text-[21px] font-extrabold text-slate-900'
-                  : 'text-[16px] font-bold text-slate-400'
+                  ? 'text-[24px] font-extrabold text-slate-900'
+                  : 'text-[17px] font-bold text-slate-400'
               }`}
             >
               {ms.wantToGo}
             </span>
             {favoriteSpots.length > 0 && (
               <span
-                className={`text-xs font-bold leading-none ${
+                className={`text-[13px] font-bold leading-none ${
                   subTab === 'favorites' ? 'text-rose-600' : 'text-slate-400'
                 }`}
               >
                 {favoriteSpots.length}
               </span>
             )}
+            <span
+              className={`absolute left-0 bottom-0 h-[3px] rounded-full bg-rose-600 transition-all duration-200 ${
+                subTab === 'favorites' ? 'w-7 opacity-100' : 'w-0 opacity-0'
+              }`}
+            />
           </button>
 
           <button
             type="button"
             onClick={() => setSubTab('checked')}
-            className="cursor-pointer text-left inline-flex items-baseline gap-1"
+            className="relative pb-2 cursor-pointer text-left inline-flex items-baseline gap-1"
           >
             <span
               className={`transition-all duration-200 leading-none ${
                 subTab === 'checked'
-                  ? 'text-[21px] font-extrabold text-slate-900'
-                  : 'text-[16px] font-bold text-slate-400'
+                  ? 'text-[24px] font-extrabold text-slate-900'
+                  : 'text-[17px] font-bold text-slate-400'
               }`}
             >
               {ms.checkedInTab}
             </span>
             {checkedSpots.length > 0 && (
               <span
-                className={`text-xs font-bold leading-none ${
+                className={`text-[13px] font-bold leading-none ${
                   subTab === 'checked' ? 'text-rose-600' : 'text-slate-400'
                 }`}
               >
                 {checkedSpots.length}
               </span>
             )}
+            <span
+              className={`absolute left-0 bottom-0 h-[3px] rounded-full bg-rose-600 transition-all duration-200 ${
+                subTab === 'checked' ? 'w-7 opacity-100' : 'w-0 opacity-0'
+              }`}
+            />
           </button>
         </div>
 
@@ -395,10 +405,10 @@ export function MobileFavoritesView({
                   <div
                     key={spot.id}
                     onClick={() => onJumpToSpot(spot)}
-                    className="h-[74px] flex items-center gap-3 px-3 hover:bg-slate-50/80 active:bg-slate-100/70 transition-colors cursor-pointer"
+                    className="h-[90px] flex items-center gap-3.5 px-3.5 hover:bg-slate-50/80 active:bg-slate-100/70 transition-colors cursor-pointer"
                   >
                     <div
-                      className="relative w-[62px] h-[46px] rounded-[10px] overflow-hidden shrink-0 flex items-center justify-center text-base"
+                      className="relative w-[76px] h-[56px] rounded-xl overflow-hidden shrink-0 flex items-center justify-center text-lg"
                       style={{ backgroundColor: cat?.placeholderColor ?? '#64748b' }}
                     >
                       {coverUrl ? (
@@ -416,7 +426,7 @@ export function MobileFavoritesView({
                       )}
                       {cat && (
                         <span
-                          className="absolute top-[3px] left-[3px] px-1 py-[1px] rounded text-[8px] font-bold text-white leading-none shadow-xs"
+                          className="absolute top-1 left-1 px-1 py-[1px] rounded text-[8.5px] font-bold text-white leading-none shadow-xs"
                           style={{ backgroundColor: cat.color }}
                         >
                           {cat.short}
@@ -424,23 +434,23 @@ export function MobileFavoritesView({
                       )}
                     </div>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[13.5px] font-bold text-slate-900 truncate">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="text-[15px] font-bold text-slate-900 truncate">
                         {title}
                       </div>
                       {spot.nameJa && spot.nameJa !== title && (
-                        <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                        <div className="text-xs text-slate-400 truncate">
                           {spot.nameJa}
                         </div>
                       )}
-                      <div className="flex items-center gap-1.5 mt-0.5">
+                      <div className="flex items-center gap-1.5">
                         {isChecked && subTab === 'favorites' && (
-                          <span className="shrink-0 px-1.5 py-[1px] rounded-full bg-emerald-50 text-emerald-600 text-[9.5px] font-bold">
+                          <span className="shrink-0 px-1.5 py-[1px] rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-bold">
                             已打卡
                           </span>
                         )}
                         {spot.hours && (
-                          <span className="text-[10.5px] text-slate-500 truncate">
+                          <span className="text-[11.5px] text-slate-500 truncate">
                             {spot.hours}
                           </span>
                         )}
