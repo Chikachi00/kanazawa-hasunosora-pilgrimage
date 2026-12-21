@@ -215,7 +215,7 @@ export function AuthModal({
     <div
       role="dialog"
       aria-label="账号与云端同步"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 sm:backdrop-blur-[2px] p-4"
       onClick={onClose}
     >
       <div

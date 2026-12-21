@@ -172,7 +172,7 @@ export function SettingsModal({
     <div
       role="dialog"
       aria-label={t.settingsTitle}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 sm:backdrop-blur-[2px] sm:p-4"
       onClick={onClose}
     >
       <div

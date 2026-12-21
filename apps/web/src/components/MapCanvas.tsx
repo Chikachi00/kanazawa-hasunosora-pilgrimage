@@ -273,6 +273,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     if (!containerRef.current) return;
     const basemap = BASEMAPS.find((b) => b.id === basemapId) ?? BASEMAPS[0];
 
+    const isMobileViewport = window.innerWidth < 640;
+    const rawDpr = window.devicePixelRatio || 1;
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: basemap.style,
@@ -282,6 +284,9 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       maxZoom: 18.8,
       maxPitch: 0,
       pitchWithRotate: false,
+      pixelRatio: isMobileViewport ? Math.min(rawDpr, 1.75) : Math.min(rawDpr, 2),
+      fadeDuration: isMobileViewport ? 120 : 240,
+      maxTileCacheSize: isMobileViewport ? 48 : 96,
       attributionControl: { compact: true }
     });
 

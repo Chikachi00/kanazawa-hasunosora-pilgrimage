@@ -611,7 +611,7 @@ export function MobileMapChrome({
                         springTo(0);
                         onSelectSpot(spot);
                       }}
-                      className={`relative aspect-[4/3] rounded-[11px] overflow-hidden text-left cursor-pointer border active:scale-95 transition-transform ${
+                      className={`perf-grid-card relative aspect-[4/3] rounded-[11px] overflow-hidden text-left cursor-pointer border active:scale-95 transition-transform ${
                         isSelected
                           ? 'border-rose-500 ring-2 ring-rose-400/50'
                           : 'border-slate-200/70'

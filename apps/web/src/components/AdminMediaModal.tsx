@@ -258,7 +258,7 @@ export function AdminMediaModal({
     <div
       role="dialog"
       aria-label={activeTab === 'team' ? '协作者与申请管理' : '全站图库管理'}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] sm:p-5"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 sm:backdrop-blur-[2px] sm:p-5"
       onClick={onClose}
     >
       <div
@@ -643,7 +643,7 @@ export function AdminMediaModal({
                       );
                       if (files.length > 0) void handleFilesChange(spot.id, files);
                     }}
-                    className={`relative rounded-2xl p-2.5 transition-all ${
+                    className={`perf-list-row relative rounded-2xl p-2.5 transition-colors ${
                       isDragOver
                         ? 'bg-rose-50 border-2 border-dashed border-rose-500'
                         : 'bg-white border border-[#EAECEF]'

@@ -687,7 +687,7 @@ export function PilgrimageCompareModal({
     <div
       role="dialog"
       aria-label="圣地实景对比拼图"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 sm:backdrop-blur-[2px] sm:p-4"
       onClick={onClose}
     >
       <div
@@ -791,7 +791,6 @@ export function PilgrimageCompareModal({
             }}
           >
             <div
-              className="transition-[padding] duration-300"
               style={{ padding: wmStyle === 'fullbleed' ? 0 : 10 }}
             >
               {/* 35mm Film Sprockets */}
@@ -826,8 +825,9 @@ export function PilgrimageCompareModal({
                   style={{
                     width: userRect.w,
                     height: userRect.h,
-                    transform: `translate(${userRect.x}px, ${userRect.y}px)`,
+                    transform: `translate3d(${userRect.x}px, ${userRect.y}px, 0)`,
                     borderRadius: slotRadius,
+                    willChange: 'transform, opacity',
                     transition: morphTransition
                   }}
                 />
@@ -850,9 +850,10 @@ export function PilgrimageCompareModal({
                   style={{
                     width: refRect.w,
                     height: refRect.h,
-                    transform: `translate(${refRect.x}px, ${refRect.y}px)`,
+                    transform: `translate3d(${refRect.x}px, ${refRect.y}px, 0)`,
                     opacity: layoutMode === 2 ? overlayAlpha : 1,
                     borderRadius: slotRadius,
+                    willChange: 'transform, opacity',
                     transition: morphTransition
                   }}
                 />

@@ -395,7 +395,7 @@ export function MobileFavoritesView({
                   <div
                     key={spot.id}
                     onClick={() => onJumpToSpot(spot)}
-                    className="h-[90px] flex items-center gap-3.5 px-3.5 hover:bg-slate-50/80 active:bg-slate-100/70 transition-colors cursor-pointer"
+                    className="perf-list-row h-[90px] flex items-center gap-3.5 px-3.5 hover:bg-slate-50/80 active:bg-slate-100/70 transition-colors cursor-pointer"
                   >
                     <div
                       className="relative w-[76px] h-[56px] rounded-xl overflow-hidden shrink-0 flex items-center justify-center text-lg"
