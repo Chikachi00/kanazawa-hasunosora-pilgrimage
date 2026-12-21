@@ -1,14 +1,14 @@
-# 金泽莲之空圣地巡礼地图 · Kanazawa Hasunosora Pilgrimage
+# Hasutabi · 金泽莲之空圣地巡礼地图
 
 [![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
-[![Android Release](https://img.shields.io/badge/Android%20APK-v1.0.0-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/tag/v1.0.0)
+[![Android Release](https://img.shields.io/badge/Android%20APK-Latest-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 [![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
 [![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
 面向《Love Live! 莲之空女学院学园偶像俱乐部》的跨端圣地巡礼地图，提供 **Web 在线版** 与 **Kotlin 原生 Android App** 双端，共用同一份结构化巡礼数据库与 Supabase 云端后端。默认视角锁定**金泽市**，覆盖日本全国 **202** 处莲之空巡礼点位（经 Google Places API 批量校准 + 站内坐标微调）。
 
 - **在线体验（Web）**：https://hasunosora.pages.dev/
-- **Android 正式版安装包（v1.0.0 签名 Release APK）**：前往 [Releases](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/tag/v1.0.0) 下载安装
+- **Android 正式版安装包（Hasutabi 签名 Release APK）**：前往 [Releases](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest) 下载安装
 
 ---
 

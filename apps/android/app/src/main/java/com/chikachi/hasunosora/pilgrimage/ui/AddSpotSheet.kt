@@ -1,0 +1,906 @@
+package com.chikachi.hasunosora.pilgrimage.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.chikachi.hasunosora.pilgrimage.data.GooglePlaceCandidate
+import com.chikachi.hasunosora.pilgrimage.data.PilgrimageRepository
+import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
+import com.chikachi.hasunosora.pilgrimage.model.Spot
+import kotlinx.coroutines.launch
+
+private data class AndroidBatchDraft(
+    val key: String,
+    val rawQuery: String,
+    val nameZh: String,
+    val nameJa: String = "",
+    val description: String = "",
+    val hours: String = "",
+    val closedDays: List<String> = emptyList(),
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val address: String = "",
+    val candidates: List<GooglePlaceCandidate> = emptyList(),
+    val loading: Boolean = false,
+    val error: String? = null
+)
+
+private fun normalizeClosedDaysForAndroid(days: List<String>): List<String> {
+    val map = mapOf(
+        "Mon" to "mon", "Tue" to "tue", "Wed" to "wed",
+        "Thu" to "thu", "Fri" to "fri", "Sat" to "sat", "Sun" to "sun",
+        "mon" to "mon", "tue" to "tue", "wed" to "wed",
+        "thu" to "thu", "fri" to "fri", "sat" to "sat", "sun" to "sun"
+    )
+    return days.mapNotNull { map[it] }.distinct()
+}
+
+/** Sleek Hasutabi soft-filled input matching Gallery A1 & Settings A2 (no bulky Material3 outlines). */
+@Composable
+private fun HasutabiSoftField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    singleLine: Boolean = true,
+    minHeightDp: Int = 40,
+    backgroundColor: Color = Color(0xFFF8FAFC),
+    borderColor: Color = Color(0xFFE2E8F0)
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (!label.isNullOrBlank()) {
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF64748B)
+            )
+        }
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = backgroundColor,
+            border = BorderStroke(1.dp, borderColor),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = minHeightDp.dp)
+                    .padding(horizontal = 12.dp, vertical = if (singleLine) 10.dp else 9.dp),
+                contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        fontSize = 12.5.sp,
+                        color = Color(0xFF94A3B8),
+                        maxLines = if (singleLine) 1 else 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = singleLine,
+                    textStyle = TextStyle(
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = Color(0xFF0F172A),
+                        fontWeight = FontWeight.Normal
+                    ),
+                    cursorBrush = SolidColor(Color(0xFFE11D48)),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddSpotSheet(
+    repository: PilgrimageRepository,
+    categories: List<CategoryConfig>,
+    onDismiss: () -> Unit,
+    onSpotsCreated: (List<Spot>) -> Unit
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var mode by remember { mutableIntStateOf(0) } // 0 = 单条, 1 = 批量
+    var selectedCategory by remember { mutableStateOf(categories.firstOrNull()?.id ?: "activity") }
+
+    // Single mode state
+    var searchText by remember { mutableStateOf("") }
+    var searching by remember { mutableStateOf(false) }
+    var candidates by remember { mutableStateOf<List<GooglePlaceCandidate>>(emptyList()) }
+    var searchError by remember { mutableStateOf<String?>(null) }
+
+    var nameZh by remember { mutableStateOf("") }
+    var nameJa by remember { mutableStateOf("") }
+    var lat by remember { mutableStateOf<Double?>(null) }
+    var lng by remember { mutableStateOf<Double?>(null) }
+    var hours by remember { mutableStateOf("") }
+    var closedDays by remember { mutableStateOf<List<String>>(emptyList()) }
+    var description by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+
+    // Batch mode state
+    var batchRaw by remember { mutableStateOf("") }
+    var batchItems by remember { mutableStateOf<List<AndroidBatchDraft>>(emptyList()) }
+    var batchMatching by remember { mutableStateOf(false) }
+    var batchSaving by remember { mutableStateOf(false) }
+
+    fun applyCandidate(c: GooglePlaceCandidate) {
+        lat = c.lat
+        lng = c.lng
+        nameJa = c.displayName.ifBlank { nameJa }
+        if (nameZh.isBlank()) nameZh = searchText.trim().ifBlank { c.displayName }
+        if (c.hours.isNotBlank()) hours = c.hours
+        val mappedClosed = normalizeClosedDaysForAndroid(c.closedDays)
+        if (mappedClosed.isNotEmpty()) closedDays = mappedClosed
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color(0xFFF6F5F2),
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Header + GPU-Sliding Capsule Mode Switcher (单条 | 批量)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "新增巡礼地点",
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF0F172A)
+                    )
+                    Text(
+                        text = "搜索自动匹配 Google 地图坐标与营业信息",
+                        fontSize = 11.5.sp,
+                        color = Color(0xFF64748B)
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0xFFEAECEF),
+                    modifier = Modifier
+                        .width(108.dp)
+                        .height(32.dp)
+                ) {
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(3.dp)
+                    ) {
+                        val slotW = maxWidth / 2
+                        val sliderOffset by animateDpAsState(
+                            targetValue = slotW * mode,
+                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 400f),
+                            label = "addSpotModeSlider"
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color.White,
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .width(slotW)
+                                .fillMaxHeight()
+                                .graphicsLayer {
+                                    translationX = with(density) { sliderOffset.toPx() }
+                                }
+                        ) {}
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            listOf("单条", "批量").forEachIndexed { idx, lbl ->
+                                val active = mode == idx
+                                val txtColor by animateColorAsState(
+                                    targetValue = if (active) Color(0xFF0F172A) else Color(0xFF64748B),
+                                    animationSpec = tween(160),
+                                    label = "addModeTxt"
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null
+                                        ) {
+                                            if (mode != idx) {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                mode = idx
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = lbl,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = txtColor
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Category quick-select strip
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(categories, key = { it.id }) { cat ->
+                    val active = selectedCategory == cat.id
+                    Surface(
+                        onClick = { selectedCategory = cat.id },
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (active) Color(0xFFE11D48) else Color.White,
+                        border = BorderStroke(1.dp, if (active) Color(0xFFE11D48) else Color(0xFFEAECEF))
+                    ) {
+                        Text(
+                            text = cat.label,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) Color.White else Color(0xFF475569),
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+
+            // Smooth directional AnimatedContent between Single & Batch modes
+            AnimatedContent(
+                targetState = mode,
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(tween(220)) { dir * (it / 8) } + fadeIn(tween(200))) togetherWith
+                        (slideOutHorizontally(tween(150)) { -dir * (it / 8) } + fadeOut(tween(140)))
+                },
+                label = "addSpotModeBody"
+            ) { curMode ->
+                if (curMode == 0) {
+                    // SINGLE SPOT IMPORT WITH GOOGLE MAPS SEARCH
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 520.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        // Unified Google Search Card
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, Color(0xFFEAECEF))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                Text(
+                                    text = "Google 地图自动检索匹配",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A)
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    HasutabiSoftField(
+                                        value = searchText,
+                                        onValueChange = { searchText = it },
+                                        placeholder = "输入店名 / 日语名（如 近江町市場）",
+                                        modifier = Modifier.weight(1f),
+                                        minHeightDp = 40
+                                    )
+                                    Surface(
+                                        onClick = {
+                                            if (searching) return@Surface
+                                            val q = searchText.trim().ifBlank { nameJa.trim().ifBlank { nameZh.trim() } }
+                                            if (q.isBlank()) {
+                                                searchError = "请先输入地点名称"
+                                                return@Surface
+                                            }
+                                            searching = true
+                                            searchError = null
+                                            scope.launch {
+                                                val res = repository.searchGooglePlacesWithAutoRefresh(q, "金沢", 5)
+                                                searching = false
+                                                res.onSuccess { list ->
+                                                    candidates = list
+                                                    if (list.isNotEmpty()) {
+                                                        applyCandidate(list.first())
+                                                    } else {
+                                                        searchError = "未找到匹配地点，请补充更完整名称"
+                                                    }
+                                                }.onFailure { err ->
+                                                    searchError = err.message ?: "匹配失败"
+                                                }
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = Color(0xFFE11D48),
+                                        modifier = Modifier.height(40.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 13.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            if (searching) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(15.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = Color.White
+                                                )
+                                            } else {
+                                                Icon(
+                                                    Icons.Default.Search,
+                                                    contentDescription = null,
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                                Text("匹配", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (!searchError.isNullOrBlank()) {
+                                    Text(searchError!!, fontSize = 11.sp, color = Color(0xFFDC2626))
+                                }
+
+                                if (candidates.isNotEmpty()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = Color(0xFFF8FAFC),
+                                        border = BorderStroke(1.dp, Color(0xFFEAECEF))
+                                    ) {
+                                        Column {
+                                            candidates.forEachIndexed { idx, c ->
+                                                val picked = lat == c.lat && lng == c.lng
+                                                if (idx > 0) {
+                                                    HorizontalDivider(
+                                                        thickness = 0.5.dp,
+                                                        color = Color(0xFFEAECEF),
+                                                        modifier = Modifier.padding(horizontal = 10.dp)
+                                                    )
+                                                }
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .background(if (picked) Color(0xFFFFF1F2).copy(alpha = 0.65f) else Color.Transparent)
+                                                        .clickable { applyCandidate(c) }
+                                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = c.displayName.ifBlank { "未命名地点" },
+                                                            fontSize = 12.5.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = Color(0xFF0F172A),
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                        if (c.formattedAddress.isNotBlank()) {
+                                                            Text(
+                                                                text = c.formattedAddress,
+                                                                fontSize = 10.5.sp,
+                                                                color = Color(0xFF64748B),
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                    if (picked) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.CheckCircle,
+                                                            contentDescription = null,
+                                                            tint = Color(0xFFE11D48),
+                                                            modifier = Modifier.size(17.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (lat != null && lng != null) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "已定位 · ${"%.5f".format(lat)}, ${"%.5f".format(lng)}",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF059669),
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Surface(
+                                            onClick = {
+                                                val uri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lng")
+                                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                                            },
+                                            shape = RoundedCornerShape(999.dp),
+                                            color = Color(0xFFF1F5F9)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                            ) {
+                                                Text("Google 核对", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF334155))
+                                                Icon(Icons.Default.OpenInNew, contentDescription = null, tint = Color(0xFF64748B), modifier = Modifier.size(11.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Unified White Info Card
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, Color(0xFFEAECEF))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                HasutabiSoftField(
+                                    value = nameZh,
+                                    onValueChange = { nameZh = it },
+                                    label = "中文名称",
+                                    placeholder = "例如：近江町市场"
+                                )
+                                HasutabiSoftField(
+                                    value = nameJa,
+                                    onValueChange = { nameJa = it },
+                                    label = "日语原名（Google 自动填充）",
+                                    placeholder = "例如：近江町市場"
+                                )
+                                HasutabiSoftField(
+                                    value = hours,
+                                    onValueChange = { hours = it },
+                                    label = "营业时间（可选）",
+                                    placeholder = "例如：9:00-17:00"
+                                )
+                                HasutabiSoftField(
+                                    value = description,
+                                    onValueChange = { description = it },
+                                    label = "出处简介 / 巡礼备注（导入后也可随时修改）",
+                                    placeholder = "例如：活动记录第 X 话、成员同款机位与点单推荐…",
+                                    singleLine = false,
+                                    minHeightDp = 70
+                                )
+                            }
+                        }
+
+                        Button(
+                            onClick = {
+                                val la = lat
+                                val ln = lng
+                                if (nameZh.isBlank() && nameJa.isBlank()) {
+                                    Toast.makeText(context, "请先搜索匹配或输入地点名称", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                                if (la == null || ln == null) {
+                                    Toast.makeText(context, "请先点击「匹配」获取 Google 地图坐标", Toast.LENGTH_SHORT).show()
+                                    return@Button
+                                }
+                                saving = true
+                                scope.launch {
+                                    val res = repository.createCustomSpotWithAutoRefresh(
+                                        nameZh = nameZh,
+                                        nameJa = nameJa,
+                                        sourceTag = selectedCategory,
+                                        regionId = "kanazawa",
+                                        lat = la,
+                                        lng = ln,
+                                        description = description,
+                                        hours = hours,
+                                        closedDays = closedDays
+                                    )
+                                    saving = false
+                                    res.onSuccess { spot ->
+                                        Toast.makeText(context, "已新增地点并同步全端！", Toast.LENGTH_SHORT).show()
+                                        onSpotsCreated(listOf(spot))
+                                    }.onFailure { err ->
+                                        Toast.makeText(context, err.message ?: "保存失败", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            },
+                            enabled = !saving && lat != null && lng != null,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                        ) {
+                            if (saving) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                            } else {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("保存到云端地图", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                } else {
+                    // BATCH IMPORT MODE
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, Color(0xFFEAECEF))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                HasutabiSoftField(
+                                    value = batchRaw,
+                                    onValueChange = { batchRaw = it },
+                                    label = "每行一个地点（支持 店名 | 简介）",
+                                    placeholder = "金沢おでん 赤玉 本店 | 成员探店同款\nひがし茶屋街 箔一 | 金箔冰淇淋",
+                                    singleLine = false,
+                                    minHeightDp = 88
+                                )
+                                Button(
+                                    onClick = {
+                                        val lines = batchRaw.lines().map { it.trim() }.filter { it.isNotBlank() }
+                                        if (lines.isEmpty()) {
+                                            Toast.makeText(context, "请先粘贴至少一行地点名称", Toast.LENGTH_SHORT).show()
+                                            return@Button
+                                        }
+                                        val initial = lines.mapIndexed { idx, line ->
+                                            val parts = line.split("|", "｜", "\t").map { it.trim() }
+                                            AndroidBatchDraft(
+                                                key = "ab-${System.currentTimeMillis()}-$idx",
+                                                rawQuery = parts.firstOrNull().orEmpty(),
+                                                nameZh = parts.firstOrNull().orEmpty(),
+                                                description = if (parts.size >= 2) parts.drop(1).joinToString(" · ") else "",
+                                                loading = true
+                                            )
+                                        }
+                                        batchItems = initial
+                                        batchMatching = true
+                                        scope.launch {
+                                            for (item in initial) {
+                                                val res = repository.searchGooglePlacesWithAutoRefresh(item.rawQuery, "金沢", 3)
+                                                batchItems = batchItems.map { cur ->
+                                                    if (cur.key != item.key) cur
+                                                    else res.fold(
+                                                        onSuccess = { list ->
+                                                            val top = list.firstOrNull()
+                                                            if (top != null) {
+                                                                cur.copy(
+                                                                    nameJa = top.displayName.ifBlank { cur.rawQuery },
+                                                                    lat = top.lat,
+                                                                    lng = top.lng,
+                                                                    address = top.formattedAddress,
+                                                                    hours = top.hours,
+                                                                    closedDays = normalizeClosedDaysForAndroid(top.closedDays),
+                                                                    candidates = list,
+                                                                    loading = false,
+                                                                    error = null
+                                                                )
+                                                            } else {
+                                                                cur.copy(loading = false, error = "未找到匹配")
+                                                            }
+                                                        },
+                                                        onFailure = { e ->
+                                                            cur.copy(loading = false, error = e.message ?: "匹配失败")
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                            batchMatching = false
+                                        }
+                                    },
+                                    enabled = !batchMatching,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
+                                    contentPadding = PaddingValues(vertical = 11.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    if (batchMatching) {
+                                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("正在逐条匹配 Google 地图…", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                    } else {
+                                        Text("一键批量匹配 Google 地图", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+
+                        if (batchItems.isNotEmpty()) {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, Color(0xFFEAECEF)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 260.dp)
+                            ) {
+                                LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                                    items(batchItems, key = { it.key }) { item ->
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = item.nameZh,
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color(0xFF0F172A)
+                                                    )
+                                                    Text(
+                                                        text = when {
+                                                            item.loading -> "正在匹配…"
+                                                            item.error != null -> item.error
+                                                            else -> "${item.nameJa} · ${item.address}"
+                                                        },
+                                                        fontSize = 10.5.sp,
+                                                        color = if (item.error != null) Color(0xFFDC2626) else Color(0xFF64748B),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = { batchItems = batchItems.filterNot { it.key == item.key } },
+                                                    modifier = Modifier.size(28.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.DeleteOutline,
+                                                        contentDescription = "移除",
+                                                        tint = Color(0xFF94A3B8),
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                            HasutabiSoftField(
+                                                value = item.description,
+                                                onValueChange = { v ->
+                                                    batchItems = batchItems.map {
+                                                        if (it.key == item.key) it.copy(description = v) else it
+                                                    }
+                                                },
+                                                placeholder = "编辑此地点简介…",
+                                                minHeightDp = 36
+                                            )
+                                        }
+                                        HorizontalDivider(
+                                            thickness = 0.5.dp,
+                                            color = Color(0xFFF1F5F9),
+                                            modifier = Modifier.padding(horizontal = 12.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            val readyCount = batchItems.count { it.lat != null && it.lng != null }
+                            Button(
+                                onClick = {
+                                    val ready = batchItems.filter { it.lat != null && it.lng != null }
+                                    if (ready.isEmpty()) return@Button
+                                    batchSaving = true
+                                    scope.launch {
+                                        val created = mutableListOf<Spot>()
+                                        for (it in ready) {
+                                            repository.createCustomSpotWithAutoRefresh(
+                                                nameZh = it.nameZh,
+                                                nameJa = it.nameJa.ifBlank { it.nameZh },
+                                                sourceTag = selectedCategory,
+                                                regionId = "kanazawa",
+                                                lat = it.lat!!,
+                                                lng = it.lng!!,
+                                                description = it.description,
+                                                hours = it.hours,
+                                                closedDays = it.closedDays
+                                            ).onSuccess { spot -> created.add(spot) }
+                                        }
+                                        batchSaving = false
+                                        if (created.isNotEmpty()) {
+                                            Toast.makeText(context, "已批量导入 ${created.size} 处地点！", Toast.LENGTH_SHORT).show()
+                                            onSpotsCreated(created)
+                                        } else {
+                                            Toast.makeText(context, "批量保存失败", Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                },
+                                enabled = !batchSaving && !batchMatching && readyCount > 0,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(46.dp)
+                            ) {
+                                if (batchSaving) {
+                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                                } else {
+                                    Text("批量入库 ($readyCount 处)", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EditCustomSpotDialog(
+    spot: Spot,
+    onDismiss: () -> Unit,
+    onSave: (nameZh: String, description: String, hours: String) -> Unit
+) {
+    var nameDraft by remember(spot.id) { mutableStateOf(spot.nameZh) }
+    var descDraft by remember(spot.id) { mutableStateOf(spot.description) }
+    var hoursDraft by remember(spot.id) { mutableStateOf(spot.hours.orEmpty()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        shape = RoundedCornerShape(22.dp),
+        title = {
+            Text(
+                text = "编辑新导入地点简介",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0F172A)
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                HasutabiSoftField(
+                    value = nameDraft,
+                    onValueChange = { nameDraft = it },
+                    label = "中文名称",
+                    placeholder = "输入中文名称"
+                )
+                HasutabiSoftField(
+                    value = descDraft,
+                    onValueChange = { descDraft = it },
+                    label = "出处简介 / 巡礼备注",
+                    placeholder = "填写活动记录、卡面出处或机位备注…",
+                    singleLine = false,
+                    minHeightDp = 76
+                )
+                HasutabiSoftField(
+                    value = hoursDraft,
+                    onValueChange = { hoursDraft = it },
+                    label = "营业时间（可选）",
+                    placeholder = "例如：10:00-18:00"
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(nameDraft.trim(), descDraft.trim(), hoursDraft.trim()) },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("保存同步", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消", color = Color(0xFF64748B))
+            }
+        }
+    )
+}

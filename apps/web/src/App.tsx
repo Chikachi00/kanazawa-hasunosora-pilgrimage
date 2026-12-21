@@ -39,6 +39,7 @@ import {
   saveGlobalSpotCoord,
   saveGlobalSpotGallery,
   supabase,
+  updateCustomSpot,
   uploadSpotImageFile,
   type AdminRole,
   type CustomSpotPayload,
@@ -501,6 +502,68 @@ export default function App() {
     }).catch(() => {});
     setSelectedSpotId(newId);
     mapRef.current?.flyTo(newSpot.lng, newSpot.lat, 16.5);
+  };
+
+  const handleBatchCreateCustomSpots = async (items: NewSpotFormData[]) => {
+    if (!user || !isAdmin) throw new Error('仅开发者或协作者可批量导入巡礼地点');
+    const createdList: Spot[] = [];
+    for (const form of items) {
+      const newId = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const created = await createCustomSpot({
+        id: newId,
+        name_zh: form.nameZh,
+        name_ja: form.nameJa,
+        source_tag: form.sourceTag,
+        place_type: form.placeType,
+        region_id: form.regionId,
+        lat: form.lat,
+        lng: form.lng,
+        description: form.description,
+        hours: form.hours || null,
+        closed_days: form.closedDays,
+        image: null,
+        status: null,
+        created_by: user.id
+      });
+      createdList.push(mapCustomRowToSpot(created));
+    }
+    if (createdList.length > 0) {
+      setCustomSpots((prev) => [...createdList, ...prev]);
+      insertSpotEditLog({
+        spotId: createdList[0].id,
+        spotName: createdList[0].nameZh || createdList[0].nameJa,
+        action: 'add_spot',
+        summary: `批量导入了 ${createdList.length} 处巡礼地点（含「${createdList[0].nameZh || createdList[0].nameJa}」等）`,
+        actorId: user.id,
+        actorEmail: user.email || '',
+        actorName: profile.nickname || user.email?.split('@')[0] || '协作者'
+      }).catch(() => {});
+      setSelectedSpotId(createdList[0].id);
+      mapRef.current?.flyTo(createdList[0].lng, createdList[0].lat, 15.5);
+    }
+  };
+
+  const handleUpdateCustomSpot = async (
+    spotId: string,
+    patch: { nameZh?: string; description?: string; hours?: string }
+  ) => {
+    if (!user || !isAdmin) throw new Error('仅开发者或协作者可编辑新导入点位');
+    const updated = await updateCustomSpot(spotId, {
+      ...(patch.nameZh !== undefined ? { name_zh: patch.nameZh } : {}),
+      ...(patch.description !== undefined ? { description: patch.description } : {}),
+      ...(patch.hours !== undefined ? { hours: patch.hours || null } : {})
+    });
+    const mapped = mapCustomRowToSpot(updated);
+    setCustomSpots((prev) => prev.map((s) => (s.id === spotId ? mapped : s)));
+    insertSpotEditLog({
+      spotId,
+      spotName: mapped.nameZh || mapped.nameJa,
+      action: 'update_spot',
+      summary: `更新了「${mapped.nameZh || mapped.nameJa}」的简介/营业信息`,
+      actorId: user.id,
+      actorEmail: user.email || '',
+      actorName: profile.nickname || user.email?.split('@')[0] || '协作者'
+    }).catch(() => {});
   };
 
   const handleSetCustomImage = (spotId: string, url: string) => {
@@ -1163,6 +1226,7 @@ export default function App() {
           onAdminSaveFocus={handleAdminSaveSpotFocus}
           onAdminSetCover={handleAdminSetCover}
           onAdminRemoveImage={handleAdminRemoveImage}
+          onUpdateCustomSpot={handleUpdateCustomSpot}
           onToggleCoordPickMode={setCoordPickMode}
           onDraftCoordChange={(pt) => {
             setDraftCoord(pt);
@@ -1208,6 +1272,7 @@ export default function App() {
           categories={categories}
           regions={regionsFile.regions}
           onSubmit={handleCreateCustomSpot}
+          onBatchSubmit={handleBatchCreateCustomSpots}
           onClose={() => setAddSpotModalOpen(false)}
         />
       )}

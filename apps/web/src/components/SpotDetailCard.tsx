@@ -59,6 +59,10 @@ interface SpotDetailCardProps {
   onAdminSaveFocus: (spotId: string, index: number, focus: string) => Promise<void>;
   onAdminSetCover: (spotId: string, index: number) => Promise<void>;
   onAdminRemoveImage: (spotId: string, index: number) => Promise<void>;
+  onUpdateCustomSpot?: (
+    spotId: string,
+    patch: { nameZh?: string; description?: string; hours?: string }
+  ) => Promise<void>;
   onToggleCoordPickMode: (active: boolean) => void;
   onDraftCoordChange: (coord: { lat: number; lng: number } | null) => void;
   onAdminSaveCoord: (spotId: string, lat: number, lng: number) => Promise<void>;
@@ -94,6 +98,7 @@ export function SpotDetailCard({
   onAdminSaveFocus,
   onAdminSetCover,
   onAdminRemoveImage,
+  onUpdateCustomSpot,
   onToggleCoordPickMode,
   onDraftCoordChange,
   onAdminSaveCoord,
@@ -107,6 +112,10 @@ export function SpotDetailCard({
   const [editingImage, setEditingImage] = useState(false);
   const [editingFocus, setEditingFocus] = useState(false);
   const [editingCoord, setEditingCoord] = useState(false);
+  const [editingCustomMeta, setEditingCustomMeta] = useState(false);
+  const [metaDescDraft, setMetaDescDraft] = useState(spot.description || '');
+  const [metaHoursDraft, setMetaHoursDraft] = useState(spot.hours || '');
+  const [savingMeta, setSavingMeta] = useState(false);
   const [coordInput, setCoordInput] = useState('');
   const [savingCoord, setSavingCoord] = useState(false);
   const [googleCalibrating, setGoogleCalibrating] = useState(false);
@@ -193,6 +202,9 @@ export function SpotDetailCard({
     setEditingImage(false);
     setEditingFocus(false);
     setEditingCoord(false);
+    setEditingCustomMeta(false);
+    setMetaDescDraft(spot.description || '');
+    setMetaHoursDraft(spot.hours || '');
     setCoordInput('');
     setUploadMsg(null);
   }, [spot.id, isAdmin, spot.image]);
@@ -775,12 +787,29 @@ export function SpotDetailCard({
             )}
           </span>
           <div className="flex items-center gap-2 shrink-0">
+            {isAdmin && spot.id.startsWith('custom-') && onUpdateCustomSpot && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingCustomMeta((v) => !v);
+                  setMetaDescDraft(spot.description || '');
+                  setMetaHoursDraft(spot.hours || '');
+                  setEditingCoord(false);
+                  setEditingFocus(false);
+                  setEditingImage(false);
+                }}
+                className="text-indigo-600 hover:text-indigo-700 font-semibold cursor-pointer"
+              >
+                编辑简介
+              </button>
+            )}
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => {
                   const next = !editingCoord;
                   setEditingCoord(next);
+                  setEditingCustomMeta(false);
                   setEditingFocus(false);
                   setEditingImage(false);
                   if (!next) {
@@ -827,6 +856,58 @@ export function SpotDetailCard({
             </button>
           </div>
         </div>
+
+        {/* Admin / Collaborator Custom Spot Description & Hours Editor */}
+        {editingCustomMeta && isAdmin && spot.id.startsWith('custom-') && onUpdateCustomSpot && (
+          <div className="space-y-2 bg-indigo-50/75 p-3 rounded-xl border border-indigo-200/80">
+            <div className="text-[11px] font-bold text-indigo-900">编辑新导入地点简介与营业时间</div>
+            <textarea
+              rows={3}
+              value={metaDescDraft}
+              onChange={(e) => setMetaDescDraft(e.target.value)}
+              placeholder="填写出处简介、巡礼机位或备注…"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs outline-none focus:border-indigo-400 resize-none"
+            />
+            <input
+              type="text"
+              value={metaHoursDraft}
+              onChange={(e) => setMetaHoursDraft(e.target.value)}
+              placeholder="营业时间（可选）"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs outline-none focus:border-indigo-400"
+            />
+            <div className="flex justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={() => setEditingCustomMeta(false)}
+                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 text-[11px] font-semibold cursor-pointer"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={savingMeta}
+                onClick={async () => {
+                  setSavingMeta(true);
+                  try {
+                    await onUpdateCustomSpot(spot.id, {
+                      description: metaDescDraft.trim(),
+                      hours: metaHoursDraft.trim()
+                    });
+                    setEditingCustomMeta(false);
+                    flashMsg('已保存简介并同步云端！');
+                  } catch (err) {
+                    flashMsg(err instanceof Error ? err.message : '保存失败');
+                  } finally {
+                    setSavingMeta(false);
+                  }
+                }}
+                className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
+              >
+                {savingMeta ? '保存中…' : '保存'}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Admin / Collaborator Coordinate Fine-Tuning Panel */}
         {editingCoord && isAdmin && (

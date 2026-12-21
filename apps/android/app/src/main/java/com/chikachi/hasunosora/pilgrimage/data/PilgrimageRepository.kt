@@ -518,6 +518,93 @@ class PilgrimageRepository(private val context: Context) {
         return supabase.reviewCollaboratorRequest(session.accessToken, reqId, "rejected", session.email)
     }
 
+    suspend fun searchGooglePlacesWithAutoRefresh(
+        query: String,
+        regionHint: String = "金沢",
+        maxResults: Int = 5
+    ): Result<List<GooglePlaceCandidate>> {
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录开发者/协作者账号"))
+        var res = supabase.searchGooglePlaces(session.accessToken, query, regionHint, maxResults)
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
+            session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期"))
+            res = supabase.searchGooglePlaces(session.accessToken, query, regionHint, maxResults)
+        }
+        return res
+    }
+
+    suspend fun createCustomSpotWithAutoRefresh(
+        nameZh: String,
+        nameJa: String,
+        sourceTag: String,
+        regionId: String,
+        lat: Double,
+        lng: Double,
+        description: String,
+        hours: String?,
+        closedDays: List<String>
+    ): Result<Spot> {
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录开发者/协作者账号"))
+        val newId = "custom-${System.currentTimeMillis()}-${(1000..9999).random()}"
+        val payload = CustomSpotInsertPayload(
+            id = newId,
+            nameZh = nameZh.trim().ifBlank { nameJa.trim() },
+            nameJa = nameJa.trim().ifBlank { nameZh.trim() },
+            sourceTag = sourceTag,
+            placeType = "landmark",
+            regionId = regionId,
+            lat = lat,
+            lng = lng,
+            description = description.trim(),
+            hours = hours?.trim()?.takeIf { it.isNotBlank() },
+            closedDays = closedDays,
+            image = null,
+            createdBy = session.userId
+        )
+        var res = supabase.createCustomSpot(session.accessToken, payload)
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
+            session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期"))
+            res = supabase.createCustomSpot(session.accessToken, payload)
+        }
+        if (res.isFailure) return Result.failure(res.exceptionOrNull()!!)
+        val spot = Spot(
+            id = newId,
+            nameJa = payload.nameJa,
+            nameZh = payload.nameZh,
+            sourceTag = payload.sourceTag,
+            placeType = payload.placeType,
+            regionId = payload.regionId,
+            lat = payload.lat,
+            lng = payload.lng,
+            description = payload.description,
+            hours = payload.hours,
+            closedDays = payload.closedDays,
+            image = null,
+            status = "open"
+        )
+        return Result.success(spot)
+    }
+
+    suspend fun updateCustomSpotMetaWithAutoRefresh(
+        spotId: String,
+        nameZh: String?,
+        description: String,
+        hours: String?
+    ): Result<Unit> {
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录开发者/协作者账号"))
+        var res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, description, hours)
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
+            session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期"))
+            res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, description, hours)
+        }
+        return res
+    }
+
     suspend fun signOut() {
         context.dataStore.edit { prefs ->
             prefs.remove(accessTokenKey)

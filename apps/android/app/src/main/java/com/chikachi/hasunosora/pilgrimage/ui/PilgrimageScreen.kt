@@ -373,6 +373,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var uploadingSpotMedia by remember { mutableStateOf(false) }
     var showSpotMediaManager by remember { mutableStateOf(false) }
     var spotImageUrlInput by remember { mutableStateOf("") }
+    var showAddSpotSheet by remember { mutableStateOf(false) }
+    var editingCustomSpot by remember { mutableStateOf<Spot?>(null) }
 
     LaunchedEffect(selectedSpot?.id) {
         showSpotMediaManager = false
@@ -835,6 +837,33 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             tint = if (showMapThumbnails) Color(0xFFE11D48) else Color(0xFF475569),
                             modifier = Modifier.size(20.dp)
                         )
+                    }
+                }
+
+                // Admin/Collaborator Quick "+ Add Spot" Circle (Matches Hasutabi white/rose floating toolbar)
+                if (adminRole != null) {
+                    Surface(
+                        onClick = { showAddSpotSheet = true },
+                        modifier = Modifier.size(42.dp),
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.96f),
+                        shadowElevation = 5.dp
+                    ) {
+                        Box(
+                            modifier = Modifier.border(
+                                width = 1.dp,
+                                color = Color(0xFFFECDD3),
+                                shape = CircleShape
+                            ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "新增巡礼地点",
+                                tint = Color(0xFFE11D48),
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
                     }
                 }
 
@@ -2297,12 +2326,37 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             }
                         }
 
-                    Text(
-                        text = detailSpot.localizedDescription(strings.code),
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp,
-                        color = Color(0xFF334155)
-                    )
+                    val descText = detailSpot.localizedDescription(strings.code)
+                    if (descText.isNotBlank()) {
+                        Text(
+                            text = descText,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            color = Color(0xFF334155)
+                        )
+                    } else if (detailSpot.id.startsWith("custom-") && adminRole != null) {
+                        Text(
+                            text = "暂无简介，点击下方「编辑简介」补充巡礼备注",
+                            fontSize = 13.sp,
+                            color = Color(0xFF94A3B8)
+                        )
+                    }
+
+                    if (detailSpot.id.startsWith("custom-") && adminRole != null) {
+                        Surface(
+                            onClick = { editingCustomSpot = detailSpot },
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color(0xFFEEF2FF)
+                        ) {
+                            Text(
+                                text = "编辑新地点简介 / 营业时间",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF4F46E5),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
 
                     if (!detailSpot.hours.isNullOrBlank() || detailSpot.closedDays.isNotEmpty()) {
                         Surface(
@@ -2405,6 +2459,54 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
             }
+        }
+
+        if (showAddSpotSheet && adminRole != null) {
+            AddSpotSheet(
+                repository = repository,
+                categories = categories,
+                onDismiss = { showAddSpotSheet = false },
+                onSpotsCreated = { created ->
+                    showAddSpotSheet = false
+                    customSpots = created + customSpots
+                    val first = created.firstOrNull()
+                    if (first != null) {
+                        selectedSpot = first
+                        mapController.animateTo(first.lat, first.lng, 16.2)
+                    }
+                }
+            )
+        }
+
+        val editTarget = editingCustomSpot
+        if (editTarget != null && adminRole != null) {
+            EditCustomSpotDialog(
+                spot = editTarget,
+                onDismiss = { editingCustomSpot = null },
+                onSave = { newName, newDesc, newHours ->
+                    editingCustomSpot = null
+                    scope.launch {
+                        val res = repository.updateCustomSpotMetaWithAutoRefresh(
+                            spotId = editTarget.id,
+                            nameZh = newName,
+                            description = newDesc,
+                            hours = newHours
+                        )
+                        res.onSuccess {
+                            val updatedSpot = editTarget.copy(
+                                nameZh = newName.ifBlank { editTarget.nameZh },
+                                description = newDesc,
+                                hours = newHours.ifBlank { null }
+                            )
+                            customSpots = customSpots.map { if (it.id == editTarget.id) updatedSpot else it }
+                            if (selectedSpot?.id == editTarget.id) selectedSpot = updatedSpot
+                            Toast.makeText(context, "简介已更新并同步云端！", Toast.LENGTH_SHORT).show()
+                        }.onFailure { err ->
+                            Toast.makeText(context, err.message ?: "更新失败", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            )
         }
 
         // Custom Pure-White Region & Sub-Area Selector Sheet (replaces native lavender DropdownMenu)

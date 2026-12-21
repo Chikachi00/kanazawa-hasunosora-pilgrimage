@@ -435,6 +435,29 @@ export async function createCustomSpot(payload: CustomSpotPayload): Promise<Cust
   return data as CustomSpotPayload;
 }
 
+export async function updateCustomSpot(
+  spotId: string,
+  patch: {
+    name_zh?: string;
+    name_ja?: string;
+    description?: string;
+    hours?: string | null;
+    closed_days?: string[];
+  }
+): Promise<CustomSpotPayload> {
+  const { data, error } = await supabase
+    .from('custom_spots')
+    .update({
+      ...patch,
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', spotId)
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  return data as CustomSpotPayload;
+}
+
 export async function deleteCustomSpot(spotId: string): Promise<void> {
   const { error } = await supabase.from('custom_spots').delete().eq('id', spotId);
   if (error) throw new Error(error.message);
@@ -446,14 +469,17 @@ export interface GoogleCalibratedPlace {
   displayName: string;
   formattedAddress: string;
   hours: string;
+  closedDays?: string[];
+  candidates?: GoogleCalibratedPlace[];
 }
 
 export async function calibratePlaceWithGoogle(
   query: string,
-  regionHint = '金沢'
+  regionHint = '金沢',
+  maxResults = 5
 ): Promise<GoogleCalibratedPlace> {
   const { data, error } = await supabase.functions.invoke('calibrate-place', {
-    body: { query, regionHint }
+    body: { query, regionHint, maxResults }
   });
   if (error) {
     throw new Error(error.message || '调用 Google 校准服务失败');
@@ -464,5 +490,18 @@ export async function calibratePlaceWithGoogle(
   if (!data || !Number.isFinite(data.lat) || !Number.isFinite(data.lng)) {
     throw new Error('未返回有效坐标');
   }
-  return data as GoogleCalibratedPlace;
+  const result = data as GoogleCalibratedPlace;
+  if (!Array.isArray(result.candidates) || result.candidates.length === 0) {
+    result.candidates = [
+      {
+        lat: result.lat,
+        lng: result.lng,
+        displayName: result.displayName,
+        formattedAddress: result.formattedAddress,
+        hours: result.hours,
+        closedDays: result.closedDays
+      }
+    ];
+  }
+  return result;
 }

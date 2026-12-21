@@ -179,6 +179,59 @@ data class CustomSpotRow(
 )
 
 @Serializable
+data class CustomSpotInsertPayload(
+    val id: String,
+    @SerialName("name_zh") val nameZh: String,
+    @SerialName("name_ja") val nameJa: String,
+    @SerialName("source_tag") val sourceTag: String = "activity",
+    @SerialName("place_type") val placeType: String = "landmark",
+    @SerialName("region_id") val regionId: String = "kanazawa",
+    val lat: Double,
+    val lng: Double,
+    val description: String = "",
+    val hours: String? = null,
+    @SerialName("closed_days") val closedDays: List<String> = emptyList(),
+    val image: String? = null,
+    @SerialName("created_by") val createdBy: String? = null
+)
+
+@Serializable
+private data class CustomSpotMetaPatch(
+    @SerialName("name_zh") val nameZh: String? = null,
+    val description: String,
+    val hours: String? = null
+)
+
+@Serializable
+data class GooglePlaceCandidate(
+    val lat: Double = 0.0,
+    val lng: Double = 0.0,
+    val displayName: String = "",
+    val formattedAddress: String = "",
+    val hours: String = "",
+    val closedDays: List<String> = emptyList()
+)
+
+@Serializable
+private data class GoogleCalibrateRequest(
+    val query: String,
+    val regionHint: String = "金沢",
+    val maxResults: Int = 5
+)
+
+@Serializable
+private data class GoogleCalibrateResponse(
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val displayName: String = "",
+    val formattedAddress: String = "",
+    val hours: String = "",
+    val closedDays: List<String> = emptyList(),
+    val candidates: List<GooglePlaceCandidate> = emptyList(),
+    val error: String? = null
+)
+
+@Serializable
 data class ChangelogEntry(
     val version: String = "",
     val date: String = "",
@@ -196,6 +249,15 @@ data class AppVersionInfo(
 )
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "v1.0.8",
+        date = "2026-12-21",
+        items = listOf(
+            "应用正式更名为 Hasutabi（保留底层包名，老用户可无损覆盖更新）",
+            "Android 端新增「+ 新增巡礼地点」：支持单条搜索自动匹配 Google 地图候选列表，以及多行清单一键批量匹配导入",
+            "新导入的自定义地点支持在详情页随时编辑简介与营业时间，云端全端实时同步"
+        )
+    ),
     ChangelogEntry(
         version = "v1.0.7",
         date = "2026-12-21",
@@ -827,6 +889,121 @@ class SupabaseSyncClient {
                     image = r.image,
                     status = r.status ?: "open"
                 )
+            }
+        }
+    }
+
+    suspend fun searchGooglePlaces(
+        accessToken: String,
+        query: String,
+        regionHint: String = "金沢",
+        maxResults: Int = 5
+    ): Result<List<GooglePlaceCandidate>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = "${SupabaseConfig.URL}/functions/v1/calibrate-place"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                connectTimeout = 12000
+                readTimeout = 12000
+            }
+            val body = json.encodeToString(
+                GoogleCalibrateRequest(
+                    query = query.trim(),
+                    regionHint = regionHint,
+                    maxResults = maxResults
+                )
+            )
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            val rawText = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.readText().orEmpty()
+            if (code !in 200..299) {
+                val parsedErr = runCatching { json.decodeFromString<GoogleCalibrateResponse>(rawText).error }.getOrNull()
+                error(parsedErr ?: "Google 校准失败 ($code)")
+            }
+            val parsed = json.decodeFromString<GoogleCalibrateResponse>(rawText)
+            if (!parsed.error.isNullOrBlank()) error(parsed.error)
+            if (parsed.candidates.isNotEmpty()) {
+                parsed.candidates
+            } else if (parsed.lat != null && parsed.lng != null) {
+                listOf(
+                    GooglePlaceCandidate(
+                        lat = parsed.lat,
+                        lng = parsed.lng,
+                        displayName = parsed.displayName,
+                        formattedAddress = parsed.formattedAddress,
+                        hours = parsed.hours,
+                        closedDays = parsed.closedDays
+                    )
+                )
+            } else {
+                emptyList()
+            }
+        }
+    }
+
+    suspend fun createCustomSpot(
+        accessToken: String,
+        payload: CustomSpotInsertPayload
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = "${SupabaseConfig.URL}/rest/v1/custom_spots"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Prefer", "return=minimal")
+                connectTimeout = 10000
+                readTimeout = 10000
+            }
+            val body = json.encodeToString(payload)
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(140) ?: "HTTP $code"
+                error("保存新地点失败 ($code): $err")
+            }
+        }
+    }
+
+    suspend fun updateCustomSpotMeta(
+        accessToken: String,
+        spotId: String,
+        nameZh: String?,
+        description: String,
+        hours: String?
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val encoded = URLEncoder.encode(spotId, "UTF-8")
+            val url = "${SupabaseConfig.URL}/rest/v1/custom_spots?id=eq.$encoded"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "PATCH"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Prefer", "return=minimal")
+                connectTimeout = 10000
+                readTimeout = 10000
+            }
+            val body = json.encodeToString(
+                CustomSpotMetaPatch(
+                    nameZh = nameZh?.trim()?.takeIf { it.isNotBlank() },
+                    description = description.trim(),
+                    hours = hours?.trim()?.takeIf { it.isNotBlank() }
+                )
+            )
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(140) ?: "HTTP $code"
+                error("更新简介失败 ($code): $err")
             }
         }
     }
