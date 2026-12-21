@@ -53,6 +53,8 @@ class PilgrimageRepository(private val context: Context) {
     private val userIdKey = stringPreferencesKey("sb_user_id")
     private val userEmailKey = stringPreferencesKey("sb_user_email")
     private val localePrefKey = stringPreferencesKey("app_locale_pref")
+    private val cachedAdminRoleKey = stringPreferencesKey("cached_admin_role")
+    private val cachedAdminRoleUidKey = stringPreferencesKey("cached_admin_role_uid")
 
     fun loadSpots(): List<Spot> {
         val raw = context.assets.open("data/hasunosora.json").bufferedReader().use { it.readText() }
@@ -258,9 +260,33 @@ class PilgrimageRepository(private val context: Context) {
     }
 
     suspend fun fetchAdminRoleWithAutoRefresh(): String? {
-        val session = ensureValidSession().getOrNull() ?: return null
+        var session = ensureValidSession().getOrNull() ?: return null
         if (session.email.isBlank()) return null
-        return supabase.fetchAdminRole(session.accessToken, session.email).getOrNull()
+
+        var res = supabase.fetchAdminRole(session.accessToken, session.email)
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("401") == true) {
+            val fresh = ensureValidSession(forceRefresh = true).getOrNull()
+            if (fresh != null) {
+                session = fresh
+                res = supabase.fetchAdminRole(session.accessToken, session.email)
+            }
+        }
+        return if (res.isSuccess) {
+            val confirmedRole = res.getOrNull()
+            context.dataStore.edit { prefs ->
+                if (confirmedRole != null) {
+                    prefs[cachedAdminRoleKey] = confirmedRole
+                    prefs[cachedAdminRoleUidKey] = session.userId
+                } else {
+                    prefs.remove(cachedAdminRoleKey)
+                    prefs.remove(cachedAdminRoleUidKey)
+                }
+            }
+            confirmedRole
+        } else {
+            val prefs = context.dataStore.data.first()
+            if (prefs[cachedAdminRoleUidKey] == session.userId) prefs[cachedAdminRoleKey] else null
+        }
     }
 
     suspend fun fetchMyCollaboratorStatus(): String? {
@@ -619,6 +645,8 @@ class PilgrimageRepository(private val context: Context) {
             prefs.remove(avatarUrlKey)
             prefs.remove(checkedIdsKey)
             prefs.remove(favoriteIdsKey)
+            prefs.remove(cachedAdminRoleKey)
+            prefs.remove(cachedAdminRoleUidKey)
         }
     }
 }

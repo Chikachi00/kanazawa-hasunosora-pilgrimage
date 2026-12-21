@@ -1547,7 +1547,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             exit = fadeOut(animationSpec = tween(160))
         ) {
             FavoritesTabScreen(
+                profile = profile,
                 allSpots = allSpots,
+                categories = categories,
                 categoryMap = categoryMap,
                 favoriteIds = favoriteIds,
                 checkedIds = checkedIds,

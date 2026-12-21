@@ -1,10 +1,19 @@
 {
-  "versionName": "1.0.10",
-  "versionCode": 12,
-  "releaseNotes": "Android 端「新增巡礼地点」与「编辑新地点信息」弹窗新增周一~周日定休日可视化选择条，Google 匹配自动高亮且支持手动点选微调",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.10/hasutabi-v1.0.10.apk",
+  "versionName": "1.0.11",
+  "versionCode": 13,
+  "releaseNotes": "重构「收藏」页对齐 Hasutabi A1+ 视觉（标题即 Tab + 统一白卡 + 整行地图/右侧谷歌导航）；新增「金泽巡礼足迹海报」一键存相册；优化冷启动权限校验防闪掉",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.11/hasutabi-v1.0.11.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.0.11",
+      "date": "2026-12-21",
+      "items": [
+        "全新重构「收藏」页为 Hasutabi A1+ 统一视觉（方案 2 标题即 Tab + 暖白底 + 单张统一白卡缩略图，整行定位地图、右侧单一导航标直达谷歌地图）",
+        "新增「Hasutabi 金泽巡礼足迹海报」彩蛋：纯本地高清渲染个人打卡统计、9 分类进度与足迹，一键保存到相册分享",
+        "优化冷启动开发者/协作者身份校验：遇到 401 自动强刷 Token 重试，且按账号 ID 安全兜底并在退出/换号时彻底清空"
+      ]
+    },
     {
       "version": "v1.0.10",
       "date": "2026-12-21",

@@ -252,6 +252,15 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.0.11",
+        date = "2026-12-21",
+        items = listOf(
+            "全新重构「收藏」页为 Hasutabi A1+ 统一视觉（方案 2 标题即 Tab + 暖白底 + 单张统一白卡缩略图，整行定位地图、右侧单一导航标直达谷歌地图）",
+            "新增「Hasutabi 金泽巡礼足迹海报」彩蛋：纯本地高清渲染个人打卡统计、9 分类进度与足迹，一键保存到相册分享",
+            "优化冷启动开发者/协作者身份校验：遇到 401 自动强刷 Token 重试，且按账号 ID 安全兜底并在退出/换号时彻底清空"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.0.10",
         date = "2026-12-21",
         items = listOf(
@@ -518,7 +527,9 @@ class SupabaseSyncClient {
                     connectTimeout = 8000
                     readTimeout = 8000
                 }
-                if (conn.responseCode !in 200..299) return@runCatching null
+                val code = conn.responseCode
+                if (code == 401) error("HTTP 401")
+                if (code !in 200..299) error("HTTP $code")
                 val text = conn.inputStream.bufferedReader().readText()
                 json.decodeFromString<List<AdminRoleRow>>(text).firstOrNull()?.role
             }
