@@ -283,6 +283,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.1.5",
+        date = "2026-12-22",
+        items = listOf(
+            "全库巡礼点位扩充至 207 处：新增香林寺、金泽市町民文化馆、青少年综合研修中心前、石川综合体育中心（标内部禁拍）与世界最长长椅（能登增穗浦海岸）",
+            "补齐手取鱼乐园高清图，并将玉泉院丸庭园、金泽 FORUS、小坂神社、尾山神社等 11 处点位封面升级为高清 WebP 原图（保留原有图集）"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.4",
         date = "2026-12-22",
         items = listOf(

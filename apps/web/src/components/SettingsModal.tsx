@@ -62,6 +62,14 @@ const FEEDBACK_CAT_LABELS: Record<string, string> = {
 
 const CHANGELOG_ITEMS = [
   {
+    version: 'v1.1.5',
+    date: '2026.12.22',
+    notes: [
+      '全库巡礼点位扩充至 207 处（新增香林寺、金泽市町民文化馆、青少年综合研修中心前、石川综合体育中心、世界最长长椅）',
+      '补齐手取鱼乐园高清图并升级 11 处点位封面为高清 WebP 原图'
+    ]
+  },
+  {
     version: 'v1.1.4',
     date: '2026.12.22',
     notes: [
@@ -603,7 +611,7 @@ export function SettingsModal({
                 >
                   <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
                     <Sparkles className="w-3.5 h-3.5 text-rose-500" />
-                    <span>Hasutabi Web · v1.1.4</span>
+                    <span>Hasutabi Web · v1.1.5</span>
                   </span>
                   <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-rose-600">
                     <span>{fs.changelogTitle}</span>
