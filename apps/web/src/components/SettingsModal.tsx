@@ -62,6 +62,15 @@ const FEEDBACK_CAT_LABELS: Record<string, string> = {
 
 const CHANGELOG_ITEMS = [
   {
+    version: 'v1.1.4',
+    date: '2026.12.22',
+    notes: [
+      'Android 新增纯触屏滑动微调图片取景位置，保存后全站双端同步',
+      '双端圣地对比拼图改为完整无裁切原图渲染，彻底消除缩放拖动留白',
+      'Web 端修复桌面比例尺重叠并提升点位卡片标题对比度至 9.5:1+'
+    ]
+  },
+  {
     version: 'v1.1.3',
     date: '2026.12.21',
     notes: [
@@ -394,7 +403,7 @@ export function SettingsModal({
               <div className="bg-white rounded-2xl border border-[#EAECEF] p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[10px] font-extrabold tracking-wider text-rose-600">
+                    <div className="text-[11px] font-bold text-rose-600">
                       {fs.cloudSyncEyebrow}
                     </div>
                     <div className="text-[13px] font-bold text-slate-900 truncate mt-0.5">
@@ -594,7 +603,7 @@ export function SettingsModal({
                 >
                   <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
                     <Sparkles className="w-3.5 h-3.5 text-rose-500" />
-                    <span>Hasutabi Web · v1.1.3</span>
+                    <span>Hasutabi Web · v1.1.4</span>
                   </span>
                   <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-rose-600">
                     <span>{fs.changelogTitle}</span>

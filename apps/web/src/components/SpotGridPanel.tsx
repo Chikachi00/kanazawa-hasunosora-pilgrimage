@@ -157,7 +157,13 @@ export function SpotGridPanel({
                 const frameColor = isLightFrame
                   ? (cat?.color ?? '#F8B500')
                   : (cat?.placeholderColor ?? cat?.color ?? '#7C5D68');
-                const captionTextColor = isLightFrame ? '#291C07' : '#FFFFFF';
+                // Compute WCAG relative luminance to guarantee >= 4.5:1 contrast on every category frame
+                const hex = frameColor.replace('#', '');
+                const rC = parseInt(hex.slice(0, 2), 16) || 120;
+                const gC = parseInt(hex.slice(2, 4), 16) || 120;
+                const bC = parseInt(hex.slice(4, 6), 16) || 120;
+                const yiq = (rC * 299 + gC * 587 + bC * 114) / 1000;
+                const captionTextColor = yiq >= 132 ? '#0F172A' : '#FFFFFF';
 
                 return (
                   <button

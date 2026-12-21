@@ -292,7 +292,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
 
     map.addControl(
       new maplibregl.ScaleControl({ maxWidth: 90, unit: 'metric' }),
-      'bottom-right'
+      'bottom-left'
     );
 
     const popup = new maplibregl.Popup({

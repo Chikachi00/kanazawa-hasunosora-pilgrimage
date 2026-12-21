@@ -76,6 +76,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
@@ -376,6 +377,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var showAddSpotSheet by remember { mutableStateOf(false) }
     var editingCustomSpot by remember { mutableStateOf<Spot?>(null) }
     var compareSpot by remember { mutableStateOf<Pair<Spot, List<String>>?>(null) }
+    var focusEditTarget by remember { mutableStateOf<Triple<Spot, List<String>, Int>?>(null) }
+    var localFocusByUrl by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var feedbackSpot by remember { mutableStateOf<Spot?>(null) }
     var showAdminFeedbackSheet by remember { mutableStateOf(false) }
 
@@ -2161,6 +2164,20 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                                         )
                                                     }
 
+                                                    IconButton(
+                                                        enabled = !uploadingSpotMedia,
+                                                        onClick = {
+                                                            focusEditTarget = Triple(detailSpot, uploadedUrls, idx)
+                                                        }
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Crop,
+                                                            contentDescription = "微调取景",
+                                                            tint = Color(0xFFE11D48),
+                                                            modifier = Modifier.size(19.dp)
+                                                        )
+                                                    }
+
                                                     if (idx > 0) {
                                                         IconButton(
                                                             enabled = !uploadingSpotMedia,
@@ -2542,6 +2559,37 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
             )
+        }
+
+        val activeFocus = focusEditTarget
+        if (activeFocus != null) {
+            val (fSpot, fUrls, fIdx) = activeFocus
+            val fUrl = fUrls.getOrNull(fIdx).orEmpty()
+            if (fUrl.isNotBlank()) {
+                SpotImageFocusSheet(
+                    spotTitle = fSpot.localizedTitle(strings.code),
+                    imageUrl = fUrl,
+                    initialFocus = localFocusByUrl[fUrl],
+                    strings = strings,
+                    onSaveFocus = { newFocus ->
+                        val nextFocusMap = localFocusByUrl + (fUrl to newFocus)
+                        val res = repository.saveSpotGalleryWithLog(
+                            spot = fSpot,
+                            updatedUrls = fUrls,
+                            action = "update_focus",
+                            summary = "手机端微调了第 ${fIdx + 1} 张图片取景位置 ($newFocus)",
+                            focusByUrl = nextFocusMap
+                        )
+                        if (res.isSuccess) {
+                            localFocusByUrl = nextFocusMap
+                            Result.success(Unit)
+                        } else {
+                            Result.failure(res.exceptionOrNull() ?: IllegalStateException("保存失败"))
+                        }
+                    },
+                    onDismiss = { focusEditTarget = null }
+                )
+            }
         }
 
         val activeCompare = compareSpot

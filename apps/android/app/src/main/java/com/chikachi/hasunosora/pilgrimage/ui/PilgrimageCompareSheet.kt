@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -698,17 +699,26 @@ private fun InteractiveComparePhotoSlot(
                 color = Color(0xFFE11D48)
             )
         } else if (bitmap != null) {
+            val density = LocalDensity.current
+            val bmpW = bitmap.width.coerceAtLeast(1).toFloat()
+            val bmpH = bitmap.height.coerceAtLeast(1).toFloat()
+            val safeSlotW = slotWidthPx.coerceAtLeast(1f)
+            val safeSlotH = slotHeightPx.coerceAtLeast(1f)
+            val baseScale = maxOf(safeSlotW / bmpW, safeSlotH / bmpH)
+            val drawWDp = with(density) { (bmpW * baseScale).toDp() }
+            val drawHDp = with(density) { (bmpH * baseScale).toDp() }
+
             Image(
                 bitmap = bitmap.asImageBitmap(),
                 contentDescription = placeholderText,
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.FillBounds,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .requiredSize(drawWDp, drawHDp)
                     .graphicsLayer {
                         scaleX = animScale
                         scaleY = animScale
-                        translationX = animOffsetX * size.width
-                        translationY = animOffsetY * size.height
+                        translationX = animOffsetX * safeSlotW
+                        translationY = animOffsetY * safeSlotH
                     }
             )
         } else {

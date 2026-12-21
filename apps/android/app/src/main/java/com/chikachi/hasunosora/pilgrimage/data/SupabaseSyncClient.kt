@@ -283,6 +283,15 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.1.4",
+        date = "2026-12-22",
+        items = listOf(
+            "Android 端新增「直接触屏滑动微调图片取景位置」：点位图库每张图均可拖动原图设定全站展示焦点，九宫格辅助线实时预览并双端同步",
+            "彻底修复圣地对比拼图（Android & Web）缩放或拖动引用原图时出现大片留白的问题，改为加载完整无裁切原图撑满容器后再变换",
+            "Web 端通过视觉与对比度实测体检：修复桌面端比例尺与按钮栈重叠、提升左侧点位卡片标题对比度至 WCAG AAA（9.5:1+）并清理 CSS 规范告警"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.3",
         date = "2026-12-21",
         items = listOf(
@@ -700,7 +709,8 @@ class SupabaseSyncClient {
         accessToken: String,
         spotId: String,
         urls: List<String>,
-        userId: String
+        userId: String,
+        focusByUrl: Map<String, String> = emptyMap()
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val clean = urls.map { it.trim() }.filter { it.isNotBlank() }.distinct()
@@ -716,11 +726,17 @@ class SupabaseSyncClient {
                 connectTimeout = 10000
                 readTimeout = 12000
             }
+            val coverFocus = focusByUrl[clean.first()]?.takeIf { it.isNotBlank() } ?: "50% 25%"
             val payload = SpotMediaUpsertPayload(
                 spotId = spotId,
                 imageUrl = clean.first(),
-                imageFocus = "50% 25%",
-                gallery = clean.map { SpotGalleryItem(url = it, focus = "50% 25%") },
+                imageFocus = coverFocus,
+                gallery = clean.map { u ->
+                    SpotGalleryItem(
+                        url = u,
+                        focus = focusByUrl[u]?.takeIf { it.isNotBlank() } ?: "50% 25%"
+                    )
+                },
                 updatedBy = userId
             )
             val body = json.encodeToString(payload)

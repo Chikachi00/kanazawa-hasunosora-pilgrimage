@@ -344,6 +344,8 @@ function renderComparisonCanvas(
 interface InteractiveSlotProps {
   src: string | null;
   imgObj: HTMLImageElement | null;
+  slotW: number;
+  slotH: number;
   loading?: boolean;
   placeholder: string;
   resetLabel?: string;
@@ -357,6 +359,8 @@ interface InteractiveSlotProps {
 function InteractivePhotoSlot({
   src,
   imgObj,
+  slotW,
+  slotH,
   loading,
   placeholder,
   resetLabel = '重置',
@@ -497,17 +501,32 @@ function InteractivePhotoSlot({
       {loading ? (
         <Loader2 className="w-5 h-5 animate-spin text-rose-600" />
       ) : src ? (
-        <img
-          src={src}
-          alt={placeholder}
-          draggable={false}
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover pointer-events-none"
-          style={{
-            transform: `translate(${transform.offsetXNorm * 100}%, ${transform.offsetYNorm * 100}%) scale(${transform.scale})`,
-            transformOrigin: 'center center'
-          }}
-        />
+        (() => {
+          const safeW = Math.max(1, slotW);
+          const safeH = Math.max(1, slotH);
+          const natW = imgObj?.naturalWidth || safeW;
+          const natH = imgObj?.naturalHeight || safeH;
+          const baseScale = Math.max(safeW / Math.max(1, natW), safeH / Math.max(1, natH));
+          const drawW = natW * baseScale;
+          const drawH = natH * baseScale;
+          return (
+            <img
+              src={src}
+              alt={placeholder}
+              draggable={false}
+              referrerPolicy="no-referrer"
+              className="pointer-events-none shrink-0"
+              style={{
+                width: drawW,
+                height: drawH,
+                maxWidth: 'none',
+                maxHeight: 'none',
+                transform: `translate3d(${transform.offsetXNorm * safeW}px, ${transform.offsetYNorm * safeH}px, 0) scale(${transform.scale})`,
+                transformOrigin: 'center center'
+              }}
+            />
+          );
+        })()
       ) : (
         <span className="text-xs font-medium text-slate-400 px-3 text-center">{placeholder}</span>
       )}
@@ -830,6 +849,8 @@ export function PilgrimageCompareModal({
                 <InteractivePhotoSlot
                   src={userPreviewUrl}
                   imgObj={userImgObj}
+                  slotW={userRect.w}
+                  slotH={userRect.h}
                   placeholder={layoutMode === 2 ? fs.compareTapToOverlay : fs.compareTapToImport}
                   resetLabel={fs.compareReset}
                   transform={userTransform}
@@ -852,6 +873,8 @@ export function PilgrimageCompareModal({
                 <InteractivePhotoSlot
                   src={activeRefUrl || null}
                   imgObj={refImgObj}
+                  slotW={refRect.w}
+                  slotH={refRect.h}
                   loading={loadingRef}
                   placeholder="Ref"
                   resetLabel={fs.compareReset}

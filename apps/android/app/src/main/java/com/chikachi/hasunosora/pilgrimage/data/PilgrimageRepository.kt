@@ -450,7 +450,8 @@ class PilgrimageRepository(private val context: Context) {
         spot: Spot,
         updatedUrls: List<String>,
         action: String,
-        summary: String
+        summary: String,
+        focusByUrl: Map<String, String> = emptyMap()
     ): Result<List<String>> {
         val clean = updatedUrls.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         if (clean.isEmpty()) return Result.failure(IllegalArgumentException("至少需要保留 1 张图片"))
@@ -458,12 +459,12 @@ class PilgrimageRepository(private val context: Context) {
         var session = ensureValidSession().getOrElse { return Result.failure(it) }
             ?: return Result.failure(IllegalStateException("请先登录管理员/协作者账号"))
 
-        var saveRes = supabase.saveGlobalSpotGallery(session.accessToken, spot.id, clean, session.userId)
+        var saveRes = supabase.saveGlobalSpotGallery(session.accessToken, spot.id, clean, session.userId, focusByUrl)
         if (saveRes.isFailure && saveRes.exceptionOrNull()?.message?.contains("(401)") == true) {
             val fresh = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
                 ?: return Result.failure(IllegalStateException("登录已过期，请重新登录"))
             session = fresh
-            saveRes = supabase.saveGlobalSpotGallery(session.accessToken, spot.id, clean, session.userId)
+            saveRes = supabase.saveGlobalSpotGallery(session.accessToken, spot.id, clean, session.userId, focusByUrl)
         }
         saveRes.getOrElse { return Result.failure(it) }
 
