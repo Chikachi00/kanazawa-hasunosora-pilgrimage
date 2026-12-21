@@ -593,15 +593,16 @@ class PilgrimageRepository(private val context: Context) {
         nameZh: String?,
         nameJa: String?,
         description: String,
-        hours: String?
+        hours: String?,
+        closedDays: List<String>? = null
     ): Result<Unit> {
         var session = ensureValidSession().getOrElse { return Result.failure(it) }
             ?: return Result.failure(IllegalStateException("请先登录开发者/协作者账号"))
-        var res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, nameJa, description, hours)
+        var res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, nameJa, description, hours, closedDays)
         if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
             session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
                 ?: return Result.failure(IllegalStateException("登录已过期"))
-            res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, nameJa, description, hours)
+            res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, nameJa, description, hours, closedDays)
         }
         return res
     }

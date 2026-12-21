@@ -112,6 +112,73 @@ private fun normalizeClosedDaysForAndroid(days: List<String>): List<String> {
     return days.mapNotNull { map[it] }.distinct()
 }
 
+private val ANDROID_WEEKDAY_CHIPS = listOf(
+    "mon" to "一",
+    "tue" to "二",
+    "wed" to "三",
+    "thu" to "四",
+    "fri" to "五",
+    "sat" to "六",
+    "sun" to "日"
+)
+
+@Composable
+private fun ClosedDaysSelectorRow(
+    selectedDays: List<String>,
+    onToggleDay: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "定休日（Google 匹配自动勾选，可点选微调）",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF64748B)
+            )
+            if (selectedDays.isEmpty()) {
+                Text(
+                    text = "无定休",
+                    fontSize = 10.5.sp,
+                    color = Color(0xFF94A3B8)
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            ANDROID_WEEKDAY_CHIPS.forEach { (code, shortLabel) ->
+                val active = selectedDays.contains(code)
+                Surface(
+                    onClick = { onToggleDay(code) },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (active) Color(0xFFF59E0B) else Color(0xFFF8FAFC),
+                    border = BorderStroke(
+                        1.dp,
+                        if (active) Color(0xFFF59E0B) else Color(0xFFE2E8F0)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = shortLabel,
+                            fontSize = 12.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) Color.White else Color(0xFF475569)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Sleek Hasutabi soft-filled input matching Gallery A1 & Settings A2 (no bulky Material3 outlines). */
 @Composable
 private fun HasutabiSoftField(
@@ -590,8 +657,18 @@ fun AddSpotSheet(
                                 HasutabiSoftField(
                                     value = hours,
                                     onValueChange = { hours = it },
-                                    label = "营业时间（可选）",
+                                    label = "营业时间（Google 自动填充）",
                                     placeholder = "例如：9:00-17:00"
+                                )
+                                ClosedDaysSelectorRow(
+                                    selectedDays = closedDays,
+                                    onToggleDay = { code ->
+                                        closedDays = if (closedDays.contains(code)) {
+                                            closedDays - code
+                                        } else {
+                                            closedDays + code
+                                        }
+                                    }
                                 )
                                 HasutabiSoftField(
                                     value = description,
@@ -874,7 +951,7 @@ fun AddSpotSheet(
 fun EditCustomSpotDialog(
     spot: Spot,
     onDismiss: () -> Unit,
-    onSave: (nameZh: String, nameJa: String, description: String, hours: String) -> Unit
+    onSave: (nameZh: String, nameJa: String, description: String, hours: String, closedDays: List<String>) -> Unit
 ) {
     val cleanInitZh = remember(spot.id) { spot.nameZh.replace(Regex("\\s*[\\r\\n]+\\s*"), " ").trim() }
     val cleanInitJa = remember(spot.id) { spot.nameJa.replace(Regex("\\s*[\\r\\n]+\\s*"), " ").trim() }
@@ -882,6 +959,7 @@ fun EditCustomSpotDialog(
     var nameJaDraft by remember(spot.id) { mutableStateOf(cleanInitJa) }
     var descDraft by remember(spot.id) { mutableStateOf(spot.description) }
     var hoursDraft by remember(spot.id) { mutableStateOf(spot.hours.orEmpty()) }
+    var closedDaysDraft by remember(spot.id) { mutableStateOf(normalizeClosedDaysForAndroid(spot.closedDays)) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -896,7 +974,10 @@ fun EditCustomSpotDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 HasutabiSoftField(
                     value = nameZhDraft,
                     onValueChange = { raw ->
@@ -931,11 +1012,21 @@ fun EditCustomSpotDialog(
                     label = "营业时间（可选）",
                     placeholder = "例如：10:00-18:00"
                 )
+                ClosedDaysSelectorRow(
+                    selectedDays = closedDaysDraft,
+                    onToggleDay = { code ->
+                        closedDaysDraft = if (closedDaysDraft.contains(code)) {
+                            closedDaysDraft - code
+                        } else {
+                            closedDaysDraft + code
+                        }
+                    }
+                )
             }
         },
         confirmButton = {
             Button(
-                onClick = { onSave(nameZhDraft.trim(), nameJaDraft.trim(), descDraft.trim(), hoursDraft.trim()) },
+                onClick = { onSave(nameZhDraft.trim(), nameJaDraft.trim(), descDraft.trim(), hoursDraft.trim(), closedDaysDraft) },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
                 shape = RoundedCornerShape(10.dp)
             ) {

@@ -2483,7 +2483,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             EditCustomSpotDialog(
                 spot = editTarget,
                 onDismiss = { editingCustomSpot = null },
-                onSave = { newNameZh, newNameJa, newDesc, newHours ->
+                onSave = { newNameZh, newNameJa, newDesc, newHours, newClosedDays ->
                     editingCustomSpot = null
                     scope.launch {
                         val res = repository.updateCustomSpotMetaWithAutoRefresh(
@@ -2491,18 +2491,20 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             nameZh = newNameZh,
                             nameJa = newNameJa,
                             description = newDesc,
-                            hours = newHours
+                            hours = newHours,
+                            closedDays = newClosedDays
                         )
                         res.onSuccess {
                             val updatedSpot = editTarget.copy(
                                 nameZh = newNameZh.ifBlank { editTarget.nameZh },
                                 nameJa = newNameJa.ifBlank { editTarget.nameJa },
                                 description = newDesc,
-                                hours = newHours.ifBlank { null }
+                                hours = newHours.ifBlank { null },
+                                closedDays = newClosedDays
                             )
                             customSpots = customSpots.map { if (it.id == editTarget.id) updatedSpot else it }
                             if (selectedSpot?.id == editTarget.id) selectedSpot = updatedSpot
-                            Toast.makeText(context, "地点名称与简介已同步云端！", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "地点信息与定休日已同步云端！", Toast.LENGTH_SHORT).show()
                         }.onFailure { err ->
                             Toast.makeText(context, err.message ?: "更新失败", Toast.LENGTH_LONG).show()
                         }

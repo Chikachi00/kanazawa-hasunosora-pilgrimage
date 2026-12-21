@@ -1,10 +1,18 @@
 {
-  "versionName": "1.0.9",
-  "versionCode": 11,
-  "releaseNotes": "粘贴 Google 地图双行中日店名自动拆分为中文名+日语原名；新导入地点支持随时修改中文名、日语原名、简介与营业时间",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.9/hasutabi-v1.0.9.apk",
+  "versionName": "1.0.10",
+  "versionCode": 12,
+  "releaseNotes": "Android 端「新增巡礼地点」与「编辑新地点信息」弹窗新增周一~周日定休日可视化选择条，Google 匹配自动高亮且支持手动点选微调",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.10/hasutabi-v1.0.10.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.0.10",
+      "date": "2026-12-21",
+      "items": [
+        "Android 端「新增巡礼地点」与「编辑新地点信息」弹窗新增周一~周日定休日可视化选择条",
+        "搜索匹配 Google 地图后自动高亮识别出的定休日，并支持手动点选微调后云端同步"
+      ]
+    },
     {
       "version": "v1.0.9",
       "date": "2026-12-21",

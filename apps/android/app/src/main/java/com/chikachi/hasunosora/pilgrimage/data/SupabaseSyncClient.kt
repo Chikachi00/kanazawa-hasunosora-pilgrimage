@@ -200,7 +200,8 @@ private data class CustomSpotMetaPatch(
     @SerialName("name_zh") val nameZh: String? = null,
     @SerialName("name_ja") val nameJa: String? = null,
     val description: String,
-    val hours: String? = null
+    val hours: String? = null,
+    @SerialName("closed_days") val closedDays: List<String>? = null
 )
 
 @Serializable
@@ -250,6 +251,14 @@ data class AppVersionInfo(
 )
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "v1.0.10",
+        date = "2026-12-21",
+        items = listOf(
+            "Android 端「新增巡礼地点」与「编辑新地点信息」弹窗新增周一~周日定休日可视化选择条",
+            "搜索匹配 Google 地图后自动高亮识别出的定休日，并支持手动点选微调后云端同步"
+        )
+    ),
     ChangelogEntry(
         version = "v1.0.9",
         date = "2026-12-21",
@@ -987,7 +996,8 @@ class SupabaseSyncClient {
         nameZh: String?,
         nameJa: String?,
         description: String,
-        hours: String?
+        hours: String?,
+        closedDays: List<String>? = null
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val encoded = URLEncoder.encode(spotId, "UTF-8")
@@ -1009,7 +1019,8 @@ class SupabaseSyncClient {
                     nameZh = cleanZh,
                     nameJa = cleanJa,
                     description = description.trim(),
-                    hours = hours?.trim()?.takeIf { it.isNotBlank() }
+                    hours = hours?.trim()?.takeIf { it.isNotBlank() },
+                    closedDays = closedDays
                 )
             )
             conn.outputStream.use { it.write(body.toByteArray()) }
