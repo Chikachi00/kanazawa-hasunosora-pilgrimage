@@ -252,6 +252,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.0.12",
+        date = "2026-12-21",
+        items = listOf(
+            "精修「收藏」页视觉对齐：底色统一为与「我的」页一致的 #F7F7F5，固定 74dp 统一行高，顶栏严格水平居中并去掉错位红线",
+            "「收藏」页右侧改为与「金泽定休速查」一致的极简淡灰箭头 ›，点击整行直接飞向地图定位"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.0.11",
         date = "2026-12-21",
         items = listOf(

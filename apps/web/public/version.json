@@ -1,10 +1,18 @@
 {
-  "versionName": "1.0.11",
-  "versionCode": 13,
-  "releaseNotes": "重构「收藏」页对齐 Hasutabi A1+ 视觉（标题即 Tab + 统一白卡 + 整行地图/右侧谷歌导航）；新增「金泽巡礼足迹海报」一键存相册；优化冷启动权限校验防闪掉",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.11/hasutabi-v1.0.11.apk",
+  "versionName": "1.0.12",
+  "versionCode": 14,
+  "releaseNotes": "精修「收藏」页：底色严格对齐 #F7F7F5、固定 74dp 统一行高、顶栏严格水平居中、右侧回归极简淡灰箭头 ›",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.12/hasutabi-v1.0.12.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.0.12",
+      "date": "2026-12-21",
+      "items": [
+        "精修「收藏」页视觉对齐：底色统一为与「我的」页一致的 #F7F7F5，固定 74dp 统一行高，顶栏严格水平居中并去掉错位红线",
+        "「收藏」页右侧改为与「金泽定休速查」一致的极简淡灰箭头 ›，点击整行直接飞向地图定位"
+      ]
+    },
     {
       "version": "v1.0.11",
       "date": "2026-12-21",

@@ -1104,6 +1104,7 @@ export default function App() {
             setAdminModalTab('media');
             setAdminMediaOpen(true);
           }}
+          onOpenAddSpot={() => setAddSpotModalOpen(true)}
           onSelectSpot={handleSelectSpot}
           hasOverlayCard={Boolean(selectedSpot || (pickedPoint && nearbySpots.length > 0))}
         />
@@ -1111,6 +1112,7 @@ export default function App() {
 
       {isMobile && mobileTab === 'favorites' && (
         <MobileFavoritesView
+          nickname={profile.nickname}
           spots={hydratedSpots}
           categories={categories}
           favoriteIds={favoriteIds}

@@ -36,9 +36,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -102,19 +102,19 @@ fun FavoritesTabScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF7F5F0))
+            .background(Color(0xFFF7F7F5))
             .statusBarsPadding()
     ) {
-        // Option 2: Single-Row Inline Title-Tabs ("想去 4" | "已打卡 12") + Clean "足迹海报" Pill
+        // Single-Row Top Bar: Strictly Center-Aligned Title-Tabs ("想去 2" | "已打卡 1") + "足迹海报" Pill
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .padding(horizontal = 18.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                verticalAlignment = Alignment.Bottom,
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 val tabs = listOf(
@@ -133,7 +133,7 @@ fun FavoritesTabScreen(
                         animationSpec = spring(dampingRatio = 0.80f, stiffness = 400f),
                         label = "favTabTitleSize"
                     )
-                    Column(
+                    Row(
                         modifier = Modifier
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -144,36 +144,24 @@ fun FavoritesTabScreen(
                                     mode = idx
                                 }
                             },
-                        horizontalAlignment = Alignment.Start
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = label,
-                                fontSize = titleSize.sp,
-                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
-                                color = titleColor
-                            )
-                            if (count > 0) {
-                                Text(
-                                    text = count.toString(),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (selected) Color(0xFFE11D48) else Color(0xFF94A3B8),
-                                    modifier = Modifier.padding(bottom = 2.dp)
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Box(
-                            modifier = Modifier
-                                .width(if (selected) 24.dp else 0.dp)
-                                .height(3.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(if (selected) Color(0xFFE11D48) else Color.Transparent)
+                        Text(
+                            text = label,
+                            fontSize = titleSize.sp,
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                            color = titleColor
                         )
+                        if (count > 0) {
+                            Text(
+                                text = count.toString(),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selected) Color(0xFFE11D48) else Color(0xFF94A3B8),
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -308,12 +296,13 @@ fun FavoritesTabScreen(
                                         )
                                     }
 
-                                    // Tap whole row -> jump to Hasutabi in-app map; tap single right icon -> Google Maps!
+                                    // Uniform 74dp row height + A1+ minimal right chevron (matches Closed Days sheet)
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .height(74.dp)
                                             .clickable { onJumpToSpotOnMap(spot) }
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            .padding(horizontal = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(11.dp)
                                     ) {
@@ -404,30 +393,20 @@ fun FavoritesTabScreen(
                                             }
                                         }
 
-                                        // Single clean Google Maps navigation icon (row click jumps to Hasutabi map)
-                                        Surface(
-                                            onClick = { onNavigateSpot(spot) },
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = Color(0xFFF8FAFC),
-                                            border = BorderStroke(1.dp, Color(0xFFEAECEF)),
-                                            modifier = Modifier.size(32.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Navigation,
-                                                    contentDescription = "谷歌地图导航",
-                                                    tint = Color(0xFF475569),
-                                                    modifier = Modifier.size(15.dp)
-                                                )
-                                            }
-                                        }
+                                        // A1+ minimal subtle chevron (same as Kanazawa Closed-Days sheet)
+                                        Icon(
+                                            imageVector = Icons.Default.ChevronRight,
+                                            contentDescription = "在地图查看",
+                                            tint = Color(0xFFCBD5E1),
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                     }
                                 }
                             }
                         }
 
                         Text(
-                            text = "点击地点定位到地图 · 点击右侧图标直达谷歌导航",
+                            text = "点击任意地点卡片即可直接飞向地图定位",
                             fontSize = 11.sp,
                             color = Color(0xFF94A3B8),
                             textAlign = TextAlign.Center,

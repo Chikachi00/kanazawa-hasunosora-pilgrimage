@@ -79,7 +79,7 @@ export function MobileProfileView({
 
   return (
     <div
-      className="fixed inset-0 z-25 bg-[#F7F5F0] overflow-y-auto"
+      className="fixed inset-0 z-25 bg-[#F7F7F5] overflow-y-auto"
       style={{
         paddingTop: 'env(safe-area-inset-top, 0px)',
         paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))'

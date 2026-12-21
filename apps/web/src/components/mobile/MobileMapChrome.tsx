@@ -9,6 +9,7 @@ import {
   Calendar,
   LocateFixed,
   ImagePlus,
+  Plus,
   Check
 } from 'lucide-react';
 import type {
@@ -50,6 +51,7 @@ interface MobileMapChromeProps {
   onOpenClosedDays: () => void;
   isAdmin: boolean;
   onOpenAdminMedia: () => void;
+  onOpenAddSpot?: () => void;
   onSelectSpot: (spot: Spot) => void;
   hasOverlayCard: boolean;
 }
@@ -86,6 +88,7 @@ export function MobileMapChrome({
   onOpenClosedDays,
   isAdmin,
   onOpenAdminMedia,
+  onOpenAddSpot,
   onSelectSpot,
   hasOverlayCard
 }: MobileMapChromeProps) {
@@ -431,6 +434,17 @@ export function MobileMapChrome({
               <polygon points="12,22 16,12 8,12" fill="#CBD5E1" />
               <circle cx="12" cy="12" r="1.8" fill="#FFFFFF" />
             </svg>
+          </button>
+        )}
+
+        {isAdmin && onOpenAddSpot && (
+          <button
+            type="button"
+            onClick={onOpenAddSpot}
+            aria-label="新增巡礼地点"
+            className="w-10 h-10 rounded-full bg-white/95 border border-rose-200 text-rose-600 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+          >
+            <Plus className="w-[19px] h-[19px]" />
           </button>
         )}
 
