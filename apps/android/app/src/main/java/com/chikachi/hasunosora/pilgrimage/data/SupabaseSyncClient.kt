@@ -197,6 +197,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.0.7",
+        date = "2026-12-21",
+        items = listOf(
+            "深度适配小米澎湃 OS 全面屏小白条：关闭系统强制导航栏对比度蒙层，全面屏手势条纯透明悬浮",
+            "修复底部白雾渐隐遮罩未延伸至小白条下方导致卡片底部露出的问题，同时微调悬浮导航栏贴底间距"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.0.6",
         date = "2026-12-15",
         items = listOf(

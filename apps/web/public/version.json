@@ -1,10 +1,18 @@
 {
-  "versionName": "1.0.6",
-  "versionCode": 8,
-  "releaseNotes": "全新重构「金泽定休速查」（方案 A1+）：7 日一屏 GPU 弹簧滑块日历条、方向感知列表切换动效、真实地点缩略图统一白卡与极简右侧交互",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.6/hasunosora-pilgrimage-v1.0.6.apk",
+  "versionName": "1.0.7",
+  "versionCode": 9,
+  "releaseNotes": "深度适配小米澎湃 OS 全面屏小白条（纯透明无系统灰底），并修复首页抽屉卡片从悬浮底栏与小白条下方漏出的问题",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.7/hasunosora-pilgrimage-v1.0.7.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.0.7",
+      "date": "2026-12-21",
+      "items": [
+        "深度适配小米澎湃 OS 全面屏小白条：关闭系统强制导航栏对比度蒙层，全面屏手势条纯透明悬浮",
+        "修复底部白雾渐隐遮罩未延伸至小白条下方导致卡片底部露出的问题，同时微调悬浮导航栏贴底间距"
+      ]
+    },
     {
       "version": "v1.0.6",
       "date": "2026-12-15",

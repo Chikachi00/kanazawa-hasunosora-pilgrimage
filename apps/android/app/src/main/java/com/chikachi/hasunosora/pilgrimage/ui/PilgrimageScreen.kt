@@ -1310,13 +1310,11 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
 
-                // Soft white-mist fade mask behind the floating bottom nav bar so cards never poke underneath
+                // Soft white-mist fade mask extending ALL THE WAY to the physical bottom edge (under HyperOS gesture pill!)
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .height(106.dp)
                         .graphicsLayer {
                             alpha = (sheetOpenAnim.value / 36f).coerceIn(0f, 1f) * (1f - drawerHideProgress)
                         }
@@ -1324,12 +1322,14 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             Brush.verticalGradient(
                                 colorStops = arrayOf(
                                     0.0f to Color.White.copy(alpha = 0f),
-                                    0.40f to Color.White.copy(alpha = 0.88f),
-                                    0.76f to Color.White.copy(alpha = 0.99f),
+                                    0.32f to Color.White.copy(alpha = 0.90f),
+                                    0.64f to Color.White.copy(alpha = 0.99f),
                                     1.0f to Color.White
                                 )
                             )
                         )
+                        .navigationBarsPadding()
+                        .height(104.dp)
                 )
             }
 
@@ -1691,7 +1691,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 6.dp)
                 .fillMaxWidth()
                 .height(62.dp)
                 .border(1.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(999.dp)),
