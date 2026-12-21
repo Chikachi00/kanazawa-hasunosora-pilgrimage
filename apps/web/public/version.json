@@ -1,10 +1,18 @@
 {
-  "versionName": "1.0.8",
-  "versionCode": 10,
-  "releaseNotes": "应用正式更名为 Hasutabi；Android & Web 双端新增「Google 地图候选搜索匹配 + 单条/批量导入 + 新地点简介随时编辑」",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.8/hasutabi-v1.0.8.apk",
+  "versionName": "1.0.9",
+  "versionCode": 11,
+  "releaseNotes": "粘贴 Google 地图双行中日店名自动拆分为中文名+日语原名；新导入地点支持随时修改中文名、日语原名、简介与营业时间",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.0.9/hasutabi-v1.0.9.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.0.9",
+      "date": "2026-12-21",
+      "items": [
+        "从 Google 地图直接复制双行「中文名 + 日语名」粘贴到搜索框或名称框时，自动拆分为中文名称与日语原名，不再吞掉第二行",
+        "新导入地点详情页的编辑弹窗支持同时修改中文名称、日语原名、简介与营业时间并云端同步"
+      ]
+    },
     {
       "version": "v1.0.8",
       "date": "2026-12-21",

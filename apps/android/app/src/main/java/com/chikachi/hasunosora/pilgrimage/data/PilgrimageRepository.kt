@@ -591,16 +591,17 @@ class PilgrimageRepository(private val context: Context) {
     suspend fun updateCustomSpotMetaWithAutoRefresh(
         spotId: String,
         nameZh: String?,
+        nameJa: String?,
         description: String,
         hours: String?
     ): Result<Unit> {
         var session = ensureValidSession().getOrElse { return Result.failure(it) }
             ?: return Result.failure(IllegalStateException("请先登录开发者/协作者账号"))
-        var res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, description, hours)
+        var res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, nameJa, description, hours)
         if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
             session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
                 ?: return Result.failure(IllegalStateException("登录已过期"))
-            res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, description, hours)
+            res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, nameJa, description, hours)
         }
         return res
     }

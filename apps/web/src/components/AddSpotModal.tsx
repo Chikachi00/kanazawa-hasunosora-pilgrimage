@@ -528,6 +528,16 @@ export function AddSpotModal({
                     <input
                       type="text"
                       value={googleSearchText}
+                      onPaste={(e) => {
+                        const text = e.clipboardData.getData('text');
+                        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                        if (lines.length >= 2) {
+                          e.preventDefault();
+                          setGoogleSearchText(lines[1]);
+                          if (!nameZh.trim()) setNameZh(lines[0]);
+                          if (!nameJa.trim()) setNameJa(lines[1]);
+                        }
+                      }}
                       onChange={(e) => setGoogleSearchText(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {

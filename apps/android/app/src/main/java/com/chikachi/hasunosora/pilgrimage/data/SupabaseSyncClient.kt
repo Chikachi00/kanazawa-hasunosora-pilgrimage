@@ -198,6 +198,7 @@ data class CustomSpotInsertPayload(
 @Serializable
 private data class CustomSpotMetaPatch(
     @SerialName("name_zh") val nameZh: String? = null,
+    @SerialName("name_ja") val nameJa: String? = null,
     val description: String,
     val hours: String? = null
 )
@@ -249,6 +250,14 @@ data class AppVersionInfo(
 )
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "v1.0.9",
+        date = "2026-12-21",
+        items = listOf(
+            "从 Google 地图直接复制双行「中文名 + 日语名」粘贴到搜索框或名称框时，自动拆分为中文名称与日语原名，不再吞掉第二行",
+            "新导入地点详情页的编辑弹窗支持同时修改中文名称、日语原名、简介与营业时间并云端同步"
+        )
+    ),
     ChangelogEntry(
         version = "v1.0.8",
         date = "2026-12-21",
@@ -976,6 +985,7 @@ class SupabaseSyncClient {
         accessToken: String,
         spotId: String,
         nameZh: String?,
+        nameJa: String?,
         description: String,
         hours: String?
     ): Result<Unit> = withContext(Dispatchers.IO) {
@@ -992,9 +1002,12 @@ class SupabaseSyncClient {
                 connectTimeout = 10000
                 readTimeout = 10000
             }
+            val cleanZh = nameZh?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.takeIf { it.isNotBlank() }
+            val cleanJa = nameJa?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.takeIf { it.isNotBlank() }
             val body = json.encodeToString(
                 CustomSpotMetaPatch(
-                    nameZh = nameZh?.trim()?.takeIf { it.isNotBlank() },
+                    nameZh = cleanZh,
+                    nameJa = cleanJa,
                     description = description.trim(),
                     hours = hours?.trim()?.takeIf { it.isNotBlank() }
                 )

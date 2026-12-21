@@ -545,11 +545,13 @@ export default function App() {
 
   const handleUpdateCustomSpot = async (
     spotId: string,
-    patch: { nameZh?: string; description?: string; hours?: string }
+    patch: { nameZh?: string; nameJa?: string; description?: string; hours?: string }
   ) => {
     if (!user || !isAdmin) throw new Error('仅开发者或协作者可编辑新导入点位');
+    const cleanLine = (s?: string) => s?.replace(/\s*[\r\n]+\s*/g, ' ').trim();
     const updated = await updateCustomSpot(spotId, {
-      ...(patch.nameZh !== undefined ? { name_zh: patch.nameZh } : {}),
+      ...(patch.nameZh !== undefined ? { name_zh: cleanLine(patch.nameZh) } : {}),
+      ...(patch.nameJa !== undefined ? { name_ja: cleanLine(patch.nameJa) } : {}),
       ...(patch.description !== undefined ? { description: patch.description } : {}),
       ...(patch.hours !== undefined ? { hours: patch.hours || null } : {})
     });

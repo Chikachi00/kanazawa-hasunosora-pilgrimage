@@ -2349,7 +2349,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             color = Color(0xFFEEF2FF)
                         ) {
                             Text(
-                                text = "编辑新地点简介 / 营业时间",
+                                text = "编辑新地点名称 / 简介",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF4F46E5),
@@ -2483,24 +2483,26 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             EditCustomSpotDialog(
                 spot = editTarget,
                 onDismiss = { editingCustomSpot = null },
-                onSave = { newName, newDesc, newHours ->
+                onSave = { newNameZh, newNameJa, newDesc, newHours ->
                     editingCustomSpot = null
                     scope.launch {
                         val res = repository.updateCustomSpotMetaWithAutoRefresh(
                             spotId = editTarget.id,
-                            nameZh = newName,
+                            nameZh = newNameZh,
+                            nameJa = newNameJa,
                             description = newDesc,
                             hours = newHours
                         )
                         res.onSuccess {
                             val updatedSpot = editTarget.copy(
-                                nameZh = newName.ifBlank { editTarget.nameZh },
+                                nameZh = newNameZh.ifBlank { editTarget.nameZh },
+                                nameJa = newNameJa.ifBlank { editTarget.nameJa },
                                 description = newDesc,
                                 hours = newHours.ifBlank { null }
                             )
                             customSpots = customSpots.map { if (it.id == editTarget.id) updatedSpot else it }
                             if (selectedSpot?.id == editTarget.id) selectedSpot = updatedSpot
-                            Toast.makeText(context, "简介已更新并同步云端！", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "地点名称与简介已同步云端！", Toast.LENGTH_SHORT).show()
                         }.onFailure { err ->
                             Toast.makeText(context, err.message ?: "更新失败", Toast.LENGTH_LONG).show()
                         }

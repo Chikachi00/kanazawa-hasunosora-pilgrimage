@@ -158,7 +158,9 @@ private fun HasutabiSoftField(
                 }
                 BasicTextField(
                     value = value,
-                    onValueChange = onValueChange,
+                    onValueChange = { raw ->
+                        onValueChange(if (singleLine) raw.replace("\r", "") else raw)
+                    },
                     singleLine = singleLine,
                     textStyle = TextStyle(
                         fontSize = 13.sp,
@@ -383,8 +385,18 @@ fun AddSpotSheet(
                                 ) {
                                     HasutabiSoftField(
                                         value = searchText,
-                                        onValueChange = { searchText = it },
-                                        placeholder = "输入店名 / 日语名（如 近江町市場）",
+                                        onValueChange = { raw ->
+                                            val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
+                                            if (lines.size >= 2) {
+                                                // Google Maps two-line copy: line 1 = zh, line 2 = ja
+                                                searchText = lines[1]
+                                                if (nameZh.isBlank()) nameZh = lines[0]
+                                                if (nameJa.isBlank()) nameJa = lines[1]
+                                            } else {
+                                                searchText = raw.replace("\n", "")
+                                            }
+                                        },
+                                        placeholder = "输入或粘贴 Google 地图店名",
                                         modifier = Modifier.weight(1f),
                                         minHeightDp = 40
                                     )
@@ -549,13 +561,29 @@ fun AddSpotSheet(
                             ) {
                                 HasutabiSoftField(
                                     value = nameZh,
-                                    onValueChange = { nameZh = it },
-                                    label = "中文名称",
+                                    onValueChange = { raw ->
+                                        val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
+                                        if (lines.size >= 2) {
+                                            nameZh = lines[0]
+                                            if (nameJa.isBlank()) nameJa = lines[1]
+                                        } else {
+                                            nameZh = raw.replace("\n", "")
+                                        }
+                                    },
+                                    label = "中文名称（粘贴双行中日名自动拆分）",
                                     placeholder = "例如：近江町市场"
                                 )
                                 HasutabiSoftField(
                                     value = nameJa,
-                                    onValueChange = { nameJa = it },
+                                    onValueChange = { raw ->
+                                        val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
+                                        if (lines.size >= 2) {
+                                            if (nameZh.isBlank()) nameZh = lines[0]
+                                            nameJa = lines[1]
+                                        } else {
+                                            nameJa = raw.replace("\n", "")
+                                        }
+                                    },
                                     label = "日语原名（Google 自动填充）",
                                     placeholder = "例如：近江町市場"
                                 )
@@ -846,9 +874,12 @@ fun AddSpotSheet(
 fun EditCustomSpotDialog(
     spot: Spot,
     onDismiss: () -> Unit,
-    onSave: (nameZh: String, description: String, hours: String) -> Unit
+    onSave: (nameZh: String, nameJa: String, description: String, hours: String) -> Unit
 ) {
-    var nameDraft by remember(spot.id) { mutableStateOf(spot.nameZh) }
+    val cleanInitZh = remember(spot.id) { spot.nameZh.replace(Regex("\\s*[\\r\\n]+\\s*"), " ").trim() }
+    val cleanInitJa = remember(spot.id) { spot.nameJa.replace(Regex("\\s*[\\r\\n]+\\s*"), " ").trim() }
+    var nameZhDraft by remember(spot.id) { mutableStateOf(cleanInitZh) }
+    var nameJaDraft by remember(spot.id) { mutableStateOf(cleanInitJa) }
     var descDraft by remember(spot.id) { mutableStateOf(spot.description) }
     var hoursDraft by remember(spot.id) { mutableStateOf(spot.hours.orEmpty()) }
 
@@ -858,7 +889,7 @@ fun EditCustomSpotDialog(
         shape = RoundedCornerShape(22.dp),
         title = {
             Text(
-                text = "编辑新导入地点简介",
+                text = "编辑新导入地点信息",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF0F172A)
@@ -867,10 +898,24 @@ fun EditCustomSpotDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 HasutabiSoftField(
-                    value = nameDraft,
-                    onValueChange = { nameDraft = it },
+                    value = nameZhDraft,
+                    onValueChange = { raw ->
+                        val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
+                        if (lines.size >= 2) {
+                            nameZhDraft = lines[0]
+                            nameJaDraft = lines[1]
+                        } else {
+                            nameZhDraft = raw.replace("\n", "")
+                        }
+                    },
                     label = "中文名称",
                     placeholder = "输入中文名称"
+                )
+                HasutabiSoftField(
+                    value = nameJaDraft,
+                    onValueChange = { nameJaDraft = it.replace("\n", "") },
+                    label = "日语原名",
+                    placeholder = "输入日语原名"
                 )
                 HasutabiSoftField(
                     value = descDraft,
@@ -882,7 +927,7 @@ fun EditCustomSpotDialog(
                 )
                 HasutabiSoftField(
                     value = hoursDraft,
-                    onValueChange = { hoursDraft = it },
+                    onValueChange = { hoursDraft = it.replace("\n", "") },
                     label = "营业时间（可选）",
                     placeholder = "例如：10:00-18:00"
                 )
@@ -890,7 +935,7 @@ fun EditCustomSpotDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(nameDraft.trim(), descDraft.trim(), hoursDraft.trim()) },
+                onClick = { onSave(nameZhDraft.trim(), nameJaDraft.trim(), descDraft.trim(), hoursDraft.trim()) },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
                 shape = RoundedCornerShape(10.dp)
             ) {

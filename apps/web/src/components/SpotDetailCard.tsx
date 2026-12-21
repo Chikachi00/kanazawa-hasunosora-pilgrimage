@@ -61,7 +61,7 @@ interface SpotDetailCardProps {
   onAdminRemoveImage: (spotId: string, index: number) => Promise<void>;
   onUpdateCustomSpot?: (
     spotId: string,
-    patch: { nameZh?: string; description?: string; hours?: string }
+    patch: { nameZh?: string; nameJa?: string; description?: string; hours?: string }
   ) => Promise<void>;
   onToggleCoordPickMode: (active: boolean) => void;
   onDraftCoordChange: (coord: { lat: number; lng: number } | null) => void;
@@ -113,6 +113,8 @@ export function SpotDetailCard({
   const [editingFocus, setEditingFocus] = useState(false);
   const [editingCoord, setEditingCoord] = useState(false);
   const [editingCustomMeta, setEditingCustomMeta] = useState(false);
+  const [metaNameZhDraft, setMetaNameZhDraft] = useState(spot.nameZh || '');
+  const [metaNameJaDraft, setMetaNameJaDraft] = useState(spot.nameJa || '');
   const [metaDescDraft, setMetaDescDraft] = useState(spot.description || '');
   const [metaHoursDraft, setMetaHoursDraft] = useState(spot.hours || '');
   const [savingMeta, setSavingMeta] = useState(false);
@@ -203,6 +205,8 @@ export function SpotDetailCard({
     setEditingFocus(false);
     setEditingCoord(false);
     setEditingCustomMeta(false);
+    setMetaNameZhDraft(spot.nameZh || '');
+    setMetaNameJaDraft(spot.nameJa || '');
     setMetaDescDraft(spot.description || '');
     setMetaHoursDraft(spot.hours || '');
     setCoordInput('');
@@ -792,6 +796,8 @@ export function SpotDetailCard({
                 type="button"
                 onClick={() => {
                   setEditingCustomMeta((v) => !v);
+                  setMetaNameZhDraft(spot.nameZh || '');
+                  setMetaNameJaDraft(spot.nameJa || '');
                   setMetaDescDraft(spot.description || '');
                   setMetaHoursDraft(spot.hours || '');
                   setEditingCoord(false);
@@ -857,10 +863,26 @@ export function SpotDetailCard({
           </div>
         </div>
 
-        {/* Admin / Collaborator Custom Spot Description & Hours Editor */}
+        {/* Admin / Collaborator Custom Spot Name, Description & Hours Editor */}
         {editingCustomMeta && isAdmin && spot.id.startsWith('custom-') && onUpdateCustomSpot && (
           <div className="space-y-2 bg-indigo-50/75 p-3 rounded-xl border border-indigo-200/80">
-            <div className="text-[11px] font-bold text-indigo-900">编辑新导入地点简介与营业时间</div>
+            <div className="text-[11px] font-bold text-indigo-900">编辑新导入地点名称、简介与营业时间</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <input
+                type="text"
+                value={metaNameZhDraft}
+                onChange={(e) => setMetaNameZhDraft(e.target.value)}
+                placeholder="中文名称"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs outline-none focus:border-indigo-400"
+              />
+              <input
+                type="text"
+                value={metaNameJaDraft}
+                onChange={(e) => setMetaNameJaDraft(e.target.value)}
+                placeholder="日语原名"
+                className="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs outline-none focus:border-indigo-400"
+              />
+            </div>
             <textarea
               rows={3}
               value={metaDescDraft}
@@ -890,11 +912,13 @@ export function SpotDetailCard({
                   setSavingMeta(true);
                   try {
                     await onUpdateCustomSpot(spot.id, {
+                      nameZh: metaNameZhDraft.trim(),
+                      nameJa: metaNameJaDraft.trim(),
                       description: metaDescDraft.trim(),
                       hours: metaHoursDraft.trim()
                     });
                     setEditingCustomMeta(false);
-                    flashMsg('已保存简介并同步云端！');
+                    flashMsg('已保存名称与简介并同步云端！');
                   } catch (err) {
                     flashMsg(err instanceof Error ? err.message : '保存失败');
                   } finally {
