@@ -7,13 +7,14 @@ import {
   MapPin,
   Loader2,
   CheckCircle2,
-  ShieldCheck,
   Users,
   UserPlus,
   Trash2,
-  Crown,
   Images,
-  Plus
+  Plus,
+  ImageOff,
+  Sparkles,
+  ChevronRight
 } from 'lucide-react';
 import type { CategoryConfig, SourceTagId, Spot } from '../types';
 import {
@@ -104,6 +105,14 @@ export function AdminMediaModal({
     }
   }, [isOwner, activeTab]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const handleApproveRequest = async (req: CollaboratorRequestRow) => {
     setReviewingReqId(req.id);
     setFeedback(null);
@@ -115,7 +124,7 @@ export function AdminMediaModal({
       setRequests((prev) =>
         prev.map((r) => (r.id === req.id ? { ...r, status: 'approved' } : r))
       );
-      setFeedback({ type: 'ok', text: `已通过 ${req.email} 的协作者申请并授予图库编辑权限！` });
+      setFeedback({ type: 'ok', text: `已通过 ${req.email} 的协作者申请` });
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : '审批失败' });
     } finally {
@@ -154,7 +163,7 @@ export function AdminMediaModal({
       setInviteNote('');
       setFeedback({
         type: 'ok',
-        text: `已将 ${added.email} 添加为协作者！对方用此邮箱登录即可一起传图。`
+        text: `已添加 ${added.email} 为协作者`
       });
     } catch (err) {
       setFeedback({
@@ -183,8 +192,8 @@ export function AdminMediaModal({
     }
   };
 
-  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const overriddenCount = Object.keys(globalOverrides).length;
+  const filterIdx = filterMode === 'all' ? 0 : filterMode === 'overridden' ? 1 : 2;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -213,8 +222,8 @@ export function AdminMediaModal({
         type: 'ok',
         text:
           valid.length > 1
-            ? `已批量上传 ${valid.length} 张图片并追加至全站图集！`
-            : '图片已上传至云端图床并对全站生效！'
+            ? `已批量上传 ${valid.length} 张图片并追加至全站图集`
+            : '图片已上传并同步至全站图库'
       });
     } catch (err) {
       setFeedback({
@@ -234,7 +243,7 @@ export function AdminMediaModal({
     try {
       await onSaveUrl(spotId, url);
       setEditingUrlId(null);
-      setFeedback({ type: 'ok', text: '全站出处图链接已保存！' });
+      setFeedback({ type: 'ok', text: '全站出处图链接已保存' });
     } catch (err) {
       setFeedback({
         type: 'err',
@@ -248,188 +257,108 @@ export function AdminMediaModal({
   return (
     <div
       role="dialog"
-      aria-label="管理员全站图库管理"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-3 sm:p-6"
+      aria-label={activeTab === 'team' ? '协作者与申请管理' : '全站图库管理'}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[2px] sm:p-5"
       onClick={onClose}
     >
       <div
-        className="animate-panel-enter w-full max-w-[820px] h-[86vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+        className="w-full sm:max-w-[760px] h-[90vh] sm:h-[85vh] flex flex-col bg-[#F6F5F2] rounded-t-[26px] sm:rounded-[26px] shadow-2xl overflow-hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-100 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <ShieldCheck className="w-5 h-5 text-rose-600 shrink-0" />
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold text-slate-900 truncate">
-                {activeTab === 'team' ? '协作者与开发者权限管理' : '管理员 · 全站巡礼图库管理'}
-              </h2>
-              <p className="text-[11px] text-slate-500 truncate">
-                {activeTab === 'team'
-                  ? '添加朋友的 Google / 登录邮箱为协作者，对方登录即可共同上传与维护巡礼图库'
-                  : '支持从桌面一次拖拽单张或多张图片到任意点位行追加进图集，立即对全站生效'}
-              </p>
-            </div>
+        {/* Mobile sheet drag handle */}
+        <div className="flex justify-center pt-2.5 pb-1 sm:hidden shrink-0">
+          <div className="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
+
+        {/* Header (App A1 Style) */}
+        <div className="px-4 sm:px-5 pt-2 sm:pt-4 pb-3 flex items-start justify-between gap-2 shrink-0">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[19px] font-extrabold text-slate-900 tracking-tight truncate">
+              {activeTab === 'team' ? '协作者与申请管理' : '全站图库管理'}
+            </h2>
+            <p className="text-[11.5px] text-slate-500 mt-0.5 truncate">
+              {activeTab === 'team'
+                ? '审核协作者申请，或通过邮箱直接授权与移除'
+                : `已上传高清图 ${overriddenCount} / ${spots.length} 处 · 点击点位即可加图/改图`}
+            </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {onOpenAddSpot && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            {activeTab === 'media' && onOpenAddSpot && (
               <button
                 type="button"
                 onClick={onOpenAddSpot}
-                className="h-8 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
+                className="h-8 px-3 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11.5px] font-bold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{t.addSpotBtn}</span>
               </button>
             )}
-            {isOwner && (
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/70">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('media');
-                    setFeedback(null);
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                    activeTab === 'media'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Images className="w-3.5 h-3.5" />
-                  <span>巡礼图库</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('team');
-                    setFeedback(null);
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                    activeTab === 'team'
-                      ? 'bg-white text-rose-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  <span>协作者管理</span>
-                  {pendingRequests.length > 0 && (
-                    <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-bold">
-                      {pendingRequests.length}
-                    </span>
-                  )}
-                </button>
-              </div>
-            )}
-
             <button
               type="button"
               onClick={onClose}
-              aria-label="关闭图库管理"
-              className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer"
+              aria-label="关闭"
+              className="w-8 h-8 rounded-full bg-white border border-[#EAECEF] flex items-center justify-center text-slate-500 hover:text-slate-800 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
+        {/* Owner Mode Switcher (GPU Spring Sliding Pill) */}
+        {isOwner && (
+          <div className="px-4 sm:px-5 pb-2.5 shrink-0">
+            <div className="relative h-9 rounded-full bg-[#EAECEF] p-[3px] grid grid-cols-2">
+              <div
+                className="absolute top-[3px] left-[3px] h-[30px] rounded-full bg-white shadow-xs"
+                style={{
+                  width: 'calc(50% - 3px)',
+                  transform: `translateX(${activeTab === 'team' ? '100%' : '0%'})`,
+                  transition: 'transform 0.36s cubic-bezier(0.22, 1.16, 0.36, 1)'
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('media');
+                  setFeedback(null);
+                }}
+                className={`relative z-1 inline-flex items-center justify-center gap-1.5 text-xs cursor-pointer transition-colors ${
+                  activeTab === 'media' ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
+                }`}
+              >
+                <Images className="w-3.5 h-3.5" />
+                <span>图库管理</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('team');
+                  setFeedback(null);
+                }}
+                className={`relative z-1 inline-flex items-center justify-center gap-1.5 text-xs cursor-pointer transition-colors ${
+                  activeTab === 'team' ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>协作者管理</span>
+                {pendingRequests.length > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-bold">
+                    {pendingRequests.length}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'team' && isOwner ? (
-          <div className="flex-1 overflow-y-auto p-5 space-y-5">
-            {/* Pending User Applications Queue */}
-            {pendingRequests.length > 0 && (
-              <div className="bg-amber-50/70 border border-amber-200/90 rounded-2xl p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold text-amber-900">
-                    待审核协作者申请（{pendingRequests.length}）
-                  </div>
-                  <span className="text-[10.5px] text-amber-700">通过后自动授予传图/改图权限</span>
-                </div>
-                <div className="space-y-2">
-                  {pendingRequests.map((req) => (
-                    <div
-                      key={req.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2.5 border border-amber-200/70"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {req.nickname || '莲之空旅人'}{' '}
-                          <span className="font-normal text-slate-500">({req.email})</span>
-                        </div>
-                        {req.reason && (
-                          <div className="text-[11px] text-slate-600 mt-0.5">{req.reason}</div>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          disabled={reviewingReqId === req.id}
-                          onClick={() => void handleApproveRequest(req)}
-                          className="h-7 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[11px] font-semibold cursor-pointer transition-colors"
-                        >
-                          通过授权
-                        </button>
-                        <button
-                          type="button"
-                          disabled={reviewingReqId === req.id}
-                          onClick={() => void handleRejectRequest(req)}
-                          className="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-[11px] font-semibold cursor-pointer transition-colors"
-                        >
-                          拒绝
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Invite form */}
-            <form
-              onSubmit={handleInviteCollaborator}
-              className="bg-rose-50/60 border border-rose-200/80 rounded-2xl p-4 space-y-3"
-            >
-              <div className="flex items-center gap-2 text-xs font-bold text-rose-900">
-                <UserPlus className="w-4 h-4 text-rose-600" />
-                <span>邀请新协作者（Editor 权限）</span>
-              </div>
-              <p className="text-[11px] text-slate-600 leading-relaxed">
-                输入对方的 Google 账号邮箱（或邮箱登录地址）并添加。对方登录后自动解锁<strong>全站传图、多图管理、取景调整</strong>及<strong>协作者专属徽章</strong>，但无法修改成员名单或移除主开发者。
-              </p>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="email"
-                  required
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  placeholder="朋友的登录邮箱，例如 friend@gmail.com"
-                  className="flex-[1.4] h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 outline-none focus:border-rose-400"
-                />
-                <input
-                  type="text"
-                  value={inviteNote}
-                  onChange={(e) => setInviteNote(e.target.value)}
-                  placeholder="备注昵称（可选，如：金泽补图）"
-                  className="flex-1 h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 outline-none focus:border-rose-400"
-                />
-                <button
-                  type="submit"
-                  disabled={inviting}
-                  className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
-                >
-                  {inviting ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <UserPlus className="w-3.5 h-3.5" />
-                  )}
-                  <span>添加协作者</span>
-                </button>
-              </div>
-            </form>
-
+          /* Collaborator Manager (App Modern Grouped Cards) */
+          <div className="flex-1 overflow-y-auto px-4 sm:px-5 pb-6 space-y-3.5">
             {feedback && (
               <div
-                className={`rounded-xl px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 ${
+                className={`rounded-2xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 ${
                   feedback.type === 'ok'
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                     : 'bg-rose-50 text-rose-700 border border-rose-200'
@@ -440,60 +369,142 @@ export function AdminMediaModal({
               </div>
             )}
 
-            {/* Members list */}
+            {/* Pending Applications Queue */}
+            {pendingRequests.length > 0 && (
+              <div className="bg-white rounded-2xl border border-amber-200/80 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-amber-800">
+                    待审核申请 ({pendingRequests.length})
+                  </span>
+                  <span className="text-[10.5px] text-amber-600">通过后自动授予编辑权限</span>
+                </div>
+                <div className="space-y-2">
+                  {pendingRequests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="rounded-xl bg-[#FAF8F4] border border-amber-100 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {req.nickname || '莲之空旅人'}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">{req.email}</div>
+                        {req.reason && (
+                          <div className="text-[11px] text-slate-600 mt-1">{req.reason}</div>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={reviewingReqId === req.id}
+                          onClick={() => void handleApproveRequest(req)}
+                          className="h-8 px-3 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          通过授权
+                        </button>
+                        <button
+                          type="button"
+                          disabled={reviewingReqId === req.id}
+                          onClick={() => void handleRejectRequest(req)}
+                          className="h-8 px-3 rounded-full bg-white border border-slate-200 text-slate-600 hover:text-rose-600 text-[11px] font-semibold cursor-pointer"
+                        >
+                          拒绝
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Direct Add Collaborator White Card */}
+            <form
+              onSubmit={handleInviteCollaborator}
+              className="bg-white rounded-2xl border border-[#EAECEF] p-4 space-y-2.5"
+            >
+              <div className="text-[13px] font-extrabold text-slate-900">直接添加协作者</div>
+              <input
+                type="email"
+                required
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="对方登录邮箱（例如 xxx@gmail.com）"
+                className="w-full h-10 px-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200/90 text-xs text-slate-900 outline-none focus:border-rose-500 focus:bg-white transition"
+              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={inviteNote}
+                  onChange={(e) => setInviteNote(e.target.value)}
+                  placeholder="备注（可选）"
+                  className="flex-1 h-10 px-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200/90 text-xs text-slate-900 outline-none focus:border-rose-500 focus:bg-white transition"
+                />
+                <button
+                  type="submit"
+                  disabled={inviting || !inviteEmail.trim()}
+                  className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition"
+                >
+                  {inviting ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <UserPlus className="w-3.5 h-3.5" />
+                  )}
+                  <span>添加</span>
+                </button>
+              </div>
+            </form>
+
+            {/* Current Members Grouped White Card */}
             <div className="space-y-2">
-              <div className="text-xs font-bold text-slate-700">
-                当前权限名单（{members.length} 人）
+              <div className="px-1 text-xs font-extrabold text-slate-700">
+                当前成员 ({members.length})
               </div>
               {loadingMembers ? (
-                <div className="py-10 flex items-center justify-center text-slate-400 text-xs gap-2">
+                <div className="bg-white rounded-2xl border border-[#EAECEF] py-10 flex items-center justify-center gap-2 text-xs text-slate-400">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>正在加载名单…</span>
+                  <span>正在加载成员…</span>
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="bg-white rounded-2xl border border-[#EAECEF] divide-y divide-slate-100 overflow-hidden">
                   {members.map((m) => (
                     <div
                       key={m.email}
-                      className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-slate-200/80"
+                      className="flex items-center justify-between gap-2.5 px-4 py-3.5"
                     >
-                      <div className="min-w-0 space-y-0.5">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-bold text-slate-900 truncate">
+                          <span className="text-[13px] font-bold text-slate-900 truncate">
                             {m.email}
                           </span>
                           {m.role === 'owner' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold">
-                              <Crown className="w-2.5 h-2.5" />
-                              <span>主开发者 (Owner)</span>
+                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shrink-0">
+                              <Sparkles className="w-2.5 h-2.5" />
+                              <span>开发者</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">
-                              <span>协作者 (Editor)</span>
+                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold shrink-0">
+                              <Sparkles className="w-2.5 h-2.5" />
+                              <span>协作者</span>
                             </span>
                           )}
-                          {m.note && (
-                            <span className="text-[11px] text-slate-500">· {m.note}</span>
-                          )}
                         </div>
-                        <div className="text-[10px] text-slate-400">
-                          添加时间：{new Date(m.created_at).toLocaleString('zh-CN')}
-                        </div>
+                        {m.note && (
+                          <div className="text-[11px] text-slate-500 mt-0.5 truncate">{m.note}</div>
+                        )}
                       </div>
-
                       {m.role === 'editor' && (
                         <button
                           type="button"
                           disabled={removingEmail === m.email}
-                          onClick={() => handleRemoveCollaborator(m.email)}
-                          className="h-8 px-2.5 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+                          onClick={() => void handleRemoveCollaborator(m.email)}
+                          aria-label={`移除 ${m.email}`}
+                          className="w-8 h-8 rounded-full hover:bg-rose-50 text-rose-500 flex items-center justify-center cursor-pointer shrink-0 transition"
                         >
                           {removingEmail === m.email ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           )}
-                          <span>撤销权限</span>
                         </button>
                       )}
                     </div>
@@ -503,249 +514,273 @@ export function AdminMediaModal({
             </div>
           </div>
         ) : (
+          /* Gallery Manager (App A1 Clean Photo-First Rows) */
           <>
-
-        {/* Filters */}
-        <div className="px-5 py-3 bg-slate-50/80 border-b border-slate-100 space-y-2.5 shrink-0">
-          <div className="flex flex-col sm:flex-row gap-2">
-            <div className="flex-1 flex items-center bg-white rounded-xl border border-slate-200 px-3 h-9">
-              <Search className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="搜索点位名、日语名、准备莲期数或卡面名…"
-                className="w-full bg-transparent text-xs text-slate-800 outline-none"
-              />
-            </div>
-
-            <div className="flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl shrink-0">
-              {(
-                [
-                  ['all', `全部 (${spots.length})`],
-                  ['overridden', `已传全站图 (${overriddenCount})`],
-                  ['default', `未替换 (${spots.length - overriddenCount})`]
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setFilterMode(key)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
-                    filterMode === key
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button
-              type="button"
-              onClick={() => setCategoryFilter('all')}
-              className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
-                categoryFilter === 'all'
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-white border border-slate-200 text-slate-600'
-              }`}
-            >
-              全部分类
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategoryFilter(cat.id)}
-                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer border ${
-                  categoryFilter === cat.id
-                    ? 'text-white border-transparent'
-                    : 'bg-white text-slate-700 border-slate-200'
-                }`}
-                style={categoryFilter === cat.id ? { backgroundColor: cat.color } : undefined}
-              >
-                {cat.short} · {cat.label}
-              </button>
-            ))}
-          </div>
-
-          {feedback && (
-            <div
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 ${
-                feedback.type === 'ok'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-rose-50 text-rose-700 border border-rose-200'
-              }`}
-            >
-              {feedback.type === 'ok' && <CheckCircle2 className="w-3.5 h-3.5" />}
-              <span>{feedback.text}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Spot List */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-          {filtered.map((spot) => {
-            const cat = categoryMap.get(spot.sourceTag);
-            const override = globalOverrides[spot.id];
-            const hasOverride = Boolean(override);
-            const galleryCount = override?.gallery?.length ?? 0;
-            const isBusy = busySpotId === spot.id;
-            const isDragOver = dragOverSpotId === spot.id;
-            const isEditingUrl = editingUrlId === spot.id;
-
-            return (
-              <div
-                key={spot.id}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = 'copy';
-                  if (dragOverSpotId !== spot.id) setDragOverSpotId(spot.id);
-                }}
-                onDragLeave={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                    setDragOverSpotId((prev) => (prev === spot.id ? null : prev));
-                  }
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragOverSpotId(null);
-                  const files = Array.from(e.dataTransfer.files).filter((f) =>
-                    f.type.startsWith('image/')
-                  );
-                  if (files.length > 0) handleFilesChange(spot.id, files);
-                }}
-                className={`relative flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl transition-all ${
-                  isDragOver
-                    ? 'bg-rose-50/90 border-2 border-dashed border-rose-500 ring-2 ring-rose-500/20'
-                    : 'bg-white border border-slate-200/80 hover:border-slate-300'
-                }`}
-              >
-                {isDragOver && (
-                  <div className="pointer-events-none absolute inset-0 z-10 rounded-xl bg-rose-50/85 backdrop-blur-[1px] flex items-center justify-center text-xs font-bold text-rose-600">
-                    松开鼠标，立即上传为「{spot.nameZh || spot.nameJa}」全站出处图
-                  </div>
-                )}
-                {/* Thumbnail Preview */}
-                <div
-                  className="relative w-full sm:w-28 h-20 rounded-lg overflow-hidden shrink-0 border border-slate-200"
-                  style={{ backgroundColor: cat?.placeholderColor ?? '#8C706B' }}
-                >
-                  {spot.image && (
-                    <img
-                      src={spot.image}
-                      alt={spot.nameZh || spot.nameJa}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      style={{ objectPosition: spot.imageFocus || '50% 50%' }}
-                      className="w-full h-full object-cover"
-                    />
-                  )}
-                  <span
-                    className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold text-white"
-                    style={{ backgroundColor: cat?.color ?? '#E11D48' }}
-                  >
-                    {cat?.short}
-                  </span>
-                  {hasOverride && (
-                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-[9px] font-bold text-white">
-                      {galleryCount > 1 ? `${galleryCount} 张图` : '全站图'}
-                    </span>
-                  )}
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-900 truncate">
-                      {spot.nameZh || spot.nameJa}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onJumpToSpot(spot);
-                        onClose();
-                      }}
-                      title="在地图上定位"
-                      className="text-slate-400 hover:text-rose-600 cursor-pointer shrink-0"
-                    >
-                      <MapPin className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate">{spot.nameJa}</div>
-                  <div className="text-[11px] text-slate-400 line-clamp-1">{spot.description}</div>
-
-                  {isEditingUrl && (
-                    <div className="flex items-center gap-1.5 pt-1">
-                      <input
-                        type="url"
-                        value={urlDrafts[spot.id] ?? spot.image ?? ''}
-                        onChange={(e) =>
-                          setUrlDrafts((prev) => ({ ...prev, [spot.id]: e.target.value }))
-                        }
-                        placeholder="粘贴图片 URL…"
-                        className="flex-1 h-7 px-2 rounded-lg bg-slate-50 border border-slate-200 text-xs outline-none"
-                      />
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleSaveUrl(spot.id)}
-                        className="h-7 px-2.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold cursor-pointer"
-                      >
-                        保存
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Actions */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <label
-                    className={`h-8 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                      isBusy ? 'opacity-60 pointer-events-none' : ''
-                    }`}
-                  >
-                    {isBusy ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="w-3.5 h-3.5" />
-                    )}
-                    <span>{hasOverride ? '追加传图' : '本地传图'}</span>
-                    <input
-                      type="file"
-                      multiple
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      className="hidden"
-                      onChange={(e) => {
-                        const files = Array.from(e.target.files ?? []);
-                        e.target.value = '';
-                        handleFilesChange(spot.id, files);
-                      }}
-                    />
-                  </label>
-
+            <div className="px-4 sm:px-5 pb-3 space-y-2.5 shrink-0">
+              {/* Search Box */}
+              <div className="flex items-center bg-white rounded-2xl border border-[#EAECEF] px-3.5 h-10">
+                <Search className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="搜索点位名称、日语名或卡面…"
+                  className="w-full bg-transparent text-xs text-slate-900 outline-none"
+                />
+                {query && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingUrlId(isEditingUrl ? null : spot.id);
-                      setUrlDrafts((prev) => ({
-                        ...prev,
-                        [spot.id]: prev[spot.id] ?? spot.image ?? ''
-                      }));
-                    }}
-                    className="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    onClick={() => setQuery('')}
+                    className="text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
-                    <LinkIcon className="w-3 h-3" />
-                    <span>图链</span>
+                    <X className="w-3.5 h-3.5" />
                   </button>
-                </div>
+                )}
               </div>
-            );
-          })}
-        </div>
+
+              {/* GPU Spring Sliding 3-Way Filter Pill */}
+              <div className="relative h-9 rounded-full bg-[#EAECEF] p-[3px] grid grid-cols-3">
+                <div
+                  className="absolute top-[3px] left-[3px] h-[30px] rounded-full bg-white shadow-xs"
+                  style={{
+                    width: 'calc((100% - 6px) / 3)',
+                    transform: `translateX(${filterIdx * 100}%)`,
+                    transition: 'transform 0.36s cubic-bezier(0.22, 1.16, 0.36, 1)'
+                  }}
+                />
+                {(
+                  [
+                    ['all', `全部 (${spots.length})`],
+                    ['overridden', `已传图 (${overriddenCount})`],
+                    ['default', `待补图 (${spots.length - overriddenCount})`]
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setFilterMode(key)}
+                    className={`relative z-1 text-[11.5px] cursor-pointer transition-colors ${
+                      filterMode === key ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Category Chips */}
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter('all')}
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition ${
+                    categoryFilter === 'all'
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-white border border-[#EAECEF] text-slate-600'
+                  }`}
+                >
+                  全部分类
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat.id)}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer border transition ${
+                      categoryFilter === cat.id
+                        ? 'text-white border-transparent'
+                        : 'bg-white text-slate-700 border-[#EAECEF]'
+                    }`}
+                    style={categoryFilter === cat.id ? { backgroundColor: cat.color } : undefined}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+
+              {feedback && (
+                <div
+                  className={`rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5 ${
+                    feedback.type === 'ok'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-rose-50 text-rose-700 border border-rose-200'
+                  }`}
+                >
+                  {feedback.type === 'ok' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
+                  <span>{feedback.text}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Spot Cards List (A1 Clean Photo Thumbnail Style) */}
+            <div className="flex-1 overflow-y-auto px-4 sm:px-5 pb-6 space-y-2">
+              {filtered.map((spot) => {
+                const override = globalOverrides[spot.id];
+                const hasOverride = Boolean(override);
+                const galleryCount = override?.gallery?.length ?? (hasOverride ? 1 : 0);
+                const isBusy = busySpotId === spot.id;
+                const isDragOver = dragOverSpotId === spot.id;
+                const isEditingUrl = editingUrlId === spot.id;
+
+                return (
+                  <div
+                    key={spot.id}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'copy';
+                      if (dragOverSpotId !== spot.id) setDragOverSpotId(spot.id);
+                    }}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                        setDragOverSpotId((prev) => (prev === spot.id ? null : prev));
+                      }
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragOverSpotId(null);
+                      const files = Array.from(e.dataTransfer.files).filter((f) =>
+                        f.type.startsWith('image/')
+                      );
+                      if (files.length > 0) void handleFilesChange(spot.id, files);
+                    }}
+                    className={`relative rounded-2xl p-2.5 transition-all ${
+                      isDragOver
+                        ? 'bg-rose-50 border-2 border-dashed border-rose-500'
+                        : 'bg-white border border-[#EAECEF]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      {/* Clean A1 Real Photo Thumbnail (no distracting round category icon!) */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onJumpToSpot(spot);
+                          onClose();
+                        }}
+                        className="relative w-[72px] h-[52px] rounded-xl overflow-hidden shrink-0 bg-[#F3F4F6] flex items-center justify-center cursor-pointer"
+                      >
+                        {spot.image ? (
+                          <img
+                            src={spot.image}
+                            alt={spot.nameZh || spot.nameJa}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            style={{ objectPosition: spot.imageFocus || '50% 50%' }}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <ImageOff className="w-4 h-4 text-slate-300" />
+                        )}
+                      </button>
+
+                      {/* Title & Japanese Sub */}
+                      <div
+                        className="flex-1 min-w-0 cursor-pointer"
+                        onClick={() => {
+                          onJumpToSpot(spot);
+                          onClose();
+                        }}
+                      >
+                        <div className="text-[13.5px] font-bold text-slate-900 truncate">
+                          {spot.nameZh || spot.nameJa}
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                          {spot.nameJa}
+                        </div>
+                      </div>
+
+                      {/* Right Status Pill + Quick Upload */}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
+                            hasOverride
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {hasOverride ? `${galleryCount} 张` : '待补图'}
+                        </span>
+
+                        <label
+                          title={hasOverride ? '追加传图' : '本地传图'}
+                          className={`h-8 px-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition ${
+                            isBusy ? 'opacity-60 pointer-events-none' : ''
+                          }`}
+                        >
+                          {isBusy ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          <span className="hidden sm:inline">传图</span>
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            className="hidden"
+                            onChange={(e) => {
+                              const files = Array.from(e.target.files ?? []);
+                              e.target.value = '';
+                              void handleFilesChange(spot.id, files);
+                            }}
+                          />
+                        </label>
+
+                        <button
+                          type="button"
+                          title="粘贴图片链接"
+                          onClick={() => {
+                            setEditingUrlId(isEditingUrl ? null : spot.id);
+                            setUrlDrafts((prev) => ({
+                              ...prev,
+                              [spot.id]: prev[spot.id] ?? spot.image ?? ''
+                            }));
+                          }}
+                          className="w-8 h-8 rounded-full bg-[#F3F4F6] hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+                        >
+                          <LinkIcon className="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          title="在地图上查看"
+                          onClick={() => {
+                            onJumpToSpot(spot);
+                            onClose();
+                          }}
+                          className="hidden sm:flex w-7 h-7 rounded-full hover:bg-slate-100 text-slate-400 hover:text-rose-600 items-center justify-center cursor-pointer"
+                        >
+                          <MapPin className="w-3.5 h-3.5" />
+                        </button>
+                        <ChevronRight className="w-4 h-4 text-slate-300 sm:hidden" />
+                      </div>
+                    </div>
+
+                    {isEditingUrl && (
+                      <div className="flex items-center gap-1.5 pt-2.5 mt-2.5 border-t border-slate-100">
+                        <input
+                          type="url"
+                          value={urlDrafts[spot.id] ?? spot.image ?? ''}
+                          onChange={(e) =>
+                            setUrlDrafts((prev) => ({ ...prev, [spot.id]: e.target.value }))
+                          }
+                          placeholder="粘贴高清图片 URL…"
+                          className="flex-1 h-8 px-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 text-xs outline-none focus:border-rose-400"
+                        />
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleSaveUrl(spot.id)}
+                          className="h-8 px-3 rounded-xl bg-slate-900 text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          保存
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </>
         )}
       </div>

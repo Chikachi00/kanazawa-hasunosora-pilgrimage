@@ -22,6 +22,7 @@ import { AdminMediaModal } from './components/AdminMediaModal';
 import { AddSpotModal, type NewSpotFormData } from './components/AddSpotModal';
 import { ImageLightbox } from './components/ImageLightbox';
 import { SettingsModal } from './components/SettingsModal';
+import { PilgrimageCompareModal } from './components/PilgrimageCompareModal';
 import { MobileBottomNav, type MobileTabId } from './components/mobile/MobileBottomNav';
 import { MobileMapChrome } from './components/mobile/MobileMapChrome';
 import { MobileFavoritesView } from './components/mobile/MobileFavoritesView';
@@ -90,6 +91,7 @@ export default function App() {
   );
   const [mobileTab, setMobileTab] = useState<MobileTabId>('map');
   const [mobileClosedDaysOpen, setMobileClosedDaysOpen] = useState(false);
+  const [compareSpot, setCompareSpot] = useState<Spot | null>(null);
   const [mapBearing, setMapBearing] = useState(0);
 
   useEffect(() => {
@@ -1243,6 +1245,7 @@ export default function App() {
               setLightboxState({ spot, index });
             }
           }}
+          onOpenCompare={(spot) => setCompareSpot(spot)}
           onSelectSpot={handleSelectSpot}
           onClose={() => {
             setSelectedSpotId(null);
@@ -1309,6 +1312,16 @@ export default function App() {
       {settingsOpen && (
         <SettingsModal
           basemapId={basemapId}
+          user={user}
+          isAdmin={isAdmin}
+          syncStatus={syncStatus}
+          onSyncNow={() => {
+            if (user) void syncWithCloud(user);
+          }}
+          onOpenAuth={() => setAuthModalOpen(true)}
+          onSignOut={() => {
+            void supabase.auth.signOut();
+          }}
           onSelectBasemap={setBasemapId}
           onExportCheckins={handleExportCheckins}
           onJumpToSpotId={(spotId) => {
@@ -1319,6 +1332,21 @@ export default function App() {
             }
           }}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {/* Pilgrimage Real-World Comparison Collage Modal */}
+      {compareSpot && (
+        <PilgrimageCompareModal
+          spot={compareSpot}
+          referenceUrls={
+            compareSpot.gallery && compareSpot.gallery.length > 0
+              ? compareSpot.gallery.map((g) => g.url)
+              : compareSpot.image
+                ? [compareSpot.image]
+                : []
+          }
+          onClose={() => setCompareSpot(null)}
         />
       )}
 

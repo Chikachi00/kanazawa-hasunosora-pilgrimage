@@ -25,7 +25,8 @@ import {
   Crosshair,
   RotateCcw,
   Share2,
-  History
+  History,
+  Camera
 } from 'lucide-react';
 import type { CategoryConfig, Spot, SpotMediaItem, WeekdayCode } from '../types';
 import { PLACE_TYPE_META } from '../constants/basemaps';
@@ -69,6 +70,7 @@ interface SpotDetailCardProps {
   onAdminSaveCoord: (spotId: string, lat: number, lng: number) => Promise<void>;
   onAdminResetCoord: (spotId: string) => Promise<void>;
   onPreviewImage: (spot: Spot, index: number) => void;
+  onOpenCompare?: (spot: Spot) => void;
   onSelectSpot: (spot: Spot) => void;
   onClose: () => void;
 }
@@ -105,6 +107,7 @@ export function SpotDetailCard({
   onAdminSaveCoord,
   onAdminResetCoord,
   onPreviewImage,
+  onOpenCompare,
   onSelectSpot,
   onClose
 }: SpotDetailCardProps) {
@@ -784,6 +787,34 @@ export function SpotDetailCard({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Pilgrimage Compare Collage & Spot Feedback Quick Actions */}
+        {onOpenCompare && gallery.length > 0 && (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenCompare(spot)}
+              className="h-9 px-3 rounded-xl bg-rose-50/80 hover:bg-rose-100/70 border border-rose-200/80 text-rose-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
+            >
+              <Camera className="w-3.5 h-3.5 shrink-0" />
+              <span>圣地对比拼图</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFeedbackOpen((v) => !v);
+                setEditingImage(false);
+                setEditingFocus(false);
+                setEditingCoord(false);
+                setEditingCustomMeta(false);
+              }}
+              className="h-9 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span>勘误 / 闭店反馈</span>
+            </button>
           </div>
         )}
 

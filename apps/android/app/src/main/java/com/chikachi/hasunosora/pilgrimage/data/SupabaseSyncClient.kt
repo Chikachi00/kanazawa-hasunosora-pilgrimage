@@ -283,6 +283,16 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.1.1",
+        date = "2026-12-21",
+        items = listOf(
+            "圣地对比拼图升级纯触控双指捏合缩放与单指拖动对齐，双击画面或点击右上角重置一键回正，导出高清图 1:1 精准复现构图",
+            "上下 / 左右 / 叠图三种布局切换升级为统一共享画布弹簧变形过渡，告别硬切",
+            "新增 5 款巡礼专属水印模板：极简白框 / 35mm 胶片 / 和纸印章 / 满幅浮层 / 无水印，实时切换所见即所得",
+            "手机端 Web 同步上线圣地对比拼图，并按 App 最新视觉全面重构图库管理、管理协作者与系统设置"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.0",
         date = "2026-12-21",
         items = listOf(
