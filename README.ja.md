@@ -1,0 +1,82 @@
+<div align="center">
+
+# Hasutabi · 金沢 蓮ノ空 聖地巡礼マップ
+
+[简体中文](./README.md) | [English](./README.en.md) | **日本語**
+
+[![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.0.13-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+[![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
+[![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
+
+『ラブライブ！蓮ノ空女学院スクールアイドルクラブ』のクロスプラットフォーム聖地巡礼マップアプリです。**Web 版（PC・スマホ PWA 対応）** と **Kotlin ネイティブ Android アプリ（Hasutabi）** の両端で同一のスポットデータと Supabase クラウドを共有。**金沢市**を中心に、日本全国 **202+** ヶ所の聖地を収録しています。
+
+[Web 版を開く](https://hasunosora.pages.dev/) · [Android 正式版 APK をダウンロード（Releases）](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+
+</div>
+
+---
+
+## 主な機能
+
+### 1. 見やすい 2D マルチ背景地図・自動コンパス
+- **MapLibre GL JS（Web）** / **MapLibre Native Android** による GPU 高速描画。3D 建物で視界を遮らないすっきりした 2D マップです。
+- 無料の 4 種類の地図をワンタップ切替：**鉄道詳細図（OpenFreeMap Liberty・デフォルト）**、**パステル地図（Carto）**、**国土地理院地図（GSI）**、**航空写真（Esri）**。
+- **動的コンパス**：地図を回転させると右ツールバーに自動表示され、タップでスムーズに正北へ戻せます。
+- 金沢 9 エリアをはじめ、石川周辺・福井・松本・東京・名古屋・大阪・神戸・福岡へスムーズにジャンプ可能。
+
+### 2. 蓮ノ空 3-3-3 ユニット色分類・表記ゆれ対応検索・4 言語対応
+- **9 カテゴリ分類（3-3-3 編成）**：スリーズブーケ（活動記録・せーはす・カード）、みらくらぱーく！（イラスト・PV・With×MEETS）、DOLLCHESTRA（キャスト巡礼・コラボ・その他）を公式メンバーカラーとミニキャラアイコンで整理。
+- **スマート全文検索**：表示範囲に関係なく全国 202+ ヶ所を横断検索。**簡体字・繁体字・旧字体・ひらがな⇄カタカナ・ローマ字・金沢の通称**の表記ゆれに対応。
+- **4 言語ローカライズ**：**簡体中文 / 日本語 / English / 한국어** をリロードなしで即時切替（全 UI および全 202 ヶ所のスポット紹介文に対応）。
+
+### 3. ネイティブ品質の操作感・金沢定休日早見表・巡礼足跡ポスター
+- **ゼロ再描画 GPU スプリングドロワー（Android・スマホ Web 共通）**：折りたたみ／半開／全開の 3 段階スナップ、慣性フリック、iOS 風ラバーバンド抵抗、背景デプス調光を搭載。
+- **フルブリード詳細カード**：`16:10` の没入ヘッダー画像（複数枚スワイプ対応）、ワンタップ日本語名コピー、**Google マップ経路案内**、地図の空白タップで最寄り 6 スポットを距離表示。
+- **金沢 定休日クイック確認（7 曜日スライドカレンダー）**：月〜日を 1 画面に収め、曜日ごとの休業件数と「今日」バッジを一目で確認可能。そのまま地図上でハイライト表示できます。
+- **Hasutabi 巡礼足跡ポスター**：お気に入りタブの「足跡ポスター」から、訪問数・制覇率・9 カテゴリ進捗・訪問済みスポットをまとめた高解像度カード（`1080×1480`）をオフライン生成して端末に保存・SNS 共有できます。
+- **全面表示・アプリ内アップデート**：Xiaomi HyperOS を含む各社 Android のジェスチャーバー透明化に対応。Android 版はアプリ内進捗バー付きアップデートとタイムライン形式の更新履歴を内蔵。
+
+### 4. フルスクリーンライトボックス & Supabase クラウド同期
+- 複数枚のギャラリー閲覧と**無トリミング原画ライトボックス**に対応し、現地での聖地比較撮影用にワンタップでアルバム保存が可能。
+- **Google ログイン**・**メールマジックリンク**に対応。訪問済み・行きたいリスト・ニックネーム・カスタムアイコン画像を Web と Android 間でリアルタイム双方向同期。
+
+### 5. Google マップ自動候補マッチによるスポット追加・一括インポート・編集ログ
+- **単体＆一括スポット追加（Google Places 連携）**：サーバー側 Edge Function（`calibrate-place`）経由で Google マップ候補を最大 5 件取得し、**正確な緯度経度・公式名称・営業時間・定休日**を自動入力。Web 版では右側のミニマップ上でピンをドラッグ微調整でき、インポート後も名称・紹介文・営業時間・定休日をいつでも編集可能。
+- **共同編集者申請＆監査ログ**：一般ユーザーからの共同編集者申請→オーナー承認のワークフローと、全編集履歴（`spot_edit_logs`）の閲覧に対応。
+
+---
+
+## 技術スタック
+
+| レイヤー | 技術 |
+| :--- | :--- |
+| **Web フロントエンド** | React 19, TypeScript, Vite 6, Tailwind CSS 4, GSAP 3 (`@gsap/react`), MapLibre GL JS, Lucide Icons |
+| **Android ネイティブ** | Kotlin 2.0, Jetpack Compose, Material 3, MapLibre Native Android 11, DataStore, Kotlinx Serialization |
+| **バックエンド / 認証** | Supabase Auth (Google OAuth / Magic Link), Postgres (RLS), Edge Functions (`calibrate-place`), Supabase Storage |
+| **デプロイ・配布** | Cloudflare Pages (`hasunosora.pages.dev`), GitHub Releases (JDK 21 署名済み APK・アプリ内更新) |
+
+---
+
+## ローカル開発・ビルド
+
+### Web
+```bash
+npm --prefix apps/web install
+npm run dev:web       # 共有データを同期してローカル開発サーバー起動 (http://localhost:5173)
+npm run build:web     # 本番ビルド（main へプッシュすると Cloudflare Pages が自動デプロイ）
+```
+
+### Android（Hasutabi）
+```bash
+# JDK 21 と Android SDK 35 が必要です（Gradle syncSharedData により data/*.json が自動同期されます）
+cd apps/android
+./gradlew assembleRelease
+```
+
+---
+
+## 注意事項
+
+- 本プロジェクトは『ラブライブ！蓮ノ空女学院スクールアイドルクラブ』の非営利ファンメイド聖地巡礼ツールです。地図タイルは OpenStreetMap / OpenFreeMap / Carto / 国土地理院 / Esri を利用しています。
+- 聖地巡礼の際は各施設の営業時間・予約ルール・撮影マナーを守ってお楽しみください。

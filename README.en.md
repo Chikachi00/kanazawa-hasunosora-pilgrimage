@@ -1,0 +1,83 @@
+<div align="center">
+
+# Hasutabi · Kanazawa Hasunosora Pilgrimage Map
+
+[简体中文](./README.md) | **English** | [日本語](./README.ja.md)
+
+[![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.0.13-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+[![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
+[![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
+
+A cross-platform anime pilgrimage map for *Love Live! Hasunosora Girls' High School Idol Club*, featuring a **Web App (Desktop + Mobile PWA)** and a **native Kotlin Android App (Hasutabi)** sharing a single structured dataset and Supabase backend. Focused on **Kanazawa**, covering **202+** curated pilgrimage spots across Japan.
+
+[Open Web App](https://hasunosora.pages.dev/) · [Download Android APK (Releases)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+
+</div>
+
+---
+
+## Key Features
+
+### 1. Crisp 2D Multi-Basemap Engine & Auto-Appearing Compass
+- Hardware-accelerated 2D rendering via **MapLibre GL JS (Web)** and **MapLibre Native Android** — clean flat views with no 3D building clutter.
+- 4 free switchable basemaps with no client-side API key required: **Rail Detail (OpenFreeMap Liberty, default)**, **Minimal Pastel (Carto)**, **GSI Japan**, and **Satellite (Esri)**.
+- **Dynamic Compass**: Automatically appears on the right toolbar whenever the map rotates off true north; tap to smoothly snap back.
+- Quick region jumps across 9 Kanazawa districts plus Ishikawa, Fukui, Matsumoto, Tokyo, Nagoya, Osaka, Kobe, and Fukuoka.
+
+### 2. 3-3-3 Unit Color Categories, Smart Global Search & 4-Language Support
+- **9 Source Categories (3-3-3 Unit Layout)**: Organized by Cerise Bouquet, Mira-Cra Park!, and DOLLCHESTRA with chibi avatars, official member colors, and live viewport spot counts.
+- **Smart Global Search**: Searches all 202+ spots nationwide regardless of viewport, supporting **Simplified/Traditional Chinese, Japanese Kyujitai/Shinjitai, Hiragana ↔ Katakana, Romaji, and Kanazawa landmark aliases**.
+- **Full 4-Language Localization**: Instant switching between **Simplified Chinese, Japanese, English, and Korean** across all UI elements and all 202 spot descriptions.
+
+### 3. Native-Grade Mobile Motion, Closed-Days Calendar & Footprint Poster
+- **Zero-Recomposition GPU Spring Drawer (Android & Mobile Web)**: 3 physical detents (Peek / Half / Full), velocity-tracked inertial fling, iOS-style rubber-band overscroll, depth scrim, and bottom mist fade behind the floating tab bar.
+- **Full-Bleed Spot Detail Sheet**: Edge-to-edge `16:10` hero gallery with horizontal swipe, frosted glass toolbar, 1-tap Japanese name copy, 1-tap **Google Maps navigation**, and nearest-spot distance lookup when tapping anywhere on the map.
+- **Kanazawa Closed-Days Quick Lookup**: Single-row 7-day GPU sliding calendar strip showing daily closed spot counts, a "Back to Today" shortcut, unified thumbnail rows, and 1-tap map highlighting.
+- **Hasutabi Pilgrimage Footprint Poster**: Generate a high-resolution offline souvenir card (`1080×1480`) summarizing your check-ins, completion rate, 9-category progress, and visited spots, ready to save to your gallery and share.
+- **Edge-to-Edge Gesture Bar & In-App Updater**: Full transparent gesture-pill adaptation across Xiaomi HyperOS and all Android OEMs, plus non-forced in-app APK updates with live download progress and a vertical timeline changelog.
+
+### 4. Full-Screen Lightbox & Supabase Cloud Sync
+- Full-screen uncropped image lightbox on both Web and Android with 1-tap favorite and original-image saving for on-site comparison photography.
+- **Google OAuth (multi-account selector)** and **Email Magic Link** sign-in with automatic token refresh (`refresh_token`) and safe cold-start role verification.
+- Local image avatar upload (`512×512` centered crop to Supabase Storage), with real-time two-way sync of check-ins, wishlist, nickname, and `@handle`.
+
+### 5. Google Maps Place Matching, Batch Import, Collaborators & Audit Logs
+- **Single & Batch Spot Import with Google Places Matching**: Powered by a server-side Supabase Edge Function (`calibrate-place`) returning up to 5 Google Maps candidates — auto-filling **coordinates, official Japanese name, opening hours, and closed days**. Supports auto-splitting two-line Google Maps pastes, a live draggable calibration mini-map on Web, and post-import editing of names, descriptions, hours, and closed days.
+- **Community Curation & Audit Trail**: Role-based access control (`owner` / `editor`) for multi-photo uploads, cover selection, crop focus, coordinate calibration, collaborator application/approval, and full per-spot & global edit history (`spot_edit_logs`).
+
+---
+
+## Tech Stack
+
+| Layer | Stack |
+| :--- | :--- |
+| **Web Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS 4, GSAP 3 (`@gsap/react`), MapLibre GL JS, Lucide Icons |
+| **Android Native** | Kotlin 2.0, Jetpack Compose, Material 3, MapLibre Native Android 11, DataStore, Kotlinx Serialization |
+| **Backend / Auth / Storage** | Supabase Auth (Google OAuth + Magic Link), Postgres (RLS), Edge Functions (`calibrate-place`), Supabase Storage |
+| **Deployment** | Cloudflare Pages (`hasunosora.pages.dev`), GitHub Releases (JDK 21 Signed APK + In-App Updater) |
+
+---
+
+## Local Development
+
+### Web
+```bash
+npm --prefix apps/web install
+npm run dev:web       # Sync shared data & start Vite dev server (http://localhost:5173)
+npm run build:web     # Production build (auto-deployed via Cloudflare Pages on push to main)
+```
+
+### Android (Hasutabi)
+```bash
+# Requires JDK 21 & Android SDK 35; Gradle syncSharedData automatically syncs data/*.json
+cd apps/android
+./gradlew assembleRelease
+```
+
+---
+
+## Disclaimer
+
+- Hasutabi is a non-profit fan-made pilgrimage companion for *Love Live! Hasunosora Girls' High School Idol Club*. Map tiles are provided by OpenStreetMap / OpenFreeMap / Carto / GSI Japan / Esri.
+- Please respect local opening hours, reservation rules, and photography guidelines during your pilgrimage.
