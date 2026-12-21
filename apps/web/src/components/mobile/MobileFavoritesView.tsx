@@ -294,13 +294,13 @@ export function MobileFavoritesView({
       className="fixed inset-0 z-25 bg-[#F7F7F5] flex flex-col overflow-hidden"
       style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
     >
-      {/* Single-Row Top Bar: Bold 24px Title-Tabs + Red Underline strictly BOTTOM-ALIGNED with "足迹海报" Pill */}
-      <div className="px-4 pt-4 pb-3.5 flex items-end justify-between gap-2 shrink-0 max-w-lg w-full mx-auto">
-        <div className="flex items-end gap-5">
+      {/* Single-Row Top Bar: Clean Bold 24px Title-Tabs (no red underline) aligned with "足迹海报" Pill */}
+      <div className="px-4 pt-4 pb-3.5 flex items-center justify-between gap-2 shrink-0 max-w-lg w-full mx-auto">
+        <div className="flex items-baseline gap-5">
           <button
             type="button"
             onClick={() => setSubTab('favorites')}
-            className="relative pb-2 cursor-pointer text-left inline-flex items-baseline gap-1"
+            className="cursor-pointer text-left inline-flex items-baseline gap-1"
           >
             <span
               className={`transition-all duration-200 leading-none ${
@@ -320,17 +320,12 @@ export function MobileFavoritesView({
                 {favoriteSpots.length}
               </span>
             )}
-            <span
-              className={`absolute left-0 bottom-0 h-[3px] rounded-full bg-rose-600 transition-all duration-200 ${
-                subTab === 'favorites' ? 'w-7 opacity-100' : 'w-0 opacity-0'
-              }`}
-            />
           </button>
 
           <button
             type="button"
             onClick={() => setSubTab('checked')}
-            className="relative pb-2 cursor-pointer text-left inline-flex items-baseline gap-1"
+            className="cursor-pointer text-left inline-flex items-baseline gap-1"
           >
             <span
               className={`transition-all duration-200 leading-none ${
@@ -350,11 +345,6 @@ export function MobileFavoritesView({
                 {checkedSpots.length}
               </span>
             )}
-            <span
-              className={`absolute left-0 bottom-0 h-[3px] rounded-full bg-rose-600 transition-all duration-200 ${
-                subTab === 'checked' ? 'w-7 opacity-100' : 'w-0 opacity-0'
-              }`}
-            />
           </button>
         </div>
 

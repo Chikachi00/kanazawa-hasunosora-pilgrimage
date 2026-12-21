@@ -1,10 +1,18 @@
 {
-  "versionName": "1.1.1",
-  "versionCode": 17,
-  "releaseNotes": "圣地对比拼图升级双图双指缩放拖动对齐、上下/左右/叠图弹簧变形过渡与 5 款巡礼水印模板；手机端 Web 全面对齐 App 端图库管理、协作者管理与系统设置体验",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.1/hasutabi-v1.1.1.apk",
+  "versionName": "1.1.2",
+  "versionCode": 18,
+  "releaseNotes": "修复 Android 端圣地对比拼图点击「满幅浮层」水印闪退问题；手机端 Web 全面对齐 App 端 D2 详情页、精简「我的」页、收藏顶栏与图库/协作者弹窗",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.2/hasutabi-v1.1.2.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.2",
+      "date": "2026-12-21",
+      "items": [
+        "修复圣地对比拼图点击「满幅浮层」水印时因弹簧动画过冲负值导致闪退的问题",
+        "手机端 Web 全面对齐 Android App 最新视觉（D2 全出血地点详情页、精简「我的」页、无红线「收藏」顶栏及独立纯净抽屉）"
+      ]
+    },
     {
       "version": "v1.1.1",
       "date": "2026-12-21",

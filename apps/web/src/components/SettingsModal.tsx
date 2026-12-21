@@ -61,6 +61,14 @@ const FEEDBACK_CAT_LABELS: Record<string, string> = {
 
 const CHANGELOG_ITEMS = [
   {
+    version: 'v1.1.2',
+    date: '2026.12.21',
+    notes: [
+      '修复 Android 端圣地对比拼图点击「满幅浮层」水印闪退问题',
+      '手机端 Web 全面对齐 App 端 D2 详情页、精简「我的」页、收藏顶栏与独立图库/协作者弹窗'
+    ]
+  },
+  {
     version: 'v1.1.1',
     date: '2026.12.21',
     notes: [
@@ -576,7 +584,7 @@ export function SettingsModal({
                 >
                   <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
                     <Sparkles className="w-3.5 h-3.5 text-rose-500" />
-                    <span>Hasutabi Web · v1.1.1</span>
+                    <span>Hasutabi Web · v1.1.2</span>
                   </span>
                   <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-rose-600">
                     <span>更新日志</span>

@@ -2,8 +2,7 @@ import { useMemo } from 'react';
 import {
   Settings,
   Pencil,
-  Cloud,
-  CloudOff,
+  Camera,
   Compass,
   Calendar,
   ChevronRight,
@@ -42,7 +41,6 @@ export function MobileProfileView({
   user,
   profile,
   adminRole,
-  syncStatus,
   onOpenSettings,
   onOpenAuth,
   onOpenClosedDays,
@@ -119,23 +117,28 @@ export function MobileProfileView({
           </button>
         </div>
 
-        {/* Profile Identity Row */}
+        {/* Profile Identity Row (App-matched with bottom-right camera badge) */}
         <div
           onClick={onOpenAuth}
           className="flex items-center gap-3.5 px-1 cursor-pointer active:opacity-85 transition"
         >
-          <div className={isAdmin ? 'dev-avatar-ring shrink-0' : 'shrink-0'}>
-            <div className="w-16 h-16 rounded-full bg-white border-2 border-white shadow-sm overflow-hidden flex items-center justify-center text-xl font-bold text-rose-600">
-              {profile.avatarUrl ? (
-                <img
-                  src={profile.avatarUrl}
-                  alt={profile.nickname}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span>{(profile.nickname || '莲').slice(0, 1)}</span>
-              )}
+          <div className="relative shrink-0">
+            <div className={isAdmin ? 'dev-avatar-ring' : ''}>
+              <div className="w-16 h-16 rounded-full bg-white border-2 border-white shadow-sm overflow-hidden flex items-center justify-center text-xl font-bold text-rose-600">
+                {profile.avatarUrl ? (
+                  <img
+                    src={profile.avatarUrl}
+                    alt={profile.nickname}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span>{(profile.nickname || '莲').slice(0, 1)}</span>
+                )}
+              </div>
             </div>
+            <span className="absolute -right-0.5 -bottom-0.5 w-6 h-6 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center text-slate-600">
+              <Camera className="w-3 h-3" />
+            </span>
           </div>
 
           <div className="min-w-0 flex-1">
@@ -156,20 +159,12 @@ export function MobileProfileView({
               <Pencil className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             </div>
 
-            <div className="mt-0.5 text-xs text-slate-500 flex items-center gap-1.5 truncate">
-              {user ? (
-                <>
-                  <Cloud className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span className="truncate">
-                    {profile.handle ? `@${profile.handle}` : user.email}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <CloudOff className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>{ms.localOffline}</span>
-                </>
-              )}
+            <div className="mt-0.5 text-xs text-slate-500 truncate">
+              {user
+                ? profile.handle
+                  ? `ID @${profile.handle}`
+                  : user.email
+                : ms.localOffline}
             </div>
           </div>
         </div>
@@ -195,40 +190,6 @@ export function MobileProfileView({
             <span className="text-xs text-slate-500">{ms.categoryStat}</span>
           </div>
         </div>
-
-        {/* Minimal Cloud Sync Entry Card */}
-        <button
-          type="button"
-          onClick={onOpenAuth}
-          className="w-full bg-white rounded-2xl p-3.5 border border-slate-200/70 shadow-xs flex items-center justify-between active:scale-[0.99] transition cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                user
-                  ? 'bg-emerald-50 text-emerald-600'
-                  : 'bg-rose-50 text-rose-600'
-              }`}
-            >
-              <Cloud className="w-4 h-4" />
-            </div>
-            <div className="text-left min-w-0">
-              <div className="text-xs font-bold text-slate-900">
-                {user ? ms.cloudSynced : ms.signInSync}
-              </div>
-              <div className="text-[11px] text-slate-500 truncate">
-                {user
-                  ? syncStatus === 'syncing'
-                    ? 'Syncing...'
-                    : user.email
-                  : ms.localOffline}
-              </div>
-            </div>
-          </div>
-          <span className="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700">
-            {user ? ms.manageAccount : t.login}
-          </span>
-        </button>
 
         {/* 2-Column Quick Cards (Kanazawa Map + Closed Days Lookup) */}
         <div className="grid grid-cols-2 gap-2.5">

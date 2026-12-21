@@ -432,13 +432,13 @@ export function SpotDetailCard({
           )}
         </div>
       )}
-      {/* Header banner or image (click to open full-screen lightbox) */}
+      {/* Header banner or image (Mobile D2 full-bleed tall hero + Desktop compact banner) */}
       <div
         onClick={() => {
           if (activeMedia) onPreviewImage(spot, safeIdx);
         }}
         title={activeMedia ? '点击查看完整原图' : undefined}
-        className={`relative h-36 shrink-0 flex items-end p-3.5 ${activeMedia ? 'cursor-zoom-in' : ''}`}
+        className={`relative h-52 sm:h-36 shrink-0 flex items-end p-3.5 ${activeMedia ? 'cursor-zoom-in' : ''}`}
         style={{
           backgroundColor: category?.placeholderColor ?? '#7C5D68'
         }}
@@ -455,7 +455,7 @@ export function SpotDetailCard({
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/10 sm:bg-gradient-to-t sm:from-black/80 sm:via-black/30 sm:to-black/15" />
 
         {/* Gallery prev/next arrows when multiple images exist */}
         {gallery.length > 1 && (
@@ -485,8 +485,8 @@ export function SpotDetailCard({
           </>
         )}
 
-        {/* Top badges */}
-        <div className="absolute top-2.5 left-3 flex items-center gap-1.5">
+        {/* Top badges (Desktop overlay; Mobile shows below hero in D2 style) */}
+        <div className="hidden sm:flex absolute top-2.5 left-3 items-center gap-1.5">
           <span
             className="px-2 py-0.5 rounded-full text-[11px] font-bold shadow-sm"
             style={{
@@ -576,8 +576,8 @@ export function SpotDetailCard({
           </button>
         </div>
 
-        {/* Title */}
-        <div className="relative z-10 w-full pr-6">
+        {/* Desktop Title overlay (Mobile shows crisp D2 title below hero) */}
+        <div className="hidden sm:block relative z-10 w-full pr-6">
           <h2 className="text-base font-bold text-white leading-snug line-clamp-2">
             {getSpotTitle(spot, locale)}
           </h2>
@@ -677,7 +677,33 @@ export function SpotDetailCard({
       )}
 
       {/* Scrollable body */}
-      <div className="p-3.5 overflow-y-auto space-y-3 text-slate-700 select-text">
+      <div className="p-4 sm:p-3.5 overflow-y-auto space-y-3 text-slate-700 select-text">
+        {/* Mobile D2 Clean White-Canvas Title + Badges Header */}
+        <div className="sm:hidden space-y-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span
+              className="px-2 py-0.5 rounded-full text-[11px] font-bold"
+              style={{
+                backgroundColor: category?.color ?? '#E11D48',
+                color:
+                  spot.sourceTag === 'activity' || spot.sourceTag === 'other'
+                    ? '#291C07'
+                    : '#FFFFFF'
+              }}
+            >
+              {category ? t.categories[category.id].label : ''}
+            </span>
+            {placeMeta && (
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+                {placeMeta.emoji} {placeMeta.label}
+              </span>
+            )}
+          </div>
+          <h2 className="text-[20px] font-extrabold text-slate-900 leading-snug tracking-tight">
+            {getSpotTitle(spot, locale)}
+          </h2>
+        </div>
+
         {/* Original Japanese Name + Copy */}
         <div className="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
           <div className="min-w-0">
@@ -1353,14 +1379,14 @@ export function SpotDetailCard({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="p-3 bg-slate-50/90 border-t border-slate-200/80 flex items-center gap-2 shrink-0">
+      <div className="p-3.5 sm:p-3 bg-white sm:bg-slate-50/90 border-t border-slate-100 sm:border-slate-200/80 flex items-center gap-2.5 sm:gap-2 shrink-0">
         <button
           type="button"
           onClick={() => onToggleChecked(spot.id)}
-          className={`flex-1 h-9 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border active:scale-[0.98] transition-[background-color,border-color,transform] cursor-pointer ${
+          className={`flex-1 h-11 sm:h-9 rounded-full sm:rounded-xl text-xs font-bold sm:font-semibold inline-flex items-center justify-center gap-1.5 border active:scale-[0.98] transition-[background-color,border-color,transform] cursor-pointer ${
             isChecked
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+              : 'bg-[#F6F5F2] sm:bg-white text-slate-800 sm:text-slate-700 border-slate-200/80 hover:bg-slate-100'
           }`}
         >
           {isChecked ? (
@@ -1380,7 +1406,7 @@ export function SpotDetailCard({
           href={googleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex-[1.35] h-9 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-[background-color,transform]"
+          className="flex-[1.35] h-11 sm:h-9 rounded-full sm:rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white text-xs font-bold sm:font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-[background-color,transform]"
         >
           <ExternalLink className="w-3.5 h-3.5" />
           <span>{t.googleMapsNav}</span>

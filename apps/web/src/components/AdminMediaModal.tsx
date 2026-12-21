@@ -306,9 +306,9 @@ export function AdminMediaModal({
           </div>
         </div>
 
-        {/* Owner Mode Switcher (GPU Spring Sliding Pill) */}
+        {/* Owner Mode Switcher (Desktop only; Mobile opens dedicated clean sheet like App) */}
         {isOwner && (
-          <div className="px-4 sm:px-5 pb-2.5 shrink-0">
+          <div className="hidden sm:block px-5 pb-2.5 shrink-0">
             <div className="relative h-9 rounded-full bg-[#EAECEF] p-[3px] grid grid-cols-2">
               <div
                 className="absolute top-[3px] left-[3px] h-[30px] rounded-full bg-white shadow-xs"

@@ -283,6 +283,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.1.2",
+        date = "2026-12-21",
+        items = listOf(
+            "修复圣地对比拼图点击「满幅浮层」水印时因弹簧动画过冲负值导致闪退的问题",
+            "手机端 Web 全面对齐 Android App 最新视觉（D2 全出血地点详情页、精简「我的」页、无红线「收藏」顶栏及独立纯净抽屉）"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.1",
         date = "2026-12-21",
         items = listOf(

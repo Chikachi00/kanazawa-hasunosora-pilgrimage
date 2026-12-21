@@ -967,7 +967,7 @@ fun PilgrimageCompareSheet(
             )
             val innerPad by animateDpAsState(
                 targetValue = if (watermarkStyle == WatermarkStyle.FULL_BLEED) 0.dp else 10.dp,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 380f),
+                animationSpec = tween(220),
                 label = "innerPad"
             )
             val slotCorner by animateDpAsState(
@@ -976,7 +976,7 @@ fun PilgrimageCompareSheet(
                     WatermarkStyle.FILM -> 4.dp
                     else -> 10.dp
                 },
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 380f),
+                animationSpec = tween(220),
                 label = "slotCorner"
             )
 
@@ -990,7 +990,7 @@ fun PilgrimageCompareSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(innerPad)
+                            .padding(innerPad.coerceAtLeast(0.dp))
                     ) {
                         // 35mm Film Sprocket Strip
                         AnimatedVisibility(
@@ -1077,13 +1077,14 @@ fun PilgrimageCompareSheet(
                                     .height(animStageH)
                             ) {
                                 // User Real-World Photo Slot (underneath in Overlay mode)
+                                val safeCorner = slotCorner.coerceAtLeast(0.dp)
                                 InteractiveComparePhotoSlot(
                                     bitmap = userBitmap,
                                     loading = false,
                                     placeholderText = if (layoutMode == 2) "先导入你的实景照以叠加原图" else "点击导入你的实景照片",
-                                    cornerRadiusDp = slotCorner,
-                                    slotWidthPx = with(density) { animUserW.toPx() },
-                                    slotHeightPx = with(density) { animUserH.toPx() },
+                                    cornerRadiusDp = safeCorner,
+                                    slotWidthPx = with(density) { animUserW.coerceAtLeast(1.dp).toPx() },
+                                    slotHeightPx = with(density) { animUserH.coerceAtLeast(1.dp).toPx() },
                                     transform = userTransform,
                                     onTransformChange = { userTransform = it },
                                     onEmptyClick = {
@@ -1101,8 +1102,8 @@ fun PilgrimageCompareSheet(
                                                 with(density) { animUserY.toPx() }.roundToInt()
                                             )
                                         }
-                                        .width(animUserW)
-                                        .height(animUserH)
+                                        .width(animUserW.coerceAtLeast(1.dp))
+                                        .height(animUserH.coerceAtLeast(1.dp))
                                 )
 
                                 // Reference Anime/Card Photo Slot (glides over user photo in Overlay mode)
@@ -1110,9 +1111,9 @@ fun PilgrimageCompareSheet(
                                     bitmap = refBitmap,
                                     loading = loadingRef,
                                     placeholderText = "圣地原图",
-                                    cornerRadiusDp = slotCorner,
-                                    slotWidthPx = with(density) { animRefW.toPx() },
-                                    slotHeightPx = with(density) { animRefH.toPx() },
+                                    cornerRadiusDp = safeCorner,
+                                    slotWidthPx = with(density) { animRefW.coerceAtLeast(1.dp).toPx() },
+                                    slotHeightPx = with(density) { animRefH.coerceAtLeast(1.dp).toPx() },
                                     transform = refTransform,
                                     onTransformChange = { refTransform = it },
                                     onEmptyClick = null,
@@ -1126,9 +1127,9 @@ fun PilgrimageCompareSheet(
                                                 with(density) { animRefY.toPx() }.roundToInt()
                                             )
                                         }
-                                        .width(animRefW)
-                                        .height(animRefH)
-                                        .graphicsLayer { alpha = animRefAlpha }
+                                        .width(animRefW.coerceAtLeast(1.dp))
+                                        .height(animRefH.coerceAtLeast(1.dp))
+                                        .graphicsLayer { alpha = animRefAlpha.coerceIn(0f, 1f) }
                                 )
                             }
                         }
