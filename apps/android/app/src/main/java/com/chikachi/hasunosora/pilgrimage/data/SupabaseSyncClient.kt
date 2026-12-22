@@ -75,6 +75,7 @@ data class SpotGalleryItem(
 data class GlobalSpotMediaRow(
     @SerialName("spot_id") val spotId: String,
     @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("image_focus") val imageFocus: String? = null,
     val gallery: List<SpotGalleryItem>? = null
 )
 
@@ -282,6 +283,14 @@ data class AppVersionInfo(
 )
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "v1.1.7",
+        date = "2026-12-22",
+        items = listOf(
+            "Android 端云端取景焦点（focus）读写与全站渲染彻底闭环：启动自动读取云端裁切焦点，详情顶图、探索抽屉、收藏与定休列表全自动按所设焦点展示，且互不覆盖",
+            "同步更新中/英/日三语 README 至 207+ 处圣地与 v1.1 全套新特性"
+        )
+    ),
     ChangelogEntry(
         version = "v1.1.6",
         date = "2026-12-22",
@@ -586,7 +595,7 @@ class SupabaseSyncClient {
     suspend fun fetchGlobalSpotMedia(): Result<Map<String, List<String>>> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val url = "${SupabaseConfig.URL}/rest/v1/spot_media_overrides?select=spot_id,image_url,gallery"
+                val url = "${SupabaseConfig.URL}/rest/v1/spot_media_overrides?select=spot_id,image_url,image_focus,gallery"
                 val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
@@ -595,12 +604,31 @@ class SupabaseSyncClient {
                 }
                 if (conn.responseCode !in 200..299) return@runCatching emptyMap()
                 val text = conn.inputStream.bufferedReader().readText()
-                json.decodeFromString<List<GlobalSpotMediaRow>>(text).mapNotNull { row ->
-                    val urls = (row.gallery ?: emptyList())
+                val rows = json.decodeFromString<List<GlobalSpotMediaRow>>(text)
+                val focusMap = mutableMapOf<String, String>()
+                val mediaMap = rows.mapNotNull { row ->
+                    val galleryItems = row.gallery ?: emptyList()
+                    galleryItems.forEach { gi ->
+                        val u = gi.url?.takeIf { it.isNotBlank() }
+                        val f = gi.focus?.takeIf { it.isNotBlank() }
+                        if (u != null && f != null) focusMap[u] = f
+                    }
+                    val coverUrl = row.imageUrl?.takeIf { it.isNotBlank() }
+                    val coverFocus = row.imageFocus?.takeIf { it.isNotBlank() }
+                    if (coverUrl != null && coverFocus != null && !focusMap.containsKey(coverUrl)) {
+                        focusMap[coverUrl] = coverFocus
+                    }
+                    val urls = galleryItems
                         .mapNotNull { it.url?.takeIf { u -> u.isNotBlank() } }
-                        .ifEmpty { listOfNotNull(row.imageUrl?.takeIf { u -> u.isNotBlank() }) }
+                        .ifEmpty { listOfNotNull(coverUrl) }
                     if (urls.isNotEmpty()) row.spotId to urls else null
                 }.toMap()
+                if (focusMap.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        com.chikachi.hasunosora.pilgrimage.ui.SpotFocusStore.merge(focusMap)
+                    }
+                }
+                mediaMap
             }
         }
 

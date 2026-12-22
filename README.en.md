@@ -5,11 +5,11 @@
 [简体中文](./README.md) | **English** | [日本語](./README.ja.md)
 
 [![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
-[![Android Release](https://img.shields.io/badge/Android%20APK-v1.0.13-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.1.7-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 [![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
 [![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
-A cross-platform anime pilgrimage map for *Love Live! Hasunosora Girls' High School Idol Club*, featuring a **Web App (Desktop + Mobile PWA)** and a **native Kotlin Android App (Hasutabi)** sharing a single structured dataset and Supabase backend. Focused on **Kanazawa**, covering **202+** curated pilgrimage spots across Japan.
+A cross-platform anime pilgrimage map for *Love Live! Hasunosora Girls' High School Idol Club*, featuring a **Web App (Desktop + Mobile PWA)** and a **native Kotlin Android App (Hasutabi)** sharing a single structured dataset and Supabase backend. Focused on **Kanazawa**, covering **207+** curated pilgrimage spots across Japan.
 
 [Open Web App](https://hasunosora.pages.dev/) · [Download Android APK (Releases)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 
@@ -27,14 +27,17 @@ A cross-platform anime pilgrimage map for *Love Live! Hasunosora Girls' High Sch
 
 ### 2. 3-3-3 Unit Color Categories, Smart Global Search & 4-Language Support
 - **9 Source Categories (3-3-3 Unit Layout)**: Organized by Cerise Bouquet, Mira-Cra Park!, and DOLLCHESTRA with chibi avatars, official member colors, and live viewport spot counts.
-- **Smart Global Search**: Searches all 202+ spots nationwide regardless of viewport, supporting **Simplified/Traditional Chinese, Japanese Kyujitai/Shinjitai, Hiragana ↔ Katakana, Romaji, and Kanazawa landmark aliases**.
-- **Full 4-Language Localization**: Instant switching between **Simplified Chinese, Japanese, English, and Korean** across all UI elements and all 202 spot descriptions.
+- **Smart Global Search**: Searches all 207+ spots nationwide regardless of viewport, supporting **Simplified/Traditional Chinese, Japanese Kyujitai/Shinjitai, Hiragana ↔ Katakana, Romaji, and Kanazawa landmark aliases**.
+- **Full 4-Language Localization**: Instant switching between **Simplified Chinese, Japanese, English, and Korean** across all UI elements and all 207 spot descriptions.
 
 ### 3. Native-Grade Mobile Motion, Closed-Days Calendar & Footprint Poster
 - **Zero-Recomposition GPU Spring Drawer (Android & Mobile Web)**: 3 physical detents (Peek / Half / Full), velocity-tracked inertial fling, iOS-style rubber-band overscroll, depth scrim, and bottom mist fade behind the floating tab bar.
 - **Full-Bleed Spot Detail Sheet**: Edge-to-edge `16:10` hero gallery with horizontal swipe, frosted glass toolbar, 1-tap Japanese name copy, 1-tap **Google Maps navigation**, and nearest-spot distance lookup when tapping anywhere on the map.
 - **Kanazawa Closed-Days Quick Lookup**: Single-row 7-day GPU sliding calendar strip showing daily closed spot counts, a "Back to Today" shortcut, unified thumbnail rows, and 1-tap map highlighting.
 - **Hasutabi Pilgrimage Footprint Poster**: Generate a high-resolution offline souvenir card (`1080×1480`) summarizing your check-ins, completion rate, 9-category progress, and visited spots, ready to save to your gallery and share.
+- **Pilgrimage Compare Collage & 5 Watermarks (Android & Web)**: Import gallery photos or snap live shots with independent pinch-zoom & pan alignment, spring-morphed Stack / Split / Blend layouts, and 5 export watermark templates (Minimal, 35mm Film, Washi Seal, Full Bleed, Clean).
+- **Kanazawa Offline Vector Map Pack (Android)**: 1-tap ~20 MB offline vector tile cache for smooth browsing without roaming data.
+- **Swipeable HD Lightbox, Touch-Drag Image Framing & Public Spot Feedback**: Swipe smoothly through full-screen spot galleries, drag photos directly to set global focal crops synced across Android & Web, and submit closure/hours corrections for admin review.
 - **Edge-to-Edge Gesture Bar & In-App Updater**: Full transparent gesture-pill adaptation across Xiaomi HyperOS and all Android OEMs, plus non-forced in-app APK updates with live download progress and a vertical timeline changelog.
 
 ### 4. Full-Screen Lightbox & Supabase Cloud Sync

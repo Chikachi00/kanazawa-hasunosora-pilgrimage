@@ -1,10 +1,18 @@
 {
-  "versionName": "1.1.6",
-  "versionCode": 22,
-  "releaseNotes": "Android 全屏原图灯箱支持左右丝滑滑动翻看该地点的全部图集（HorizontalPager + 相邻图预加载）",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.6/hasutabi-v1.1.6.apk",
+  "versionName": "1.1.7",
+  "versionCode": 23,
+  "releaseNotes": "Android 端云端取景焦点（focus）读写与全站渲染闭环：详情顶图、探索抽屉、收藏与定休卡片自动按云端设定焦点裁切展示；三语 README 同步至 207+ 处圣地",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.7/hasutabi-v1.1.7.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.7",
+      "date": "2026-12-22",
+      "items": [
+        "Android 端云端取景焦点（focus）读写与全站渲染彻底闭环：启动自动读取云端裁切焦点，详情顶图、探索抽屉、收藏与定休列表全自动按所设焦点展示，且互不覆盖",
+        "同步更新中/英/日三语 README 至 207+ 处圣地与 v1.1 全套新特性"
+      ]
+    },
     {
       "version": "v1.1.6",
       "date": "2026-12-22",

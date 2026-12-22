@@ -5,11 +5,11 @@
 [简体中文](./README.md) | [English](./README.en.md) | **日本語**
 
 [![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
-[![Android Release](https://img.shields.io/badge/Android%20APK-v1.0.13-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.1.7-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 [![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
 [![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
-『ラブライブ！蓮ノ空女学院スクールアイドルクラブ』のクロスプラットフォーム聖地巡礼マップアプリです。**Web 版（PC・スマホ PWA 対応）** と **Kotlin ネイティブ Android アプリ（Hasutabi）** の両端で同一のスポットデータと Supabase クラウドを共有。**金沢市**を中心に、日本全国 **202+** ヶ所の聖地を収録しています。
+『ラブライブ！蓮ノ空女学院スクールアイドルクラブ』のクロスプラットフォーム聖地巡礼マップアプリです。**Web 版（PC・スマホ PWA 対応）** と **Kotlin ネイティブ Android アプリ（Hasutabi）** の両端で同一のスポットデータと Supabase クラウドを共有。**金沢市**を中心に、日本全国 **207+** ヶ所の聖地を収録しています。
 
 [Web 版を開く](https://hasunosora.pages.dev/) · [Android 正式版 APK をダウンロード（Releases）](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 
@@ -27,14 +27,17 @@
 
 ### 2. 蓮ノ空 3-3-3 ユニット色分類・表記ゆれ対応検索・4 言語対応
 - **9 カテゴリ分類（3-3-3 編成）**：スリーズブーケ（活動記録・せーはす・カード）、みらくらぱーく！（イラスト・PV・With×MEETS）、DOLLCHESTRA（キャスト巡礼・コラボ・その他）を公式メンバーカラーとミニキャラアイコンで整理。
-- **スマート全文検索**：表示範囲に関係なく全国 202+ ヶ所を横断検索。**簡体字・繁体字・旧字体・ひらがな⇄カタカナ・ローマ字・金沢の通称**の表記ゆれに対応。
-- **4 言語ローカライズ**：**簡体中文 / 日本語 / English / 한국어** をリロードなしで即時切替（全 UI および全 202 ヶ所のスポット紹介文に対応）。
+- **スマート全文検索**：表示範囲に関係なく全国 207+ ヶ所を横断検索。**簡体字・繁体字・旧字体・ひらがな⇄カタカナ・ローマ字・金沢の通称**の表記ゆれに対応。
+- **4 言語ローカライズ**：**簡体中文 / 日本語 / English / 한국어** をリロードなしで即時切替（全 UI および全 207 ヶ所のスポット紹介文に対応）。
 
 ### 3. ネイティブ品質の操作感・金沢定休日早見表・巡礼足跡ポスター
 - **ゼロ再描画 GPU スプリングドロワー（Android・スマホ Web 共通）**：折りたたみ／半開／全開の 3 段階スナップ、慣性フリック、iOS 風ラバーバンド抵抗、背景デプス調光を搭載。
 - **フルブリード詳細カード**：`16:10` の没入ヘッダー画像（複数枚スワイプ対応）、ワンタップ日本語名コピー、**Google マップ経路案内**、地図の空白タップで最寄り 6 スポットを距離表示。
 - **金沢 定休日クイック確認（7 曜日スライドカレンダー）**：月〜日を 1 画面に収め、曜日ごとの休業件数と「今日」バッジを一目で確認可能。そのまま地図上でハイライト表示できます。
 - **Hasutabi 巡礼足跡ポスター**：お気に入りタブの「足跡ポスター」から、訪問数・制覇率・9 カテゴリ進捗・訪問済みスポットをまとめた高解像度カード（`1080×1480`）をオフライン生成して端末に保存・SNS 共有できます。
+- **聖地巡礼 比較コラージュ & 5 種透かしテンプレート（Android & Web）**：アルバム読み込み・現地撮影に対応し、ピンチ拡大・ドラッグ位置合わせ、上下／左右／重ねのスムーズな変形切替、5 種類の透かし（ミニマル白枠 / 35mm フィルム / 和紙スタンプ / フルブリード / 透かしなし）で高画質保存が可能。
+- **金沢オフライン地図パック（Android）**：設定から約 20 MB の金沢エリア地図をキャッシュし、圏外でも快適に閲覧可能。
+- **スワイプ対応ライトボックス・タッチ位置調整・スポット情報報告**：全画面原画ライトボックスの左右スワイプ切替、指ドラッグによる全体トリミング位置調整、ユーザーからの閉店・営業時間修正報告＆審査フローを搭載。
 - **全面表示・アプリ内アップデート**：Xiaomi HyperOS を含む各社 Android のジェスチャーバー透明化に対応。Android 版はアプリ内進捗バー付きアップデートとタイムライン形式の更新履歴を内蔵。
 
 ### 4. フルスクリーンライトボックス & Supabase クラウド同期

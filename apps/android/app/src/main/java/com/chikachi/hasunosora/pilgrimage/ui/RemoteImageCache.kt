@@ -10,7 +10,9 @@ import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,14 +21,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+
+object SpotFocusStore {
+    var byUrl by mutableStateOf<Map<String, String>>(emptyMap())
+
+    fun merge(updates: Map<String, String>) {
+        if (updates.isNotEmpty()) {
+            byUrl = byUrl + updates
+        }
+    }
+}
+
+private fun parseFocusXY(focus: String): Pair<Float, Float> {
+    val parts = focus.replace("%", "").trim().split(Regex("\\s+")).mapNotNull { it.toFloatOrNull() }
+    val x = parts.getOrNull(0)?.coerceIn(0f, 100f) ?: 50f
+    val y = parts.getOrNull(1)?.coerceIn(0f, 100f) ?: 50f
+    return x to y
+}
 
 object RemoteImageCache {
     private val thumbCache = object : LruCache<String, ImageBitmap>(120) {}
@@ -160,17 +182,57 @@ fun RemoteThumbnailImage(
     }
 
     Box(
-        modifier = modifier.background(placeholderColor),
+        modifier = modifier
+            .background(placeholderColor)
+            .clipToBounds(),
         contentAlignment = Alignment.Center
     ) {
         val bmp = bitmap
+        val focusStr = if (!url.isNullOrBlank() && contentScale == ContentScale.Crop) {
+            SpotFocusStore.byUrl[url]
+        } else {
+            null
+        }
         if (bmp != null) {
-            Image(
-                bitmap = bmp,
-                contentDescription = null,
-                contentScale = contentScale,
-                modifier = Modifier.fillMaxSize()
-            )
+            if (!focusStr.isNullOrBlank()) {
+                val (fx, fy) = remember(focusStr) { parseFocusXY(focusStr) }
+                val density = LocalDensity.current
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val slotW = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
+                    val slotH = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
+                    val bmpW = bmp.width.coerceAtLeast(1).toFloat()
+                    val bmpH = bmp.height.coerceAtLeast(1).toFloat()
+                    val baseScale = maxOf(slotW / bmpW, slotH / bmpH)
+                    val drawW = bmpW * baseScale
+                    val drawH = bmpH * baseScale
+                    val extraW = (drawW - slotW).coerceAtLeast(0f)
+                    val extraH = (drawH - slotH).coerceAtLeast(0f)
+                    Image(
+                        bitmap = bmp,
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier
+                            .requiredSize(
+                                with(density) { drawW.toDp() },
+                                with(density) { drawH.toDp() }
+                            )
+                            .graphicsLayer {
+                                translationX = (0.5f - fx / 100f) * extraW
+                                translationY = (0.5f - fy / 100f) * extraH
+                            }
+                    )
+                }
+            } else {
+                Image(
+                    bitmap = bmp,
+                    contentDescription = null,
+                    contentScale = contentScale,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         } else {
             fallback()
         }

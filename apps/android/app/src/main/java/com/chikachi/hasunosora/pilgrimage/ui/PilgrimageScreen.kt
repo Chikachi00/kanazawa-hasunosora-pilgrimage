@@ -378,7 +378,6 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var editingCustomSpot by remember { mutableStateOf<Spot?>(null) }
     var compareSpot by remember { mutableStateOf<Pair<Spot, List<String>>?>(null) }
     var focusEditTarget by remember { mutableStateOf<Triple<Spot, List<String>, Int>?>(null) }
-    var localFocusByUrl by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var feedbackSpot by remember { mutableStateOf<Spot?>(null) }
     var showAdminFeedbackSheet by remember { mutableStateOf(false) }
 
@@ -2569,10 +2568,10 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 SpotImageFocusSheet(
                     spotTitle = fSpot.localizedTitle(strings.code),
                     imageUrl = fUrl,
-                    initialFocus = localFocusByUrl[fUrl],
+                    initialFocus = SpotFocusStore.byUrl[fUrl],
                     strings = strings,
                     onSaveFocus = { newFocus ->
-                        val nextFocusMap = localFocusByUrl + (fUrl to newFocus)
+                        val nextFocusMap = SpotFocusStore.byUrl + (fUrl to newFocus)
                         val res = repository.saveSpotGalleryWithLog(
                             spot = fSpot,
                             updatedUrls = fUrls,
@@ -2581,7 +2580,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             focusByUrl = nextFocusMap
                         )
                         if (res.isSuccess) {
-                            localFocusByUrl = nextFocusMap
+                            SpotFocusStore.merge(mapOf(fUrl to newFocus))
                             Result.success(Unit)
                         } else {
                             Result.failure(res.exceptionOrNull() ?: IllegalStateException("保存失败"))

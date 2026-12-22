@@ -5,11 +5,11 @@
 **简体中文** | [English](./README.en.md) | [日本語](./README.ja.md)
 
 [![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
-[![Android Release](https://img.shields.io/badge/Android%20APK-v1.0.13-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.1.7-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 [![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
 [![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
-面向《Love Live! 莲之空女学院学园偶像俱乐部》的跨端圣地巡礼应用，提供 **Web 在线版（桌面端 + 移动端 PWA）** 与 **Kotlin 原生 Android App（Hasutabi）** 双端，共用同一份结构化巡礼数据库与 Supabase 云端后端。默认视角锁定**金泽市**，覆盖日本全国 **202+** 处莲之空巡礼圣地。
+面向《Love Live! 莲之空女学院学园偶像俱乐部》的跨端圣地巡礼应用，提供 **Web 在线版（桌面端 + 移动端 PWA）** 与 **Kotlin 原生 Android App（Hasutabi）** 双端，共用同一份结构化巡礼数据库与 Supabase 云端后端。默认视角锁定**金泽市**，覆盖日本全国 **207+** 处莲之空巡礼圣地。
 
 [在线体验（Web）](https://hasunosora.pages.dev/) · [下载 Android 正式版 APK（Releases）](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 
@@ -27,14 +27,17 @@
 
 ### 2. 莲之空 3-3-3 成员色分类 + 全局多写法智能搜索 + 四语种本地化
 - **9 大出处分类栏（3-3-3 小队编排）**：按 Cerise Bouquet（花帆·活动记录 / 梢·准备莲 / 吟子·卡面）、Mira-Cra Park!（瑠璃乃·插画 / 慈·PV / 姬芽·W×M）、DOLLCHESTRA（沙耶香·声优 / 缀理·联动 / 小铃·其他）排布高清 Q 版头像与官方成员代表色，实时统计视野内点位数。
-- **全局多语种 / 多写法智能搜索**：支持全国 202+ 处点位全局检索与平滑飞往定位，完整兼容 **简体 / 繁体 / 日本新旧字体 / 平假名↔片假名互转 / 罗马音 / 金泽常用地标别名**。
-- **全局 4 语言本地化**：支持跟随系统或设置内无刷新切换 **简体中文 / 日本語 / English / 한국어**，涵盖全部界面与全部 202 处圣地简介描述。
+- **全局多语种 / 多写法智能搜索**：支持全国 207+ 处点位全局检索与平滑飞往定位，完整兼容 **简体 / 繁体 / 日本新旧字体 / 平假名↔片假名互转 / 罗马音 / 金泽常用地标别名**。
+- **全局 4 语言本地化**：支持跟随系统或设置内无刷新切换 **简体中文 / 日本語 / English / 한국어**，涵盖全部界面与全部 207 处圣地简介描述。
 
 ### 3. 原生级移动交互、定休速查与巡礼足迹海报
 - **0 重组 GPU 物理弹簧抽屉（Android & 手机端 Web 同源）**：支持收起 / 半展 / 全展三档磁吸、真实速度惯性轻甩（VelocityTracker）、iOS 橡皮筋越界阻尼、全展地图微暗景深蒙层，以及悬浮底栏后方白雾渐隐遮罩。
 - **全出血沉浸地点详情卡片**：顶图 `16:10` 全出血展示、多图横向滑动、悬浮毛玻璃操作栏、一键复制日语原名、一键唤起 **Google Maps 导航**，以及点击地图空白处平滑测距最近 6 处圣地。
 - **金泽定休速查（7 日一屏弹簧滑块日历）**：`一 ~ 日` 一屏排齐不截断，直接展示每日闭店数与今日红点，支持「回到今日」、统一白卡缩略图与一键地图高亮。
 - **Hasutabi 金泽巡礼足迹海报**：在「收藏」页点击右上角 **「足迹海报」**，纯本地离线高清渲染个人打卡统计、9 大成员色分类进度与已打卡圣地足迹，一键保存到系统相册分享。
+- **圣地实景对比拼图 & 5 款巡礼水印（Android & Web）**：点位详情页支持导入实拍或现场拍照，双图独立双指捏合缩放与单指拖动对齐（完整无裁切原图零留白），支持 **上下 / 左右 / 叠图** 弹簧变形切换与 **极简白框 / 35mm 胶片 / 和纸印章 / 满幅浮层 / 无水印** 5 套高清导出水印。
+- **金泽离线矢量底图包（Android）**：系统设置内一键缓存约 20 MB 金泽核心区矢量底图，无漫游/地下弱网环境下流畅缩放浏览。
+- **全屏可滑屏高清灯箱 & 触屏微调取景 & 点位勘误反馈**：全屏原图灯箱支持左右丝滑滑屏翻看图集；管理员可在 App 端直接手指拖动原图微调全站展示焦点；普通用户亦可免登录提交闭店/营业时间/坐标勘误反馈由管理员审核。
 - **全面屏沉浸与在线更新**：深度适配小米澎湃 OS 及全品牌安卓全面屏透明小白条（Edge-to-Edge）；Android 端内置非强制检查更新、实时进度条下载覆盖安装与时间轴更新日志。
 
 ### 4. 全屏高清灯箱与云端账号同步（Supabase）
