@@ -5,7 +5,7 @@
 [简体中文](./README.md) | **English** | [日本語](./README.ja.md)
 
 [![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
-[![Android Release](https://img.shields.io/badge/Android%20APK-v1.1.7-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.1.10-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 [![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
 [![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
@@ -31,7 +31,7 @@ A cross-platform anime pilgrimage map for *Love Live! Hasunosora Girls' High Sch
 - **Full 4-Language Localization**: Instant switching between **Simplified Chinese, Japanese, English, and Korean** across all UI elements and all 207 spot descriptions.
 
 ### 3. Native-Grade Mobile Motion, Closed-Days Calendar & Footprint Poster
-- **Zero-Recomposition GPU Spring Drawer (Android & Mobile Web)**: 3 physical detents (Peek / Half / Full), velocity-tracked inertial fling, iOS-style rubber-band overscroll, depth scrim, and bottom mist fade behind the floating tab bar.
+- **120Hz Hardware-Composited Bottom Drawer & Mobile Web App-Parity**: Zero-recomposition GPU spring drawer on Android and Chrome Compositor-thread deceleration on Mobile Web (zero main-thread jank on 120Hz displays). Mobile Web mirrors the Android App's Hasutabi A1/A2 bottom sheets across Kanazawa's 9 sub-areas, spot creation, account settings, and touch-friendly pill actions.
 - **Full-Bleed Spot Detail Sheet**: Edge-to-edge `16:10` hero gallery with horizontal swipe, frosted glass toolbar, 1-tap Japanese name copy, 1-tap **Google Maps navigation**, and nearest-spot distance lookup when tapping anywhere on the map.
 - **Kanazawa Closed-Days Quick Lookup**: Single-row 7-day GPU sliding calendar strip showing daily closed spot counts, a "Back to Today" shortcut, unified thumbnail rows, and 1-tap map highlighting.
 - **Hasutabi Pilgrimage Footprint Poster**: Generate a high-resolution offline souvenir card (`1080×1480`) summarizing your check-ins, completion rate, 9-category progress, and visited spots, ready to save to your gallery and share.
@@ -46,7 +46,8 @@ A cross-platform anime pilgrimage map for *Love Live! Hasunosora Girls' High Sch
 - Local image avatar upload (`512×512` centered crop to Supabase Storage), with real-time two-way sync of check-ins, wishlist, nickname, and `@handle`.
 
 ### 5. Google Maps Place Matching, Batch Import, Collaborators & Audit Logs
-- **Single & Batch Spot Import with Google Places Matching**: Powered by a server-side Supabase Edge Function (`calibrate-place`) returning up to 5 Google Maps candidates — auto-filling **coordinates, official Japanese name, opening hours, and closed days**. Supports auto-splitting two-line Google Maps pastes, a live draggable calibration mini-map on Web, and post-import editing of names, descriptions, hours, and closed days.
+- **Single & Batch Spot Import with Google Places Multi-Candidate Matching**: Powered by a server-side Supabase Edge Function (`calibrate-place`) with a **Current Region / All Japan** scope toggle returning up to 5 Google Maps candidates — auto-filling **coordinates, official Japanese name, opening hours, and closed days**. Supports two-line Google Maps paste splitting, drag-and-drop / `Ctrl+V` cover image upload, and a live draggable calibration mini-map on Web.
+- **Full Cloud Editing & Re-Calibration for All 207+ Built-In & Custom Spots**: Powered by `spot_meta_overrides` and `custom_spots`, admins/collaborators can edit names, category, region, status, description, opening hours (including clearing), and closed days for **any** spot on both Web and Android, with editable-keyword Google re-search (5 candidates) or direct coordinate / Google Maps URL paste.
 - **Community Curation & Audit Trail**: Role-based access control (`owner` / `editor`) for multi-photo uploads, cover selection, crop focus, coordinate calibration, collaborator application/approval, and full per-spot & global edit history (`spot_edit_logs`).
 
 ---

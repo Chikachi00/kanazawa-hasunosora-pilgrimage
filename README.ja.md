@@ -5,7 +5,7 @@
 [简体中文](./README.md) | [English](./README.en.md) | **日本語**
 
 [![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
-[![Android Release](https://img.shields.io/badge/Android%20APK-v1.1.7-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.1.10-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 [![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
 [![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
@@ -31,7 +31,7 @@
 - **4 言語ローカライズ**：**簡体中文 / 日本語 / English / 한국어** をリロードなしで即時切替（全 UI および全 207 ヶ所のスポット紹介文に対応）。
 
 ### 3. ネイティブ品質の操作感・金沢定休日早見表・巡礼足跡ポスター
-- **ゼロ再描画 GPU スプリングドロワー（Android・スマホ Web 共通）**：折りたたみ／半開／全開の 3 段階スナップ、慣性フリック、iOS 風ラバーバンド抵抗、背景デプス調光を搭載。
+- **120Hz ハードウェア合成ドロワー & スマホ Web のネイティブ品質統一**：Android 版のゼロ再描画 GPU スプリングに加え、スマホ Web 版も Chrome ハードウェアコンポジタ駆動で 120Hz 端末でも引っかかりのない滑らかな減速を実現。金沢 9 エリア切替・スポット追加・アカウント設定・詳細操作バーまですべて Android アプリ準拠のボトムシート UI に統一。
 - **フルブリード詳細カード**：`16:10` の没入ヘッダー画像（複数枚スワイプ対応）、ワンタップ日本語名コピー、**Google マップ経路案内**、地図の空白タップで最寄り 6 スポットを距離表示。
 - **金沢 定休日クイック確認（7 曜日スライドカレンダー）**：月〜日を 1 画面に収め、曜日ごとの休業件数と「今日」バッジを一目で確認可能。そのまま地図上でハイライト表示できます。
 - **Hasutabi 巡礼足跡ポスター**：お気に入りタブの「足跡ポスター」から、訪問数・制覇率・9 カテゴリ進捗・訪問済みスポットをまとめた高解像度カード（`1080×1480`）をオフライン生成して端末に保存・SNS 共有できます。
@@ -45,7 +45,8 @@
 - **Google ログイン**・**メールマジックリンク**に対応。訪問済み・行きたいリスト・ニックネーム・カスタムアイコン画像を Web と Android 間でリアルタイム双方向同期。
 
 ### 5. Google マップ自動候補マッチによるスポット追加・一括インポート・編集ログ
-- **単体＆一括スポット追加（Google Places 連携）**：サーバー側 Edge Function（`calibrate-place`）経由で Google マップ候補を最大 5 件取得し、**正確な緯度経度・公式名称・営業時間・定休日**を自動入力。Web 版では右側のミニマップ上でピンをドラッグ微調整でき、インポート後も名称・紹介文・営業時間・定休日をいつでも編集可能。
+- **単体＆一括スポット追加（Google Places 複数候補マッチ）**：サーバー側 Edge Function（`calibrate-place`）経由で「エリア限定 / 全国検索」を切り替えながら Google マップ候補を最大 5 件取得し、**正確な緯度経度・公式名称・営業時間・定休日**を自動入力。画像のドラッグ＆ドロップ・`Ctrl+V` 貼り付けや Web 右側ミニマップでのピン微調整に対応。
+- **全 207+ ヶ所の既存・追加スポットをクラウド編集＆再補正**：`spot_meta_overrides` により、管理者・共同編集者は既存スポットを含む全地点の名称・カテゴリ・エリア・営業状況・紹介文・営業時間・定休日をいつでも Web / Android 両端から更新可能。キーワード再検索（5 候補核対）や座標・Google マップ URL 直接貼り付けによる位置補正にも対応。
 - **共同編集者申請＆監査ログ**：一般ユーザーからの共同編集者申請→オーナー承認のワークフローと、全編集履歴（`spot_edit_logs`）の閲覧に対応。
 
 ---

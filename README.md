@@ -5,7 +5,7 @@
 **简体中文** | [English](./README.en.md) | [日本語](./README.ja.md)
 
 [![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
-[![Android Release](https://img.shields.io/badge/Android%20APK-v1.1.7-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.1.10-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 [![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
 [![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
@@ -31,7 +31,7 @@
 - **全局 4 语言本地化**：支持跟随系统或设置内无刷新切换 **简体中文 / 日本語 / English / 한국어**，涵盖全部界面与全部 207 处圣地简介描述。
 
 ### 3. 原生级移动交互、定休速查与巡礼足迹海报
-- **0 重组 GPU 物理弹簧抽屉（Android & 手机端 Web 同源）**：支持收起 / 半展 / 全展三档磁吸、真实速度惯性轻甩（VelocityTracker）、iOS 橡皮筋越界阻尼、全展地图微暗景深蒙层，以及悬浮底栏后方白雾渐隐遮罩。
+- **120Hz 原生级物理弹簧抽屉 & 手机端 Web 深度对齐 App**：Android 端采用 0 重组 GPU 弹簧引擎，手机端 Web 采用 Chrome 硬件合成线程（Compositor Thread）零主线程掉帧动画；手机端 Web 全面看齐 App 的 Hasutabi A1/A2 贴底抽屉规范（金泽 9 大子区域快捷抽屉、新增地点、账号资料与触控友好胶囊操作条）。
 - **全出血沉浸地点详情卡片**：顶图 `16:10` 全出血展示、多图横向滑动、悬浮毛玻璃操作栏、一键复制日语原名、一键唤起 **Google Maps 导航**，以及点击地图空白处平滑测距最近 6 处圣地。
 - **金泽定休速查（7 日一屏弹簧滑块日历）**：`一 ~ 日` 一屏排齐不截断，直接展示每日闭店数与今日红点，支持「回到今日」、统一白卡缩略图与一键地图高亮。
 - **Hasutabi 金泽巡礼足迹海报**：在「收藏」页点击右上角 **「足迹海报」**，纯本地离线高清渲染个人打卡统计、9 大成员色分类进度与已打卡圣地足迹，一键保存到系统相册分享。
@@ -46,7 +46,8 @@
 - 支持**本地相册裁剪导入头像**（`512×512` 上传至 Supabase Storage），打卡记录、想去清单、昵称与 `@handle` 双端实时双向同步。
 
 ### 5. Google 地图自动匹配加点、批量导入、协作者审批与审计日志
-- **单条 & 批量新增巡礼地点 + Google 地图自动匹配**：通过 Supabase Edge Function（`calibrate-place`）调用服务端 Google Places API，输入店名即可返回最多 5 个 Google 地图候选结果，自动填充 **精准经纬度、日语官方名、营业时间与定休日**；支持粘贴 Google 地图双行中日店名自动拆分，Web 端右侧配备实时可拖拽红标小地图与卫星图切换；新导入地点支持随时修改中/日名称、简介、营业时间与定休日。
+- **单条 & 批量新增巡礼地点 + Google 地图多候选匹配**：通过 Supabase Edge Function（`calibrate-place`）调用服务端 Google Places API，支持切换 **「限定当前地区 / 全日本不限区」** 并返回最多 5 个 Google 地图候选结果，自动填充 **精准经纬度、日语官方名、营业时间与定休日**；支持双行中日店名自动拆分、封面图拖拽/`Ctrl+V` 粘贴导入、Web 右侧实时可拖拽红标小地图与卫星图切换。
+- **全量 207+ 内置与自定义点位云端编辑 & 重新纠偏**：基于 `spot_meta_overrides` 与 `custom_spots`，开发者 / 协作者在双端均可随时编辑**任意内置或新增点位**的名称、分类、地区、营业状态、简介、营业时间（支持清空）与定休日，并支持自由改词重搜 Google 5 候选或直贴经纬度 / Google 地图链接一站式纠偏。
 - **图库管理与协作者共创闭环**：开发者 / 协作者可从相册多图上传、星标设封面、调整取景焦距与校准坐标；普通用户可在设置内申请成为协作者，主开发者在站内一键审批或移除；所有改动均写入 `spot_edit_logs` 全站与单点修改审计日志。
 
 ---
@@ -67,7 +68,7 @@
 ```text
 kanazawa-hasunosora-pilgrimage/
 ├── data/                             # 双端唯一数据源（Web & Android 构建自动同步）
-│   ├── hasunosora.json               # 202 处莲之空结构化巡礼点位
+│   ├── hasunosora.json               # 207 处莲之空结构化巡礼点位
 │   ├── categories.json               # 9 大出处分类配置（3-3-3 小队排序与官方成员色）
 │   └── regions.json                  # 金泽 9 大片区与其他城市视角
 ├── scripts/                          # 数据维护、批量坐标校准与缩略图抓取脚本
