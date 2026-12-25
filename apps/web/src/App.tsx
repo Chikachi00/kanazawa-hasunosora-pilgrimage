@@ -509,7 +509,7 @@ export default function App() {
       actorName: profile.nickname || user.email?.split('@')[0] || '协作者'
     }).catch(() => {});
     setSelectedSpotId(newId);
-    mapRef.current?.flyTo(newSpot.lng, newSpot.lat, 16.5);
+    mapRef.current?.flyTo(newSpot.lat, newSpot.lng, 16.5);
   };
 
   const handleBatchCreateCustomSpots = async (items: NewSpotFormData[]) => {
