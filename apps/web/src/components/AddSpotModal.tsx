@@ -95,6 +95,7 @@ export function AddSpotModal({
   const [closedDays, setClosedDays] = useState<WeekdayCode[]>([]);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const [calibrating, setCalibrating] = useState(false);
   const [calibrateMsg, setCalibrateMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -284,9 +285,32 @@ export function AddSpotModal({
   const handleSelectImage = (file: File) => {
     if (!file.type.startsWith('image/')) return;
     setImageFile(file);
-    const url = URL.createObjectURL(file);
-    setImagePreviewUrl(url);
+    setImagePreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
   };
+
+  // Support Ctrl+V pasting screenshots directly into AddSpotModal (single mode)
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (modeRef.current !== 'single') return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            handleSelectImage(file);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
 
   const handleSubmitSingle = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -452,6 +476,22 @@ export function AddSpotModal({
   return (
     <div
       className="fixed inset-0 z-50 bg-slate-900/50 sm:backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+        }
+      }}
+      onDrop={(e) => {
+        if (e.dataTransfer.files?.length > 0) {
+          e.preventDefault();
+          setIsDragOver(false);
+          if (modeRef.current === 'single') {
+            const img = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
+            if (img) handleSelectImage(img);
+          }
+        }
+      }}
       onMouseDown={(e) => {
         backdropMouseDownRef.current = e.target === e.currentTarget;
       }}
@@ -463,7 +503,29 @@ export function AddSpotModal({
       }}
     >
       <div
-        className="w-full max-w-5xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-panel-enter"
+        onDragOver={(e) => {
+          if (mode !== 'single' || !e.dataTransfer.types.includes('Files')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = 'copy';
+          if (!isDragOver) setIsDragOver(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setIsDragOver(false);
+          }
+        }}
+        onDrop={(e) => {
+          if (mode !== 'single') return;
+          e.preventDefault();
+          e.stopPropagation();
+          setIsDragOver(false);
+          const img = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
+          if (img) handleSelectImage(img);
+        }}
+        className={`w-full max-w-5xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border overflow-hidden flex flex-col animate-panel-enter transition-[border-color,box-shadow] ${
+          isDragOver ? 'border-rose-500 ring-4 ring-rose-500/20' : 'border-slate-200'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header + Mode Switcher */}
@@ -872,10 +934,20 @@ export function AddSpotModal({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex-1 py-2.5 px-3 rounded-xl border border-dashed border-slate-300 hover:border-rose-400 hover:bg-rose-50/40 text-xs text-slate-600 font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className={`flex-1 py-2.5 px-3 rounded-xl border border-dashed text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                        isDragOver
+                          ? 'border-rose-500 bg-rose-50 text-rose-700'
+                          : 'border-slate-300 hover:border-rose-400 hover:bg-rose-50/40 text-slate-600'
+                      }`}
                     >
-                      <Upload className="w-3.5 h-3.5 text-rose-500" />
-                      <span>{imageFile ? `已选：${imageFile.name}` : '点击选择本地封面图（自动压缩上传）'}</span>
+                      <Upload className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                      <span className="truncate">
+                        {isDragOver
+                          ? '松开鼠标即可设为封面图'
+                          : imageFile
+                            ? `已选：${imageFile.name}`
+                            : '点击选择、直接拖入或 Ctrl+V 粘贴封面图'}
+                      </span>
                     </button>
                   </div>
                 </div>
