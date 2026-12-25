@@ -80,6 +80,7 @@ export function AddSpotModal({
   const [noRegionLimit, setNoRegionLimit] = useState(false);
   const [candidates, setCandidates] = useState<GoogleCalibratedPlace[]>([]);
   const backdropMouseDownRef = useRef(false);
+  const nameZhManuallyEditedRef = useRef(false);
   const [nameZh, setNameZh] = useState('');
   const [nameJa, setNameJa] = useState('');
   const [sourceTag, setSourceTag] = useState<SourceTagId>('activity');
@@ -219,12 +220,16 @@ export function AddSpotModal({
     map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 16), duration: 480 });
   }, [activePreviewCoords?.lat, activePreviewCoords?.lng]);
 
-  const applyCandidateToSingle = (place: GoogleCalibratedPlace) => {
+  const applyCandidateToSingle = (place: GoogleCalibratedPlace, searchTermOverride?: string) => {
     setLatStr(place.lat.toFixed(6));
     setLngStr(place.lng.toFixed(6));
     if (place.displayName) {
       setNameJa(place.displayName);
-      if (!nameZh.trim()) setNameZh(googleSearchText.trim() || place.displayName);
+      if (!nameZh.trim() || !nameZhManuallyEditedRef.current) {
+        const nextZh = (searchTermOverride ?? googleSearchText).trim() || place.displayName;
+        setNameZh(nextZh);
+        nameZhManuallyEditedRef.current = false;
+      }
     }
     if (place.hours) setHours(place.hours);
     const parsedClosed = toWeekdayCodes(place.closedDays);
@@ -252,7 +257,7 @@ export function AddSpotModal({
       const res = await calibratePlaceWithGoogle(queryText, hint, 5);
       const list = res.candidates && res.candidates.length > 0 ? res.candidates : [res];
       setCandidates(list);
-      applyCandidateToSingle(list[0]);
+      applyCandidateToSingle(list[0], queryText);
       return { lat: list[0].lat, lng: list[0].lng };
     } catch (err) {
       setCandidates([]);
@@ -393,7 +398,7 @@ export function AddSpotModal({
     setBatchMatching(true);
 
     const regionName = regions.find((r) => r.id === regionId)?.name || '金沢';
-    const hint = regionId === 'kanazawa' ? '金沢' : regionName;
+    const hint = noRegionLimit ? '' : regionId === 'kanazawa' ? '金沢' : regionName;
 
     for (const item of initialItems) {
       try {
@@ -736,7 +741,18 @@ export function AddSpotModal({
                     <input
                       type="text"
                       value={nameZh}
-                      onChange={(e) => setNameZh(e.target.value)}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                        if (lines.length >= 2) {
+                          setNameZh(lines[0]);
+                          setNameJa(lines[1]);
+                          nameZhManuallyEditedRef.current = true;
+                        } else {
+                          setNameZh(raw);
+                          nameZhManuallyEditedRef.current = raw.trim().length > 0;
+                        }
+                      }}
                       placeholder="例如：金泽城公园 石川门"
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-rose-400 outline-none"
                     />
@@ -977,18 +993,29 @@ export function AddSpotModal({
                 </div>
               </form>
             ) : (
-              /* BATCH IMPORT MODE */
+              /* BATCH IMPORT MODE (Hasutabi A1/A2 unified style) */
               <div className="space-y-3.5">
-                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                <div className="p-3 rounded-2xl bg-[#F6F5F2] border border-slate-200/80 space-y-2.5">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-slate-800">
+                    <span className="text-xs font-bold text-slate-900">
                       批量粘贴地点清单（每行一条，支持「店名 | 简介」）
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => setNoRegionLimit((v) => !v)}
+                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border cursor-pointer transition-colors ${
+                          noRegionLimit
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {noRegionLimit ? '全日本不限区' : '限定当前地区'}
+                      </button>
                       <select
                         value={sourceTag}
                         onChange={(e) => setSourceTag(e.target.value as SourceTagId)}
-                        className="px-2 py-1 rounded-lg border border-slate-200 text-[11px] bg-white outline-none"
+                        className="px-2 py-1 rounded-xl border border-slate-200 text-[11px] bg-white outline-none focus:border-rose-400"
                       >
                         {categories.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -999,7 +1026,7 @@ export function AddSpotModal({
                       <select
                         value={regionId}
                         onChange={(e) => setRegionId(e.target.value)}
-                        className="px-2 py-1 rounded-lg border border-slate-200 text-[11px] bg-white outline-none"
+                        className="px-2 py-1 rounded-xl border border-slate-200 text-[11px] bg-white outline-none focus:border-rose-400"
                       >
                         {regions.map((r) => (
                           <option key={r.id} value={r.id}>
@@ -1015,10 +1042,10 @@ export function AddSpotModal({
                     value={batchRawText}
                     onChange={(e) => setBatchRawText(e.target.value)}
                     placeholder={`示例（每行一个，可用 | 附带简介）：\n金沢おでん 赤玉 本店 | 成员探店同款金泽关东煮\nひがし茶屋街 箔一 | 金箔冰淇淋圣地\n卯辰山公園 見晴らし台`}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-emerald-400 resize-none font-mono"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-rose-400 resize-none font-mono"
                   />
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] text-slate-500">
                       匹配完成后，点击任意条目可在右侧地图核对落点、切换候选并编辑简介
                     </span>
@@ -1026,7 +1053,7 @@ export function AddSpotModal({
                       type="button"
                       disabled={batchMatching}
                       onClick={parseBatchLinesAndMatch}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60 shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60 shrink-0"
                     >
                       {batchMatching ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1152,8 +1179,8 @@ export function AddSpotModal({
                                           }}
                                           className={`px-2 py-0.5 rounded-full text-[10px] border cursor-pointer ${
                                             activeC
-                                              ? 'bg-emerald-600 text-white border-emerald-600 font-bold'
-                                              : 'bg-white text-slate-600 border-slate-200'
+                                              ? 'bg-rose-600 text-white border-rose-600 font-bold'
+                                              : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50/40'
                                           }`}
                                         >
                                           候选 {cIdx + 1}: {cand.displayName.slice(0, 12)}

@@ -325,6 +325,15 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.1.9",
+        date = "2026-12-25",
+        items = listOf(
+            "Android 端「新增巡礼地点」（单条 & 批量）新增所属地区选择条与「限定当前地区 / 全日本不限区」切换，不再默认写死金泽",
+            "Web 端「编辑资料」新增直贴经纬度 / Google 地图链接纠偏，修复输入法选字回车误触发搜索及 Esc 误关详情卡",
+            "双端修复改搜新地点时旧中文名残留，并完成批量导入面板的 Hasutabi A1/A2 视觉统一"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.8",
         date = "2026-12-25",
         items = listOf(

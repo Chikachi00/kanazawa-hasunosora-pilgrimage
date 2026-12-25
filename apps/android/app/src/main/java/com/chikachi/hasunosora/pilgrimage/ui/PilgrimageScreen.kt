@@ -2565,6 +2565,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             AddSpotSheet(
                 repository = repository,
                 categories = categories,
+                regions = regionsFile.regions,
                 onDismiss = { showAddSpotSheet = false },
                 onSpotsCreated = { created ->
                     showAddSpotSheet = false

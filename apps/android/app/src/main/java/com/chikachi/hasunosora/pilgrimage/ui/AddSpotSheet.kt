@@ -281,6 +281,7 @@ private fun HasutabiSoftField(
 fun AddSpotSheet(
     repository: PilgrimageRepository,
     categories: List<CategoryConfig>,
+    regions: List<RegionConfig> = emptyList(),
     onDismiss: () -> Unit,
     onSpotsCreated: (List<Spot>) -> Unit
 ) {
@@ -292,6 +293,8 @@ fun AddSpotSheet(
 
     var mode by remember { mutableIntStateOf(0) } // 0 = 单条, 1 = 批量
     var selectedCategory by remember { mutableStateOf(categories.firstOrNull()?.id ?: "activity") }
+    var selectedRegionId by remember { mutableStateOf(regions.firstOrNull()?.id ?: "kanazawa") }
+    var noRegionLimit by remember { mutableStateOf(false) }
 
     // Single mode state
     var searchText by remember { mutableStateOf("") }
@@ -300,6 +303,7 @@ fun AddSpotSheet(
     var searchError by remember { mutableStateOf<String?>(null) }
 
     var nameZh by remember { mutableStateOf("") }
+    var nameZhManuallyEdited by remember { mutableStateOf(false) }
     var nameJa by remember { mutableStateOf("") }
     var lat by remember { mutableStateOf<Double?>(null) }
     var lng by remember { mutableStateOf<Double?>(null) }
@@ -314,11 +318,19 @@ fun AddSpotSheet(
     var batchMatching by remember { mutableStateOf(false) }
     var batchSaving by remember { mutableStateOf(false) }
 
+    fun currentRegionHint(): String =
+        if (noRegionLimit) ""
+        else if (selectedRegionId == "kanazawa") "金沢"
+        else regions.find { it.id == selectedRegionId }?.name ?: ""
+
     fun applyCandidate(c: GooglePlaceCandidate) {
         lat = c.lat
         lng = c.lng
         nameJa = c.displayName.ifBlank { nameJa }
-        if (nameZh.isBlank()) nameZh = searchText.trim().ifBlank { c.displayName }
+        if (nameZh.isBlank() || !nameZhManuallyEdited) {
+            nameZh = searchText.trim().ifBlank { c.displayName }
+            nameZhManuallyEdited = false
+        }
         if (c.hours.isNotBlank()) hours = c.hours
         val mappedClosed = normalizeClosedDaysForAndroid(c.closedDays)
         if (mappedClosed.isNotEmpty()) closedDays = mappedClosed
@@ -444,6 +456,32 @@ fun AddSpotSheet(
                 }
             }
 
+            // Region quick-select strip (Hasutabi A1/A2 slate-900 active pill)
+            if (regions.isNotEmpty()) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(regions, key = { it.id }) { reg ->
+                        val active = selectedRegionId == reg.id
+                        Surface(
+                            onClick = {
+                                selectedRegionId = reg.id
+                                noRegionLimit = reg.id != "kanazawa"
+                            },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (active) Color(0xFF0F172A) else Color.White,
+                            border = BorderStroke(1.dp, if (active) Color(0xFF0F172A) else Color(0xFFEAECEF))
+                        ) {
+                            Text(
+                                text = reg.name,
+                                fontSize = 11.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active) Color.White else Color(0xFF475569),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
             // Smooth directional AnimatedContent between Single & Batch modes
             AnimatedContent(
                 targetState = mode,
@@ -473,12 +511,35 @@ fun AddSpotSheet(
                                 modifier = Modifier.padding(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
-                                Text(
-                                    text = "Google 地图自动检索匹配",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Google 地图自动检索匹配",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF0F172A)
+                                    )
+                                    Surface(
+                                        onClick = { noRegionLimit = !noRegionLimit },
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = if (noRegionLimit) Color(0xFFFFFBEB) else Color(0xFFF8FAFC),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (noRegionLimit) Color(0xFFFDE68A) else Color(0xFFE2E8F0)
+                                        )
+                                    ) {
+                                        Text(
+                                            text = if (noRegionLimit) "全日本不限区" else "限定当前地区",
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (noRegionLimit) Color(0xFFB45309) else Color(0xFF475569),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -511,7 +572,7 @@ fun AddSpotSheet(
                                             searching = true
                                             searchError = null
                                             scope.launch {
-                                                val res = repository.searchGooglePlacesWithAutoRefresh(q, "金沢", 5)
+                                                val res = repository.searchGooglePlacesWithAutoRefresh(q, currentRegionHint(), 5)
                                                 searching = false
                                                 res.onSuccess { list ->
                                                     candidates = list
@@ -666,8 +727,11 @@ fun AddSpotSheet(
                                         if (lines.size >= 2) {
                                             nameZh = lines[0]
                                             if (nameJa.isBlank()) nameJa = lines[1]
+                                            nameZhManuallyEdited = true
                                         } else {
-                                            nameZh = raw.replace("\n", "")
+                                            val cleaned = raw.replace("\n", "")
+                                            nameZh = cleaned
+                                            nameZhManuallyEdited = cleaned.isNotBlank()
                                         }
                                     },
                                     label = "中文名称（粘贴双行中日名自动拆分）",
@@ -732,7 +796,7 @@ fun AddSpotSheet(
                                         nameZh = nameZh,
                                         nameJa = nameJa,
                                         sourceTag = selectedCategory,
-                                        regionId = "kanazawa",
+                                        regionId = selectedRegionId,
                                         lat = la,
                                         lng = ln,
                                         description = description,
@@ -807,8 +871,9 @@ fun AddSpotSheet(
                                         batchItems = initial
                                         batchMatching = true
                                         scope.launch {
+                                            val hint = currentRegionHint()
                                             for (item in initial) {
-                                                val res = repository.searchGooglePlacesWithAutoRefresh(item.rawQuery, "金沢", 3)
+                                                val res = repository.searchGooglePlacesWithAutoRefresh(item.rawQuery, hint, 3)
                                                 batchItems = batchItems.map { cur ->
                                                     if (cur.key != item.key) cur
                                                     else res.fold(
@@ -942,7 +1007,7 @@ fun AddSpotSheet(
                                                 nameZh = it.nameZh,
                                                 nameJa = it.nameJa.ifBlank { it.nameZh },
                                                 sourceTag = selectedCategory,
-                                                regionId = "kanazawa",
+                                                regionId = selectedRegionId,
                                                 lat = it.lat!!,
                                                 lng = it.lng!!,
                                                 description = it.description,

@@ -151,6 +151,7 @@ export function SpotDetailCard({
   const [metaClosedDaysDraft, setMetaClosedDaysDraft] = useState<WeekdayCode[]>(spot.closedDays || []);
   const [metaStatusDraft, setMetaStatusDraft] = useState<NonNullable<Spot['status']>>(spot.status || 'open');
   const [metaLatLngDraft, setMetaLatLngDraft] = useState<{ lat: number; lng: number } | null>(null);
+  const [metaCoordPaste, setMetaCoordPaste] = useState('');
   const [metaGoogleQuery, setMetaGoogleQuery] = useState(spot.nameJa || spot.nameZh || '');
   const [metaGoogleNoRegionLimit, setMetaGoogleNoRegionLimit] = useState(false);
   const [metaGoogleCandidates, setMetaGoogleCandidates] = useState<GoogleCalibratedPlace[]>([]);
@@ -257,6 +258,7 @@ export function SpotDetailCard({
     setMetaClosedDaysDraft(spot.closedDays || []);
     setMetaStatusDraft(spot.status || 'open');
     setMetaLatLngDraft(null);
+    setMetaCoordPaste('');
     setMetaGoogleQuery(spot.nameJa || spot.nameZh || '');
     setMetaGoogleNoRegionLimit(spot.regionId !== 'kanazawa');
     setMetaGoogleCandidates([]);
@@ -323,7 +325,38 @@ export function SpotDetailCard({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (showEditHistory) {
+          setShowEditHistory(false);
+          return;
+        }
+        if (editingCustomMeta) {
+          setEditingCustomMeta(false);
+          setMetaLatLngDraft(null);
+          setMetaCoordPaste('');
+          onDraftCoordChange(null);
+          return;
+        }
+        if (editingCoord) {
+          setEditingCoord(false);
+          onToggleCoordPickMode(false);
+          onDraftCoordChange(null);
+          return;
+        }
+        if (editingFocus) {
+          setEditingFocus(false);
+          return;
+        }
+        if (editingImage) {
+          setEditingImage(false);
+          return;
+        }
+        if (feedbackOpen) {
+          setFeedbackOpen(false);
+          return;
+        }
+        onClose();
+      }
     };
     const onPaste = (e: ClipboardEvent) => {
       if (!isAdmin) return;
@@ -348,7 +381,19 @@ export function SpotDetailCard({
       window.removeEventListener('paste', onPaste);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spot.id, onClose, isAdmin, gallery.length, hasAdminGallery]);
+  }, [
+    spot.id,
+    onClose,
+    isAdmin,
+    gallery.length,
+    hasAdminGallery,
+    showEditHistory,
+    editingCustomMeta,
+    editingCoord,
+    editingFocus,
+    editingImage,
+    feedbackOpen
+  ]);
 
   const placeMeta = PLACE_TYPE_META[spot.placeType];
   const children = allSpots.filter((s) => s.parentId === spot.id);
@@ -1108,6 +1153,7 @@ export function SpotDetailCard({
                   onChange={(e) => setMetaGoogleQuery(e.target.value)}
                   onKeyDown={async (e) => {
                     if (e.key === 'Enter') {
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                       e.preventDefault();
                       const q = metaGoogleQuery.trim();
                       if (!q || googleCalibrating) return;
@@ -1223,6 +1269,23 @@ export function SpotDetailCard({
                 </div>
               )}
 
+              {/* Manual coordinate / Google Maps URL paste directly inside Edit Panel */}
+              <input
+                type="text"
+                value={metaCoordPaste}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setMetaCoordPaste(val);
+                  const parsed = parseCoordsInput(val);
+                  if (parsed) {
+                    setMetaLatLngDraft(parsed);
+                    onDraftCoordChange(parsed);
+                  }
+                }}
+                placeholder={`或直接粘贴经纬度 / Google 地图链接（当前 ${spot.lat.toFixed(5)}, ${spot.lng.toFixed(5)}）`}
+                className="w-full h-7 px-2.5 rounded-lg border border-slate-200 bg-slate-50/70 text-[11px] font-mono text-slate-800 outline-none focus:bg-white focus:border-rose-400"
+              />
+
               {metaLatLngDraft && (
                 <div className="flex items-center justify-between text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1">
                   <span className="font-mono">
@@ -1232,6 +1295,7 @@ export function SpotDetailCard({
                     type="button"
                     onClick={() => {
                       setMetaLatLngDraft(null);
+                      setMetaCoordPaste('');
                       onDraftCoordChange(null);
                     }}
                     className="text-slate-500 hover:text-slate-700 font-sans cursor-pointer"
@@ -1488,6 +1552,7 @@ export function SpotDetailCard({
                 onChange={(e) => setCoordSearchQuery(e.target.value)}
                 onKeyDown={async (e) => {
                   if (e.key === 'Enter') {
+                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                     e.preventDefault();
                     const q = coordSearchQuery.trim();
                     if (!q || googleCalibrating) return;

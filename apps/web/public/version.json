@@ -1,10 +1,19 @@
 {
-  "versionName": "1.1.8",
-  "versionCode": 24,
-  "releaseNotes": "全量 207+ 处内置与自定义点位解锁全字段云端编辑；Google 地图重新检索纠偏升级为可改关键词 + 不限区域切换 + 5 候选核对；双端编辑界面统一 Hasutabi A1/A2 视觉规范",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.8/hasutabi-v1.1.8.apk",
+  "versionName": "1.1.9",
+  "versionCode": 25,
+  "releaseNotes": "Android 新增地点支持选择所属地区与「全日本不限区」切换；Web 端编辑资料支持直贴经纬度/Google 链接、修复输入法回车与 Esc 误关卡片，并完成批量导入 UI 统一",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.9/hasutabi-v1.1.9.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.9",
+      "date": "2026-12-25",
+      "items": [
+        "Android 端「新增巡礼地点」（单条 & 批量）新增所属地区选择条与「限定当前地区 / 全日本不限区」切换，不再默认写死金泽，并修复改搜新地点时旧中文名残留的问题",
+        "Web 端「编辑资料」面板新增直接粘贴经纬度 / Google 地图链接纠偏，修复输入法选字回车误触发搜索及 Esc 误关整张详情卡的问题",
+        "Web 端「新增地点」支持改搜自动刷新中文名、批量导入支持「全日本不限区」切换并完成 Hasutabi A1/A2 视觉统一"
+      ]
+    },
     {
       "version": "v1.1.8",
       "date": "2026-12-25",
