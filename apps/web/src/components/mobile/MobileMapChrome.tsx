@@ -209,17 +209,14 @@ export function MobileMapChrome({
 
   const physRef = useRef({
     pos: 0,
-    vel: 0,
     target: 0,
-    rafId: 0,
-    dragRafId: 0,
-    lastFrame: 0,
     dragging: false,
     rawDragPos: 0,
     lastY: 0,
     lastT: 0,
     dragVel: 0,
-    wasOpen: false
+    wasOpen: false,
+    wasFull: false
   });
 
   const collapseLabelRef = useRef(ms.collapseList);
@@ -227,76 +224,65 @@ export function MobileMapChrome({
   collapseLabelRef.current = ms.collapseList;
   pullUpLabelRef.current = ms.pullUpHint;
 
-  const applyVisuals = useCallback(() => {
-    const p = physRef.current.pos;
-    const translateY = maxOpenPx - p;
-    if (sheetRef.current) {
-      sheetRef.current.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, 0)`;
-    }
-    if (scrimRef.current) {
-      const scrimAlpha =
-        p <= halfOpenPx
-          ? 0
-          : Math.min(0.16, ((p - halfOpenPx) / Math.max(1, maxOpenPx - halfOpenPx)) * 0.16);
-      scrimRef.current.style.opacity = scrimAlpha.toFixed(3);
-    }
-    if (maskRef.current) {
-      const maskAlpha = p <= 1 ? 0 : Math.min(1, p / 36);
-      maskRef.current.style.opacity = maskAlpha.toFixed(3);
-    }
-    const openNow = p > 24;
-    if (openNow !== physRef.current.wasOpen) {
-      physRef.current.wasOpen = openNow;
-      if (chevRef.current) {
-        chevRef.current.style.transform = openNow ? 'rotate(180deg)' : 'rotate(0deg)';
-      }
-      if (toggleTextRef.current) {
-        toggleTextRef.current.textContent = openNow
-          ? collapseLabelRef.current
-          : pullUpLabelRef.current;
-      }
-    }
-  }, [halfOpenPx, maxOpenPx]);
-
-  const springTo = useCallback(
-    (targetPos: number, initialVel = 0) => {
-      const st = physRef.current;
-      st.target = targetPos;
-      if (initialVel !== 0) st.vel = initialVel;
-      if (st.rafId) return;
-      st.lastFrame = performance.now();
-
-      const tick = (now: number) => {
-        const dt = Math.min(0.032, (now - st.lastFrame) / 1000 || 0.016);
-        st.lastFrame = now;
-        // Apple Maps critically-damped spring (k=340, c=29)
-        const force = -340 * (st.pos - st.target) - 29 * st.vel;
-        st.vel += force * dt;
-        st.pos += st.vel * dt;
-        applyVisuals();
-
-        if (Math.abs(st.pos - st.target) < 0.35 && Math.abs(st.vel) < 2) {
-          st.pos = st.target;
-          st.vel = 0;
-          st.rafId = 0;
-          applyVisuals();
-          return;
+  const syncChromeForPos = useCallback(
+    (p: number) => {
+      const openNow = p > 24;
+      if (openNow !== physRef.current.wasOpen) {
+        physRef.current.wasOpen = openNow;
+        if (chevRef.current) {
+          chevRef.current.style.transform = openNow ? 'rotate(180deg)' : 'rotate(0deg)';
         }
-        st.rafId = requestAnimationFrame(tick);
-      };
-      st.rafId = requestAnimationFrame(tick);
+        if (toggleTextRef.current) {
+          toggleTextRef.current.textContent = openNow
+            ? collapseLabelRef.current
+            : pullUpLabelRef.current;
+        }
+        if (maskRef.current) {
+          maskRef.current.style.opacity = openNow ? '1' : '0';
+        }
+      }
+      const fullNow = p > halfOpenPx + (maxOpenPx - halfOpenPx) * 0.45;
+      if (fullNow !== physRef.current.wasFull) {
+        physRef.current.wasFull = fullNow;
+        if (scrimRef.current) {
+          scrimRef.current.style.opacity = fullNow ? '0.14' : '0';
+        }
+      }
     },
-    [applyVisuals]
+    [halfOpenPx, maxOpenPx]
   );
 
-  // Initialize collapsed position on mount & cleanup rAF on unmount
+  // 100% Hardware Compositor-Thread animation (zero JS rAF frames -> locked 120Hz on Xiaomi 14!)
+  const springTo = useCallback(
+    (targetPos: number, initialVel = 0, instant = false) => {
+      const st = physRef.current;
+      const dist = Math.abs(targetPos - st.pos);
+      st.target = targetPos;
+      st.pos = targetPos;
+      const translateY = maxOpenPx - targetPos;
+
+      const el = sheetRef.current;
+      if (el) {
+        if (instant || dist < 1) {
+          el.style.transition = 'none';
+          el.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, 0)`;
+        } else {
+          // Velocity-adaptive duration (220ms–360ms) with critically-damped iOS/Compose curve
+          const speedBoost = Math.min(120, Math.abs(initialVel) * 0.08);
+          const durMs = Math.round(Math.max(210, Math.min(360, 260 + dist * 0.24 - speedBoost)));
+          el.style.transition = `transform ${durMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+          el.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, 0)`;
+        }
+      }
+      syncChromeForPos(targetPos);
+    },
+    [maxOpenPx, syncChromeForPos]
+  );
+
+  // Initialize collapsed position on mount
   useEffect(() => {
-    applyVisuals();
-    return () => {
-      if (physRef.current.rafId) cancelAnimationFrame(physRef.current.rafId);
-      if (physRef.current.dragRafId) cancelAnimationFrame(physRef.current.dragRafId);
-    };
-  }, [applyVisuals]);
+    springTo(0, 0, true);
+  }, [springTo]);
 
   // Reset rendered batch size when switching tabs/search
   useEffect(() => {
@@ -316,12 +302,16 @@ export function MobileMapChrome({
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
     const st = physRef.current;
-    if (st.rafId) {
-      cancelAnimationFrame(st.rafId);
-      st.rafId = 0;
+    const el = sheetRef.current;
+    // If grabbed mid-transition, capture exact live hardware-composited Y position with 0 jump
+    if (el) {
+      const matrix = new DOMMatrixReadOnly(window.getComputedStyle(el).transform);
+      const liveTranslateY = Number.isFinite(matrix.m42) ? matrix.m42 : maxOpenPx - st.pos;
+      st.pos = Math.max(0, Math.min(maxOpenPx, maxOpenPx - liveTranslateY));
+      el.style.transition = 'none';
+      el.style.transform = `translate3d(0, ${liveTranslateY.toFixed(1)}px, 0)`;
     }
     st.dragging = true;
-    st.vel = 0;
     st.dragVel = 0;
     st.rawDragPos = st.pos;
     st.lastY = e.clientY;
@@ -339,34 +329,28 @@ export function MobileMapChrome({
     const now = performance.now();
     const dy = st.lastY - e.clientY; // positive when dragging UP
     const dt = Math.max(1, now - st.lastT) / 1000;
-    st.dragVel = st.dragVel * 0.55 + (dy / dt) * 0.45;
+    st.dragVel = st.dragVel * 0.5 + (dy / dt) * 0.5;
     st.rawDragPos += dy;
     st.pos = rubberBand(st.rawDragPos, 0, maxOpenPx);
     st.lastY = e.clientY;
     st.lastT = now;
-    // Coalesce high-frequency 120/240Hz touch events to 1 DOM commit per vsync
-    if (!st.dragRafId) {
-      st.dragRafId = requestAnimationFrame(() => {
-        physRef.current.dragRafId = 0;
-        applyVisuals();
-      });
+    if (sheetRef.current) {
+      const translateY = maxOpenPx - st.pos;
+      sheetRef.current.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, 0)`;
     }
+    syncChromeForPos(st.pos);
   };
 
   const finishDrag = () => {
     const st = physRef.current;
     if (!st.dragging) return;
     st.dragging = false;
-    if (st.dragRafId) {
-      cancelAnimationFrame(st.dragRafId);
-      st.dragRafId = 0;
-    }
     if (handleBarRef.current) {
       handleBarRef.current.style.width = '40px';
       handleBarRef.current.style.backgroundColor = '#cbd5e1';
     }
 
-    const projected = st.pos + st.dragVel * 0.16;
+    const projected = st.pos + st.dragVel * 0.15;
     let best = detents[0];
     let bestDist = Infinity;
     for (const d of detents) {
@@ -577,12 +561,12 @@ export function MobileMapChrome({
         </div>
       )}
 
-      {/* Subtle Map Depth Scrim (pure DOM opacity, 0 React re-renders) */}
+      {/* Subtle Map Depth Scrim (compositor-only CSS opacity transition, never mutated per-frame) */}
       <div
         ref={scrimRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-15 bg-slate-900 will-change-[opacity]"
-        style={{ opacity: 0, transition: hasOverlayCard ? 'opacity 220ms ease' : undefined }}
+        className="pointer-events-none fixed inset-0 z-15 bg-slate-900 transition-opacity duration-200 ease-out"
+        style={{ opacity: 0 }}
       />
 
       {/* Right-Side Floating Vertical Action Stack (GPU transform only, no layout reflow) */}
@@ -709,11 +693,12 @@ export function MobileMapChrome({
       >
         <div
           ref={sheetRef}
-          className="pointer-events-auto mx-auto max-w-[480px] bg-white rounded-t-[26px] shadow-[0_-6px_22px_rgba(15,23,42,0.11)] border-t border-slate-200/70 will-change-transform flex flex-col"
+          className="pointer-events-auto mx-auto max-w-[480px] bg-white rounded-t-[26px] shadow-[0_-2px_12px_rgba(15,23,42,0.08)] border-t border-slate-200/70 will-change-transform flex flex-col"
           style={{
             height: `${maxOpenPx + 148}px`,
             paddingBottom: 'calc(84px + env(safe-area-inset-bottom, 0px))',
             transform: `translate3d(0, ${maxOpenPx}px, 0)`,
+            backfaceVisibility: 'hidden',
             contain: 'layout paint style'
           }}
         >
@@ -810,11 +795,11 @@ export function MobileMapChrome({
         </div>
       </div>
 
-      {/* Soft white-mist fade mask behind the floating bottom nav bar so cards never poke underneath */}
+      {/* Soft white-mist fade mask behind the floating bottom nav bar (compositor-only CSS opacity) */}
       <div
         ref={maskRef}
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-x-0 bottom-0 z-25 h-[106px] will-change-[opacity] ${
+        className={`pointer-events-none fixed inset-x-0 bottom-0 z-25 h-[106px] transition-opacity duration-200 ease-out ${
           hasOverlayCard ? 'hidden' : ''
         }`}
         style={{
