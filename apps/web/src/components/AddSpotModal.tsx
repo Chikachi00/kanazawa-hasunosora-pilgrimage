@@ -113,6 +113,7 @@ export function AddSpotModal({
 
   // Live right-side mini-map state
   const [miniBasemap, setMiniBasemap] = useState<'liberty' | 'satellite'>('liberty');
+  const [mobileMapOpen, setMobileMapOpen] = useState(false);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const miniMapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
@@ -173,6 +174,14 @@ export function AddSpotModal({
       miniMapRef.current = null;
     };
   }, []);
+
+  // Resize mini-map cleanly when toggled open on mobile
+  useEffect(() => {
+    if (mobileMapOpen && miniMapRef.current) {
+      const id = window.setTimeout(() => miniMapRef.current?.resize(), 60);
+      return () => window.clearTimeout(id);
+    }
+  }, [mobileMapOpen]);
 
   // Switch mini-map style (Street / Satellite)
   useEffect(() => {
@@ -480,7 +489,7 @@ export function AddSpotModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 sm:backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4"
+      className="fixed inset-0 z-50 bg-slate-900/50 sm:backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault();
@@ -528,55 +537,66 @@ export function AddSpotModal({
           const img = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
           if (img) handleSelectImage(img);
         }}
-        className={`w-full max-w-5xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border overflow-hidden flex flex-col animate-panel-enter transition-[border-color,box-shadow] ${
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        className={`w-full sm:max-w-5xl max-h-[92dvh] bg-[#F6F5F2] sm:bg-white rounded-t-[26px] sm:rounded-3xl shadow-2xl border-t sm:border overflow-hidden flex flex-col animate-sheet-up sm:animate-panel-enter transition-[border-color,box-shadow] ${
           isDragOver ? 'border-rose-500 ring-4 ring-rose-500/20' : 'border-slate-200'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Header + Mode Switcher */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-3 bg-white shrink-0">
+        {/* Mobile sheet drag handle */}
+        <div className="flex justify-center pt-2.5 pb-1 sm:hidden shrink-0">
+          <div className="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
+
+        {/* Top Header + GPU-Sliding Capsule Mode Switcher */}
+        <div className="px-4 sm:px-5 pt-2 sm:py-3.5 pb-3 border-b border-slate-200/70 flex items-center justify-between gap-2.5 bg-[#F6F5F2] sm:bg-white shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-2xl bg-rose-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <div className="hidden sm:flex w-9 h-9 rounded-2xl bg-rose-600 text-white items-center justify-center shadow-sm shrink-0">
               <MapPin className="w-4.5 h-4.5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
-                新增巡礼地点 · Google 地图实时校准
+              <h2 className="text-[17px] sm:text-base font-extrabold sm:font-bold text-slate-900 truncate">
+                新增巡礼地点
               </h2>
               <p className="text-[11px] text-slate-500 truncate">
-                搜店名自动匹配 Google 地图候选，右侧实时预览并可拖拽微调，支持单条与批量导入
+                搜店名自动匹配 Google 地图候选，支持单条与批量导入
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="inline-flex bg-slate-100 p-0.5 rounded-full">
+            <div className="relative inline-grid grid-cols-2 p-[3px] rounded-full bg-slate-200/80 sm:bg-slate-100 min-w-[120px] sm:min-w-[164px]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-white shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform"
+                style={{ transform: `translate3d(${mode === 'batch' ? 100 : 0}%, 0, 0)` }}
+              />
               <button
                 type="button"
                 onClick={() => setMode('single')}
-                className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
-                  mode === 'single' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
+                className={`relative z-10 inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1 rounded-full text-[11.5px] sm:text-xs cursor-pointer transition-colors ${
+                  mode === 'single' ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
                 }`}
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>单条录入</span>
+                <Plus className="w-3.5 h-3.5 hidden sm:inline" />
+                <span>单条</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMode('batch')}
-                className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
-                  mode === 'batch' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
+                className={`relative z-10 inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1 rounded-full text-[11.5px] sm:text-xs cursor-pointer transition-colors ${
+                  mode === 'batch' ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
                 }`}
               >
-                <ListPlus className="w-3.5 h-3.5" />
-                <span>批量导入</span>
+                <ListPlus className="w-3.5 h-3.5 hidden sm:inline" />
+                <span>批量</span>
               </button>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-white sm:bg-slate-100 hover:bg-slate-200 border border-slate-200/80 sm:border-0 text-slate-600 flex items-center justify-center cursor-pointer"
               aria-label="关闭"
             >
               <X className="w-4 h-4" />
@@ -584,10 +604,10 @@ export function AddSpotModal({
           </div>
         </div>
 
-        {/* Main Split Body: Left Form/Batch + Right Live Map */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+        {/* Main Split Body: Left Form/Batch + Right Live Map (collapsible on mobile) */}
+        <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 overflow-hidden">
           {/* LEFT PANE */}
-          <div className="lg:col-span-7 overflow-y-auto p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-200/70">
+          <div className="flex-1 lg:flex-none lg:col-span-7 overflow-y-auto overscroll-contain p-3.5 sm:p-5 lg:border-r border-slate-200/70">
             {mode === 'single' ? (
               <form
                 onSubmit={handleSubmitSingle}
@@ -1246,9 +1266,29 @@ export function AddSpotModal({
             )}
           </div>
 
+          {/* Mobile Map Preview Toggle Bar */}
+          <div className="lg:hidden px-3.5 py-2 bg-white border-t border-slate-200/80 flex items-center justify-between shrink-0">
+            <span className="text-[11px] font-semibold text-slate-600 truncate">
+              {activePreviewCoords
+                ? `已定位：${activePreviewCoords.lat.toFixed(5)}, ${activePreviewCoords.lng.toFixed(5)}`
+                : '校准预览地图（可展开点选落点）'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMobileMapOpen((v) => !v)}
+              className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-bold cursor-pointer shrink-0"
+            >
+              {mobileMapOpen ? '收起地图' : '展开地图微调'}
+            </button>
+          </div>
+
           {/* RIGHT PANE: Live Interactive Calibration Map */}
-          <div className="lg:col-span-5 relative min-h-[240px] lg:min-h-0 bg-slate-100 flex flex-col">
-            <div ref={mapContainerRef} className="w-full flex-1 min-h-[240px]" />
+          <div
+            className={`lg:col-span-5 relative bg-slate-100 flex-col shrink-0 ${
+              mobileMapOpen ? 'flex h-[220px] lg:h-auto' : 'hidden lg:flex'
+            }`}
+          >
+            <div ref={mapContainerRef} className="w-full flex-1 min-h-[200px]" />
 
             {/* Top-left hint pill */}
             <div className="pointer-events-none absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-white/92 border border-slate-200/80 shadow-sm text-[11px] font-semibold text-slate-700">
@@ -1277,7 +1317,7 @@ export function AddSpotModal({
                   href={`https://www.google.com/maps/search/?api=1&query=${activePreviewCoords.lat},${activePreviewCoords.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 shrink-0"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700 shrink-0"
                 >
                   <span>Google 地图核对</span>
                   <ExternalLink className="w-3 h-3" />

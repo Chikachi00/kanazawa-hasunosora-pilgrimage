@@ -103,9 +103,9 @@ export function MobileProfileView({
             <button
               type="button"
               onClick={onOpenTeamManager}
-              className="h-9 px-3 rounded-full bg-indigo-50 border border-indigo-200/80 text-indigo-700 text-[11px] font-bold inline-flex items-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer"
+              className="h-9 px-3 rounded-full bg-white border border-slate-200/80 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1.5 shadow-xs active:scale-95 transition cursor-pointer"
             >
-              <Users className="w-3.5 h-3.5 text-indigo-600" />
+              <Users className="w-3.5 h-3.5 text-slate-600" />
               <span>{fs.manageCollabBtn}</span>
             </button>
           )}
@@ -154,7 +154,7 @@ export function MobileProfileView({
                 </span>
               )}
               {adminRole === 'editor' && (
-                <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-[10px] font-bold text-white shadow-xs">
+                <span className="px-2 py-0.5 rounded-full bg-slate-900 text-[10px] font-bold text-white shadow-xs">
                   {t.editorBadge}
                 </span>
               )}

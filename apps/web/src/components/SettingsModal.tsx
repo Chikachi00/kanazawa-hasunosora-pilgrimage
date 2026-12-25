@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   X,
   Globe,
@@ -209,12 +209,21 @@ export function SettingsModal({
           ? fs.changelogTitle
           : t.settingsTitle;
 
+  const backdropMouseDownRef = useRef(false);
   return (
     <div
       role="dialog"
       aria-label={t.settingsTitle}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 sm:backdrop-blur-[2px] sm:p-4"
-      onClick={onClose}
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+          onClose();
+        }
+        backdropMouseDownRef.current = false;
+      }}
     >
       <div
         className="w-full sm:max-w-[420px] max-h-[88vh] bg-[#F6F5F2] rounded-t-[26px] sm:rounded-[26px] shadow-2xl flex flex-col overflow-hidden"

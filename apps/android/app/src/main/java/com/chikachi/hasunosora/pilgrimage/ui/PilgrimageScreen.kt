@@ -1851,7 +1851,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
 
         // Spot Detail ModalBottomSheet (temporarily hidden while full-screen Lightbox is open
         // so the Lightbox renders directly inside MainActivity's true Edge-to-Edge window)
-        val detailSpot = selectedSpot
+        val detailSpot = selectedSpot?.let { cur -> allSpots.find { it.id == cur.id } ?: cur }
         if (detailSpot != null && lightboxImages.isEmpty()) {
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             val cat = categoryMap[detailSpot.sourceTag]
@@ -2695,7 +2695,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                         regionId = updatedSpot.regionId,
                                         placeType = updatedSpot.placeType,
                                         description = updatedSpot.description,
-                                        hours = updatedSpot.hours,
+                                        hours = edited.hours,
                                         closedDays = updatedSpot.closedDays,
                                         status = updatedSpot.status
                                     )

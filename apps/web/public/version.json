@@ -1,10 +1,19 @@
 {
-  "versionName": "1.1.9",
-  "versionCode": 25,
-  "releaseNotes": "Android 新增地点支持选择所属地区与「全日本不限区」切换；Web 端编辑资料支持直贴经纬度/Google 链接、修复输入法回车与 Esc 误关卡片，并完成批量导入 UI 统一",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.9/hasutabi-v1.1.9.apk",
+  "versionName": "1.1.10",
+  "versionCode": 26,
+  "releaseNotes": "手机端 Web 全面看齐 Android App 底部抽屉与胶囊交互规范（新增地点、账号资料、金泽 9 大子区域选择、详情页胶囊操作条）；补齐弹窗防拖动误关、内置点位可清空营业时间与 Android 详情卡实时同步",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.10/hasutabi-v1.1.10.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.10",
+      "date": "2026-12-26",
+      "items": [
+        "手机端 Web 全面对齐 Android App 视觉与交互：新增地点、账号资料、地区选择（含金泽 9 大子区域一键飞跃）全部升级为 #F6F5F2 贴底圆角抽屉，详情页底部操作条升级为触控友好的横向圆角胶囊并自动滚入视野",
+        "Web 端对比拼图、图库管理、设置与账号弹窗统一补齐防拖动误关保护（onMouseDown 校验），「我的」页统一清理残留靛蓝杂色",
+        "双端支持彻底清空内置点位营业时间（不再回退显示旧值），Android 详情卡升级为实时响应式同步云端覆盖资料"
+      ]
+    },
     {
       "version": "v1.1.9",
       "date": "2026-12-25",

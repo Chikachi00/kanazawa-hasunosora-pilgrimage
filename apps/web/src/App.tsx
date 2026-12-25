@@ -618,7 +618,7 @@ export default function App() {
       ...(patch.sourceTag !== undefined ? { source_tag: patch.sourceTag } : {}),
       ...(patch.regionId !== undefined ? { region_id: patch.regionId } : {}),
       ...(patch.description !== undefined ? { description: patch.description } : {}),
-      ...(patch.hours !== undefined ? { hours: patch.hours || null } : {}),
+      ...(patch.hours !== undefined ? { hours: patch.hours } : {}),
       ...(patch.closedDays !== undefined ? { closed_days: patch.closedDays } : {}),
       ...(patch.status !== undefined ? { status: patch.status || 'open' } : {})
     };
@@ -784,7 +784,7 @@ export default function App() {
           ? metaItem.description
           : s.description;
       const hours =
-        metaItem?.hours !== undefined
+        metaItem?.hours !== undefined && metaItem?.hours !== null
           ? metaItem.hours || undefined
           : s.hours;
       const closedDays =

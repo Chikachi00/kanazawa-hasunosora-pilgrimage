@@ -325,6 +325,15 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.1.10",
+        date = "2026-12-26",
+        items = listOf(
+            "手机端 Web 深度对齐 Android App：新增地点、账号资料与地区选择（含金泽 9 大子区域）全面升级为 App 同款贴底圆角抽屉，详情页操作条升级为触控友好的横向圆角胶囊并支持展开自动滚入视野",
+            "Web 端对比拼图、图库管理、设置与账号弹窗统一加入防拖动误关保护；「我的」页彻底清理残留靛蓝杂色",
+            "双端支持彻底清空内置点位营业时间，Android 详情卡改为实时响应式同步云端覆盖资料"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.9",
         date = "2026-12-25",
         items = listOf(
@@ -1239,7 +1248,7 @@ class SupabaseSyncClient {
                     lat = lat,
                     lng = lng,
                     description = description.trim(),
-                    hours = hours?.trim()?.takeIf { it.isNotBlank() },
+                    hours = hours?.trim() ?: "",
                     closedDays = closedDays,
                     status = status?.takeIf { it.isNotBlank() }
                 )
@@ -1327,7 +1336,7 @@ class SupabaseSyncClient {
                     sourceTag = sourceTag?.takeIf { it.isNotBlank() },
                     regionId = regionId?.takeIf { it.isNotBlank() },
                     description = description.trim(),
-                    hours = hours?.trim()?.takeIf { it.isNotBlank() },
+                    hours = hours?.trim() ?: "",
                     closedDays = closedDays,
                     status = status?.takeIf { it.isNotBlank() },
                     updatedBy = userId

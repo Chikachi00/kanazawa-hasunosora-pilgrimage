@@ -210,22 +210,37 @@ export function AuthModal({
   };
 
   const previewAvatar = avatarDraft.trim() || googleAvatar;
+  const backdropMouseDownRef = useRef(false);
 
   return (
     <div
       role="dialog"
       aria-label="账号与云端同步"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 sm:backdrop-blur-[2px] p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 sm:backdrop-blur-[2px] sm:p-4"
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+          onClose();
+        }
+        backdropMouseDownRef.current = false;
+      }}
     >
       <div
-        className="animate-panel-enter w-full max-w-[380px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+        className="animate-sheet-up sm:animate-panel-enter w-full sm:max-w-[400px] max-h-[90dvh] bg-[#F6F5F2] sm:bg-white rounded-t-[26px] sm:rounded-[24px] shadow-2xl border-t sm:border border-slate-200 flex flex-col overflow-hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        {/* Mobile sheet drag handle */}
+        <div className="flex justify-center pt-2.5 pb-1 sm:hidden shrink-0">
+          <div className="w-10 h-1 rounded-full bg-slate-300" />
+        </div>
+
+        <div className="flex items-center justify-between px-4 sm:px-5 pt-2 sm:pt-4 pb-3 border-b border-slate-200/70 sm:border-slate-100 shrink-0">
           <div className="flex items-center gap-2">
             <Cloud className="w-4 h-4 text-rose-600" />
-            <h2 className="text-sm font-bold text-slate-900">
+            <h2 className="text-base sm:text-sm font-extrabold sm:font-bold text-slate-900">
               {user ? t.accountTitle : t.signInTitle}
             </h2>
           </div>
@@ -233,13 +248,13 @@ export function AuthModal({
             type="button"
             onClick={onClose}
             aria-label="关闭登录弹窗"
-            className="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white sm:bg-transparent hover:bg-slate-100 border border-slate-200/80 sm:border-0 flex items-center justify-center text-slate-500 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto overscroll-contain">
           {user ? (
             <form onSubmit={handleSaveProfileForm} className="space-y-3.5">
               {/* Avatar Preview + Email + Sync Status */}

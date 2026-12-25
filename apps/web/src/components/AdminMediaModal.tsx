@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   Search,
@@ -65,6 +65,7 @@ export function AdminMediaModal({
   const [filterMode, setFilterMode] = useState<'all' | 'overridden' | 'default'>('all');
   const [categoryFilter, setCategoryFilter] = useState<SourceTagId | 'all'>('all');
   const [busySpotId, setBusySpotId] = useState<string | null>(null);
+  const backdropMouseDownRef = useRef(false);
   const [dragOverSpotId, setDragOverSpotId] = useState<string | null>(null);
   const [urlDrafts, setUrlDrafts] = useState<Record<string, string>>({});
   const [editingUrlId, setEditingUrlId] = useState<string | null>(null);
@@ -262,7 +263,15 @@ export function AdminMediaModal({
       role="dialog"
       aria-label={activeTab === 'team' ? '协作者与申请管理' : '全站图库管理'}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 sm:backdrop-blur-[2px] sm:p-5"
-      onClick={onClose}
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+          onClose();
+        }
+        backdropMouseDownRef.current = false;
+      }}
     >
       <div
         className="w-full sm:max-w-[760px] h-[90vh] sm:h-[85vh] flex flex-col bg-[#F6F5F2] rounded-t-[26px] sm:rounded-[26px] shadow-2xl overflow-hidden"

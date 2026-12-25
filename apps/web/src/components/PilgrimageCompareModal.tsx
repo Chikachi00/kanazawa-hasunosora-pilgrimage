@@ -712,6 +712,7 @@ export function PilgrimageCompareModal({
     'transform 0.42s cubic-bezier(0.22, 1.12, 0.36, 1), width 0.42s cubic-bezier(0.22, 1.12, 0.36, 1), height 0.42s cubic-bezier(0.22, 1.12, 0.36, 1), opacity 0.32s ease, border-radius 0.28s ease';
 
   const slotRadius = wmStyle === 'fullbleed' ? 0 : wmStyle === 'film' ? 4 : 10;
+  const backdropMouseDownRef = useRef(false);
   const now = new Date();
   const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
   const filmDateStr = `'${String(now.getFullYear()).slice(-2)} ${String(now.getMonth() + 1).padStart(2, '0')} ${String(now.getDate()).padStart(2, '0')}`;
@@ -722,7 +723,15 @@ export function PilgrimageCompareModal({
       role="dialog"
       aria-label="圣地实景对比拼图"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 sm:backdrop-blur-[2px] sm:p-4"
-      onClick={onClose}
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+          onClose();
+        }
+        backdropMouseDownRef.current = false;
+      }}
     >
       <div
         className="w-full sm:max-w-[440px] max-h-[92vh] bg-[#F6F5F2] rounded-t-[26px] sm:rounded-[26px] shadow-2xl flex flex-col overflow-hidden"

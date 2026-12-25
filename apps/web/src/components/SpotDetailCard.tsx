@@ -175,6 +175,17 @@ export function SpotDetailCard({
   const [spotLogs, setSpotLogs] = useState<SpotEditLogRow[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const editorAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  // Auto-scroll newly opened inline editor / feedback panel into view
+  useEffect(() => {
+    if (editingCustomMeta || editingCoord || editingFocus || editingImage || feedbackOpen) {
+      const id = window.setTimeout(() => {
+        editorAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 60);
+      return () => window.clearTimeout(id);
+    }
+  }, [editingCustomMeta, editingCoord, editingFocus, editingImage, feedbackOpen]);
 
   useEffect(() => {
     setShowEditHistory(false);
@@ -936,15 +947,17 @@ export function SpotDetailCard({
           </div>
         )}
 
-        {/* Coordinates & custom thumbnail / focus / coord editors */}
-        <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
-          <span className="font-mono truncate">
-            {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
-            {hasCoordOverride && (
-              <span className="ml-1 text-emerald-600 font-sans font-semibold">{t.calibratedTag}</span>
-            )}
-          </span>
-          <div className="flex items-center gap-2 shrink-0">
+        {/* Coordinates & Touch-Friendly Pill Action Strip (Mobile App parity + Desktop compact) */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 text-[10.5px] text-slate-400">
+            <span className="font-mono truncate">
+              {spot.lat.toFixed(5)}, {spot.lng.toFixed(5)}
+              {hasCoordOverride && (
+                <span className="ml-1 text-emerald-600 font-sans font-semibold">{t.calibratedTag}</span>
+              )}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {isAdmin && onUpdateSpotMeta && (
               <button
                 type="button"
@@ -959,6 +972,7 @@ export function SpotDetailCard({
                   setMetaClosedDaysDraft(spot.closedDays || []);
                   setMetaStatusDraft(spot.status || 'open');
                   setMetaLatLngDraft(null);
+                  setMetaCoordPaste('');
                   setMetaGoogleQuery(spot.nameJa || spot.nameZh || '');
                   setMetaGoogleNoRegionLimit(spot.regionId !== 'kanazawa');
                   setMetaGoogleCandidates([]);
@@ -969,7 +983,11 @@ export function SpotDetailCard({
                   onToggleCoordPickMode(false);
                   onDraftCoordChange(null);
                 }}
-                className="text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
+                className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                  editingCustomMeta
+                    ? 'bg-rose-600 text-white border-rose-600'
+                    : 'bg-rose-50 text-rose-600 border-rose-200/80 hover:bg-rose-100/70'
+                }`}
               >
                 编辑资料
               </button>
@@ -994,7 +1012,11 @@ export function SpotDetailCard({
                     setCoordCandidates([]);
                   }
                 }}
-                className="inline-flex items-center gap-0.5 text-slate-700 hover:text-rose-600 font-semibold cursor-pointer"
+                className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1 transition cursor-pointer ${
+                  editingCoord
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100'
+                }`}
               >
                 <Crosshair className="w-3 h-3" />
                 <span>{t.calibrateCoord}</span>
@@ -1010,25 +1032,16 @@ export function SpotDetailCard({
                   onToggleCoordPickMode(false);
                   onDraftCoordChange(null);
                 }}
-                className="inline-flex items-center gap-0.5 text-slate-700 hover:text-rose-600 font-semibold cursor-pointer"
+                className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1 transition cursor-pointer ${
+                  editingFocus
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100'
+                }`}
               >
                 <SlidersHorizontal className="w-3 h-3" />
                 <span>{t.framing}</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setFeedbackOpen((v) => !v);
-                setEditingImage(false);
-                setEditingFocus(false);
-                setEditingCoord(false);
-                setEditingCustomMeta(false);
-              }}
-              className="text-slate-500 hover:text-rose-600 font-medium cursor-pointer"
-            >
-              {fs.feedbackBtn}
-            </button>
             <button
               type="button"
               onClick={() => {
@@ -1039,12 +1052,37 @@ export function SpotDetailCard({
                 onToggleCoordPickMode(false);
                 onDraftCoordChange(null);
               }}
-              className="text-slate-700 hover:text-rose-600 font-semibold cursor-pointer"
+              className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                editingImage
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-slate-50 text-slate-700 border-slate-200/80 hover:bg-slate-100'
+              }`}
             >
               {isAdmin ? t.addPhoto : spot.image ? t.addPhoto : `+ ${t.addPhoto}`}
             </button>
+            {(!onOpenCompare || gallery.length === 0) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFeedbackOpen((v) => !v);
+                  setEditingImage(false);
+                  setEditingFocus(false);
+                  setEditingCoord(false);
+                  setEditingCustomMeta(false);
+                }}
+                className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                  feedbackOpen
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-slate-100'
+                }`}
+              >
+                {fs.feedbackBtn}
+              </button>
+            )}
           </div>
         </div>
+
+        <div ref={editorAnchorRef} />
 
         {/* Public Spot Feedback / Closure Report Form */}
         {feedbackOpen && (
