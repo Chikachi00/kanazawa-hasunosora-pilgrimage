@@ -1,10 +1,19 @@
 {
-  "versionName": "1.1.7",
-  "versionCode": 23,
-  "releaseNotes": "Android 端云端取景焦点（focus）读写与全站渲染闭环：详情顶图、探索抽屉、收藏与定休卡片自动按云端设定焦点裁切展示；三语 README 同步至 207+ 处圣地",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.7/hasutabi-v1.1.7.apk",
+  "versionName": "1.1.8",
+  "versionCode": 24,
+  "releaseNotes": "全量 207+ 处内置与自定义点位解锁全字段云端编辑；Google 地图重新检索纠偏升级为可改关键词 + 不限区域切换 + 5 候选核对；双端编辑界面统一 Hasutabi A1/A2 视觉规范",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.8/hasutabi-v1.1.8.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.8",
+      "date": "2026-12-25",
+      "items": [
+        "解锁全部 207+ 处内置巡礼点位云端编辑（spot_meta_overrides）：开发者与协作者现可随时修改任意内置或自定义点位的名称、分类、地区、营业状态、简介、营业时间与定休日",
+        "升级双端 Google 地图重新检索纠偏：支持自由修改搜索关键词、一键切换「限定本区 / 全日本不限区」、展示最多 5 个候选地址与外链核对，并可勾选同步覆盖日语原名、营业时间与定休日",
+        "Android 端新增全功能点位编辑抽屉（支持手动粘贴经纬度/Google 地图链接纠偏、修复定休日大小写同步、支持自定义点位二次确认删除），并完成 Web 与 Android 编辑面板的 Hasutabi A1/A2 视觉统一"
+      ]
+    },
     {
       "version": "v1.1.7",
       "date": "2026-12-22",

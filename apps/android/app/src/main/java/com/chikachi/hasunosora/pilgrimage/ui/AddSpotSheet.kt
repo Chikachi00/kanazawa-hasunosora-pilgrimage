@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import com.chikachi.hasunosora.pilgrimage.data.GooglePlaceCandidate
 import com.chikachi.hasunosora.pilgrimage.data.PilgrimageRepository
 import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
+import com.chikachi.hasunosora.pilgrimage.model.RegionConfig
 import com.chikachi.hasunosora.pilgrimage.model.Spot
 import kotlinx.coroutines.launch
 
@@ -104,23 +105,55 @@ private data class AndroidBatchDraft(
 
 private fun normalizeClosedDaysForAndroid(days: List<String>): List<String> {
     val map = mapOf(
-        "Mon" to "mon", "Tue" to "tue", "Wed" to "wed",
-        "Thu" to "thu", "Fri" to "fri", "Sat" to "sat", "Sun" to "sun",
-        "mon" to "mon", "tue" to "tue", "wed" to "wed",
-        "thu" to "thu", "fri" to "fri", "sat" to "sat", "sun" to "sun"
+        "Mon" to "Mon", "Tue" to "Tue", "Wed" to "Wed",
+        "Thu" to "Thu", "Fri" to "Fri", "Sat" to "Sat", "Sun" to "Sun",
+        "mon" to "Mon", "tue" to "Tue", "wed" to "Wed",
+        "thu" to "Thu", "fri" to "Fri", "sat" to "Sat", "sun" to "Sun"
     )
     return days.mapNotNull { map[it] }.distinct()
 }
 
 private val ANDROID_WEEKDAY_CHIPS = listOf(
-    "mon" to "一",
-    "tue" to "二",
-    "wed" to "三",
-    "thu" to "四",
-    "fri" to "五",
-    "sat" to "六",
-    "sun" to "日"
+    "Mon" to "一",
+    "Tue" to "二",
+    "Wed" to "三",
+    "Thu" to "四",
+    "Fri" to "五",
+    "Sat" to "六",
+    "Sun" to "日"
 )
+
+private val ANDROID_STATUS_OPTIONS = listOf(
+    "open" to "正常营业",
+    "closed_permanently" to "现已停业",
+    "renovating" to "整修/部分关闭",
+    "removed" to "搬迁/立牌变动",
+    "no_photo" to "部分禁止拍照"
+)
+
+private fun parseAndroidCoordsInput(raw: String): Pair<Double, Double>? {
+    val text = raw.trim()
+    if (text.isEmpty()) return null
+    val atMatch = Regex("@(-?\\d+\\.\\d+),(-?\\d+\\.\\d+)").find(text)
+    if (atMatch != null) {
+        val la = atMatch.groupValues[1].toDoubleOrNull()
+        val ln = atMatch.groupValues[2].toDoubleOrNull()
+        if (la != null && ln != null && la in -90.0..90.0 && ln in -180.0..180.0) return la to ln
+    }
+    val dMatch = Regex("!3d(-?\\d+\\.\\d+)!4d(-?\\d+\\.\\d+)").find(text)
+    if (dMatch != null) {
+        val la = dMatch.groupValues[1].toDoubleOrNull()
+        val ln = dMatch.groupValues[2].toDoubleOrNull()
+        if (la != null && ln != null && la in -90.0..90.0 && ln in -180.0..180.0) return la to ln
+    }
+    val plain = Regex("(-?\\d+\\.\\d+)\\s*[,，\\s]+\\s*(-?\\d+\\.\\d+)").find(text)
+    if (plain != null) {
+        val la = plain.groupValues[1].toDoubleOrNull()
+        val ln = plain.groupValues[2].toDoubleOrNull()
+        if (la != null && ln != null && la in -90.0..90.0 && ln in -180.0..180.0) return la to ln
+    }
+    return null
+}
 
 @Composable
 private fun ClosedDaysSelectorRow(
@@ -947,96 +980,578 @@ fun AddSpotSheet(
     }
 }
 
+data class EditedSpotPayload(
+    val nameZh: String,
+    val nameJa: String,
+    val sourceTag: String,
+    val regionId: String,
+    val description: String,
+    val hours: String,
+    val closedDays: List<String>,
+    val status: String,
+    val lat: Double?,
+    val lng: Double?
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditCustomSpotDialog(
+fun EditSpotSheet(
     spot: Spot,
+    repository: PilgrimageRepository,
+    categories: List<CategoryConfig>,
+    regions: List<RegionConfig>,
     onDismiss: () -> Unit,
-    onSave: (nameZh: String, nameJa: String, description: String, hours: String, closedDays: List<String>) -> Unit
+    onSave: (EditedSpotPayload) -> Unit,
+    onDeleteCustom: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     val cleanInitZh = remember(spot.id) { spot.nameZh.replace(Regex("\\s*[\\r\\n]+\\s*"), " ").trim() }
     val cleanInitJa = remember(spot.id) { spot.nameJa.replace(Regex("\\s*[\\r\\n]+\\s*"), " ").trim() }
+
     var nameZhDraft by remember(spot.id) { mutableStateOf(cleanInitZh) }
     var nameJaDraft by remember(spot.id) { mutableStateOf(cleanInitJa) }
+    var sourceTagDraft by remember(spot.id) { mutableStateOf(spot.sourceTag) }
+    var regionIdDraft by remember(spot.id) { mutableStateOf(spot.regionId.ifBlank { "kanazawa" }) }
     var descDraft by remember(spot.id) { mutableStateOf(spot.description) }
     var hoursDraft by remember(spot.id) { mutableStateOf(spot.hours.orEmpty()) }
     var closedDaysDraft by remember(spot.id) { mutableStateOf(normalizeClosedDaysForAndroid(spot.closedDays)) }
+    var statusDraft by remember(spot.id) { mutableStateOf(spot.status.ifBlank { "open" }) }
 
-    AlertDialog(
+    var newLat by remember(spot.id) { mutableStateOf<Double?>(null) }
+    var newLng by remember(spot.id) { mutableStateOf<Double?>(null) }
+    var coordPaste by remember(spot.id) { mutableStateOf("") }
+
+    var googleQuery by remember(spot.id) { mutableStateOf(cleanInitJa.ifBlank { cleanInitZh }) }
+    var noRegionLimit by remember(spot.id) { mutableStateOf(spot.regionId != "kanazawa") }
+    var syncPlaceFields by remember(spot.id) { mutableStateOf(true) }
+    var searching by remember(spot.id) { mutableStateOf(false) }
+    var searchError by remember(spot.id) { mutableStateOf<String?>(null) }
+    var candidates by remember(spot.id) { mutableStateOf<List<GooglePlaceCandidate>>(emptyList()) }
+    var confirmDelete by remember(spot.id) { mutableStateOf(false) }
+
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(22.dp),
-        title = {
-            Text(
-                text = "编辑新导入地点信息",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF0F172A)
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+        sheetState = sheetState,
+        containerColor = Color(0xFFF6F5F2),
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                HasutabiSoftField(
-                    value = nameZhDraft,
-                    onValueChange = { raw ->
-                        val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
-                        if (lines.size >= 2) {
-                            nameZhDraft = lines[0]
-                            nameJaDraft = lines[1]
-                        } else {
-                            nameZhDraft = raw.replace("\n", "")
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "编辑点位资料与定位",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF0F172A)
+                    )
+                    Text(
+                        text = if (spot.id.startsWith("custom-")) "自定义点位 · 全字段云端同步" else "内置巡礼点 · 云端覆盖全站同步",
+                        fontSize = 11.5.sp,
+                        color = Color(0xFF64748B)
+                    )
+                }
+                if (spot.id.startsWith("custom-") && onDeleteCustom != null) {
+                    if (confirmDelete) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                onClick = { onDeleteCustom() },
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color(0xFFDC2626)
+                            ) {
+                                Text(
+                                    text = "确认删除",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                            Surface(
+                                onClick = { confirmDelete = false },
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                            ) {
+                                Text(
+                                    text = "取消",
+                                    fontSize = 11.sp,
+                                    color = Color(0xFF64748B),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                )
+                            }
                         }
-                    },
-                    label = "中文名称",
-                    placeholder = "输入中文名称"
-                )
-                HasutabiSoftField(
-                    value = nameJaDraft,
-                    onValueChange = { nameJaDraft = it.replace("\n", "") },
-                    label = "日语原名",
-                    placeholder = "输入日语原名"
-                )
-                HasutabiSoftField(
-                    value = descDraft,
-                    onValueChange = { descDraft = it },
-                    label = "出处简介 / 巡礼备注",
-                    placeholder = "填写活动记录、卡面出处或机位备注…",
-                    singleLine = false,
-                    minHeightDp = 76
-                )
-                HasutabiSoftField(
-                    value = hoursDraft,
-                    onValueChange = { hoursDraft = it.replace("\n", "") },
-                    label = "营业时间（可选）",
-                    placeholder = "例如：10:00-18:00"
-                )
-                ClosedDaysSelectorRow(
-                    selectedDays = closedDaysDraft,
-                    onToggleDay = { code ->
-                        closedDaysDraft = if (closedDaysDraft.contains(code)) {
-                            closedDaysDraft - code
-                        } else {
-                            closedDaysDraft + code
+                    } else {
+                        Surface(
+                            onClick = { confirmDelete = true },
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color(0xFFFEF2F2),
+                            border = BorderStroke(1.dp, Color(0xFFFECACA))
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.DeleteOutline,
+                                    contentDescription = "删除",
+                                    tint = Color(0xFFDC2626),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "删除",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFFDC2626)
+                                )
+                            }
                         }
                     }
-                )
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(nameZhDraft.trim(), nameJaDraft.trim(), descDraft.trim(), hoursDraft.trim(), closedDaysDraft) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
-                shape = RoundedCornerShape(10.dp)
+
+            // Card 1: Google Maps Re-Search & Coordinate Calibration
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, Color(0xFFEAECEF)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text("保存同步", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Google 地图重新检索纠偏",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                        Surface(
+                            onClick = { noRegionLimit = !noRegionLimit },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (noRegionLimit) Color(0xFFFFFBEB) else Color(0xFFF8FAFC),
+                            border = BorderStroke(
+                                1.dp,
+                                if (noRegionLimit) Color(0xFFFDE68A) else Color(0xFFE2E8F0)
+                            )
+                        ) {
+                            Text(
+                                text = if (noRegionLimit) "全日本不限区" else "限定当前地区",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (noRegionLimit) Color(0xFFB45309) else Color(0xFF475569),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        HasutabiSoftField(
+                            value = googleQuery,
+                            onValueChange = { googleQuery = it.replace("\n", "") },
+                            placeholder = "修改店名 / 日语名 / 地址重搜…",
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                val q = googleQuery.trim().ifBlank { nameJaDraft.trim().ifBlank { nameZhDraft.trim() } }
+                                if (q.isBlank()) return@Button
+                                searching = true
+                                searchError = null
+                                scope.launch {
+                                    val hint = if (noRegionLimit) "" else {
+                                        if (regionIdDraft == "kanazawa") "金沢"
+                                        else regions.find { it.id == regionIdDraft }?.name ?: ""
+                                    }
+                                    val res = repository.searchGooglePlacesWithAutoRefresh(q, hint, 5)
+                                    searching = false
+                                    res.onSuccess { list ->
+                                        candidates = list
+                                        if (list.isEmpty()) searchError = "未找到匹配候选，可切换「全日本不限区」或换关键词"
+                                    }.onFailure { err ->
+                                        candidates = emptyList()
+                                        searchError = err.message ?: "Google 检索失败"
+                                    }
+                                }
+                            },
+                            enabled = !searching,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.height(40.dp)
+                        ) {
+                            if (searching) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = Color.White
+                                )
+                            } else {
+                                Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("检索", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { syncPlaceFields = !syncPlaceFields },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = if (syncPlaceFields) Color(0xFFE11D48) else Color(0xFFCBD5E1),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "点选候选时同时覆盖日语原名、营业时间与定休日",
+                            fontSize = 11.sp,
+                            color = Color(0xFF475569)
+                        )
+                    }
+
+                    if (!searchError.isNullOrBlank()) {
+                        Text(text = searchError!!, fontSize = 11.sp, color = Color(0xFFDC2626))
+                    }
+
+                    if (candidates.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            candidates.forEachIndexed { idx, c ->
+                                val picked = newLat != null && newLng != null &&
+                                    kotlin.math.abs(newLat!! - c.lat) < 1e-5 &&
+                                    kotlin.math.abs(newLng!! - c.lng) < 1e-5
+                                Surface(
+                                    onClick = {
+                                        newLat = c.lat
+                                        newLng = c.lng
+                                        if (syncPlaceFields) {
+                                            if (c.displayName.isNotBlank()) nameJaDraft = c.displayName
+                                            if (c.hours.isNotBlank()) hoursDraft = c.hours
+                                            val mapped = normalizeClosedDaysForAndroid(c.closedDays)
+                                            if (mapped.isNotEmpty()) closedDaysDraft = mapped
+                                        }
+                                        Toast.makeText(context, "已选中候选 ${idx + 1}：${c.displayName}", Toast.LENGTH_SHORT).show()
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (picked) Color(0xFFFFF1F2) else Color(0xFFF8FAFC),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (picked) Color(0xFFE11D48) else Color(0xFFE2E8F0)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "${idx + 1}. ${c.displayName.ifBlank { "未命名地点" }}",
+                                                fontSize = 12.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF0F172A),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = c.formattedAddress.ifBlank {
+                                                    String.format("%.5f, %.5f", c.lat, c.lng)
+                                                },
+                                                fontSize = 10.5.sp,
+                                                color = Color(0xFF64748B),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (c.hours.isNotBlank()) {
+                                                Text(
+                                                    text = c.hours,
+                                                    fontSize = 10.sp,
+                                                    color = Color(0xFF059669),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                val uri = Uri.parse(
+                                                    "https://www.google.com/maps/search/?api=1&query=${Uri.encode(c.displayName)}&center=${c.lat},${c.lng}"
+                                                )
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                            },
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Default.OpenInNew,
+                                                contentDescription = "Google 核对",
+                                                tint = Color(0xFF64748B),
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Manual coordinate / Google Maps URL paste
+                    HasutabiSoftField(
+                        value = coordPaste,
+                        onValueChange = { raw ->
+                            coordPaste = raw.replace("\n", "")
+                            val parsed = parseAndroidCoordsInput(raw)
+                            if (parsed != null) {
+                                newLat = parsed.first
+                                newLng = parsed.second
+                            }
+                        },
+                        label = "手动粘贴经纬度或 Google 地图链接（可选）",
+                        placeholder = "当前：${String.format("%.5f, %.5f", newLat ?: spot.lat, newLng ?: spot.lng)}"
+                    )
+                    if (newLat != null && newLng != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "待保存新坐标：${String.format("%.6f, %.6f", newLat, newLng)}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF059669)
+                            )
+                            Text(
+                                text = "撤销改坐标",
+                                fontSize = 11.sp,
+                                color = Color(0xFF64748B),
+                                modifier = Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) {
+                                    newLat = null
+                                    newLng = null
+                                    coordPaste = ""
+                                }
+                            )
+                        }
+                    }
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("取消", color = Color(0xFF64748B))
+
+            // Card 2: Full Metadata Fields
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, Color(0xFFEAECEF)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HasutabiSoftField(
+                        value = nameZhDraft,
+                        onValueChange = { raw ->
+                            val lines = raw.lines().map { it.trim() }.filter { it.isNotBlank() }
+                            if (lines.size >= 2) {
+                                nameZhDraft = lines[0]
+                                nameJaDraft = lines[1]
+                            } else {
+                                nameZhDraft = raw.replace("\n", "")
+                            }
+                        },
+                        label = "中文名称（支持粘贴双行自动拆分）",
+                        placeholder = "输入中文名称"
+                    )
+                    HasutabiSoftField(
+                        value = nameJaDraft,
+                        onValueChange = { nameJaDraft = it.replace("\n", "") },
+                        label = "日语原名",
+                        placeholder = "输入日语原名"
+                    )
+
+                    // Category chips
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            text = "所属分类",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF64748B)
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(categories, key = { it.id }) { cat ->
+                                val active = sourceTagDraft == cat.id
+                                Surface(
+                                    onClick = { sourceTagDraft = cat.id },
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (active) Color(0xFF0F172A) else Color(0xFFF8FAFC),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (active) Color(0xFF0F172A) else Color(0xFFE2E8F0)
+                                    )
+                                ) {
+                                    Text(
+                                        text = cat.label,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (active) Color.White else Color(0xFF475569),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Region chips
+                    if (regions.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(
+                                text = "所属地区",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF64748B)
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                items(regions, key = { it.id }) { reg ->
+                                    val active = regionIdDraft == reg.id
+                                    Surface(
+                                        onClick = { regionIdDraft = reg.id },
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = if (active) Color(0xFF0F172A) else Color(0xFFF8FAFC),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (active) Color(0xFF0F172A) else Color(0xFFE2E8F0)
+                                        )
+                                    ) {
+                                        Text(
+                                            text = reg.name,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (active) Color.White else Color(0xFF475569),
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Status chips
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            text = "营业 / 巡礼状态",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF64748B)
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(ANDROID_STATUS_OPTIONS, key = { it.first }) { (code, label) ->
+                                val active = statusDraft == code
+                                Surface(
+                                    onClick = { statusDraft = code },
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (active) Color(0xFFE11D48) else Color(0xFFF8FAFC),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (active) Color(0xFFE11D48) else Color(0xFFE2E8F0)
+                                    )
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (active) Color.White else Color(0xFF475569),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    HasutabiSoftField(
+                        value = descDraft,
+                        onValueChange = { descDraft = it },
+                        label = "出处简介 / 巡礼备注",
+                        placeholder = "填写活动记录、卡面出处、机位或备注…",
+                        singleLine = false,
+                        minHeightDp = 82
+                    )
+                    HasutabiSoftField(
+                        value = hoursDraft,
+                        onValueChange = { hoursDraft = it.replace("\n", "") },
+                        label = "营业时间（可选）",
+                        placeholder = "例如：10:00-18:00"
+                    )
+                    ClosedDaysSelectorRow(
+                        selectedDays = closedDaysDraft,
+                        onToggleDay = { code ->
+                            closedDaysDraft = if (closedDaysDraft.contains(code)) {
+                                closedDaysDraft - code
+                            } else {
+                                closedDaysDraft + code
+                            }
+                        }
+                    )
+                }
+            }
+
+            Button(
+                onClick = {
+                    onSave(
+                        EditedSpotPayload(
+                            nameZh = nameZhDraft.trim(),
+                            nameJa = nameJaDraft.trim(),
+                            sourceTag = sourceTagDraft,
+                            regionId = regionIdDraft,
+                            description = descDraft.trim(),
+                            hours = hoursDraft.trim(),
+                            closedDays = closedDaysDraft,
+                            status = statusDraft,
+                            lat = newLat,
+                            lng = newLng
+                        )
+                    )
+                },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+            ) {
+                Text("保存并全站云端同步", fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
-    )
+    }
 }

@@ -31,14 +31,17 @@ import { MobileClosedDaysSheet } from './components/mobile/MobileClosedDaysSheet
 import { useI18n } from './i18n/LocaleContext';
 import {
   createCustomSpot,
+  deleteCustomSpot,
   deleteGlobalSpotCoord,
   fetchAdminRole,
   fetchCustomSpots,
   fetchGlobalSpotCoords,
   fetchGlobalSpotMedia,
+  fetchGlobalSpotMeta,
   insertSpotEditLog,
   saveGlobalSpotCoord,
   saveGlobalSpotGallery,
+  saveGlobalSpotMeta,
   supabase,
   updateCustomSpot,
   uploadSpotImageFile,
@@ -46,6 +49,7 @@ import {
   type CustomSpotPayload,
   type SpotCoordOverride,
   type SpotMediaOverride,
+  type SpotMetaOverride,
   type UserProfile
 } from './lib/supabase';
 import { haversineMeters } from './utils/geo';
@@ -133,6 +137,7 @@ export default function App() {
   const [lightboxState, setLightboxState] = useState<{ spot: Spot; index: number } | null>(null);
   const [globalSpotMedia, setGlobalSpotMedia] = useState<Record<string, SpotMediaOverride>>({});
   const [globalSpotCoords, setGlobalSpotCoords] = useState<Record<string, SpotCoordOverride>>({});
+  const [globalSpotMeta, setGlobalSpotMeta] = useState<Record<string, SpotMetaOverride>>({});
   const [coordPickMode, setCoordPickMode] = useState(false);
   const [draftCoord, setDraftCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
@@ -310,9 +315,10 @@ export default function App() {
   });
 
   useEffect(() => {
-    // Load global admin-uploaded spot thumbnails, calibrated coordinates & custom spots for all visitors
+    // Load global admin-uploaded spot thumbnails, calibrated coordinates, metadata overrides & custom spots for all visitors
     fetchGlobalSpotMedia().then(setGlobalSpotMedia).catch(() => {});
     fetchGlobalSpotCoords().then(setGlobalSpotCoords).catch(() => {});
+    fetchGlobalSpotMeta().then(setGlobalSpotMeta).catch(() => {});
     fetchCustomSpots()
       .then((rows) => setCustomSpots(rows.map(mapCustomRowToSpot)))
       .catch(() => {});
@@ -541,29 +547,117 @@ export default function App() {
         actorName: profile.nickname || user.email?.split('@')[0] || '协作者'
       }).catch(() => {});
       setSelectedSpotId(createdList[0].id);
-      mapRef.current?.flyTo(createdList[0].lng, createdList[0].lat, 15.5);
+      mapRef.current?.flyTo(createdList[0].lat, createdList[0].lng, 15.5);
     }
   };
 
-  const handleUpdateCustomSpot = async (
+  const handleUpdateSpotMeta = async (
     spotId: string,
-    patch: { nameZh?: string; nameJa?: string; description?: string; hours?: string }
+    patch: {
+      nameZh?: string;
+      nameJa?: string;
+      sourceTag?: SourceTagId;
+      regionId?: string;
+      description?: string;
+      hours?: string;
+      closedDays?: WeekdayCode[];
+      status?: Spot['status'];
+      lat?: number;
+      lng?: number;
+    }
   ) => {
-    if (!user || !isAdmin) throw new Error('仅开发者或协作者可编辑新导入点位');
+    if (!user || !isAdmin) throw new Error('仅开发者或协作者可编辑点位信息');
     const cleanLine = (s?: string) => s?.replace(/\s*[\r\n]+\s*/g, ' ').trim();
-    const updated = await updateCustomSpot(spotId, {
-      ...(patch.nameZh !== undefined ? { name_zh: cleanLine(patch.nameZh) } : {}),
-      ...(patch.nameJa !== undefined ? { name_ja: cleanLine(patch.nameJa) } : {}),
+    const cleanZh = patch.nameZh !== undefined ? cleanLine(patch.nameZh) : undefined;
+    const cleanJa = patch.nameJa !== undefined ? cleanLine(patch.nameJa) : undefined;
+    const hasCoord =
+      typeof patch.lat === 'number' &&
+      typeof patch.lng === 'number' &&
+      Number.isFinite(patch.lat) &&
+      Number.isFinite(patch.lng);
+
+    if (spotId.startsWith('custom-')) {
+      const updated = await updateCustomSpot(spotId, {
+        ...(cleanZh !== undefined ? { name_zh: cleanZh } : {}),
+        ...(cleanJa !== undefined ? { name_ja: cleanJa } : {}),
+        ...(patch.sourceTag !== undefined ? { source_tag: patch.sourceTag } : {}),
+        ...(patch.regionId !== undefined ? { region_id: patch.regionId } : {}),
+        ...(patch.description !== undefined ? { description: patch.description } : {}),
+        ...(patch.hours !== undefined ? { hours: patch.hours || null } : {}),
+        ...(patch.closedDays !== undefined ? { closed_days: patch.closedDays } : {}),
+        ...(patch.status !== undefined ? { status: patch.status || 'open' } : {}),
+        ...(hasCoord ? { lat: patch.lat, lng: patch.lng } : {})
+      });
+      const mapped = mapCustomRowToSpot(updated);
+      setCustomSpots((prev) => prev.map((s) => (s.id === spotId ? mapped : s)));
+      if (hasCoord) {
+        // Also clear or update spot_coord_overrides if previously overridden
+        await saveGlobalSpotCoord(spotId, patch.lat!, patch.lng!, user.id).catch(() => {});
+        setGlobalSpotCoords((prev) => ({
+          ...prev,
+          [spotId]: { lat: Number(patch.lat!.toFixed(6)), lng: Number(patch.lng!.toFixed(6)) }
+        }));
+      }
+      insertSpotEditLog({
+        spotId,
+        spotName: mapped.nameZh || mapped.nameJa,
+        action: 'update_spot',
+        summary: `更新了「${mapped.nameZh || mapped.nameJa}」的点位资料${hasCoord ? '与坐标' : ''}`,
+        actorId: user.id,
+        actorEmail: user.email || '',
+        actorName: profile.nickname || user.email?.split('@')[0] || '协作者'
+      }).catch(() => {});
+      return;
+    }
+
+    // Built-in spot: save to spot_meta_overrides (+ spot_coord_overrides if coordinates changed)
+    const nextOverride: SpotMetaOverride = {
+      ...(globalSpotMeta[spotId] || {}),
+      ...(cleanZh !== undefined ? { name_zh: cleanZh || null } : {}),
+      ...(cleanJa !== undefined ? { name_ja: cleanJa || null } : {}),
+      ...(patch.sourceTag !== undefined ? { source_tag: patch.sourceTag } : {}),
+      ...(patch.regionId !== undefined ? { region_id: patch.regionId } : {}),
       ...(patch.description !== undefined ? { description: patch.description } : {}),
-      ...(patch.hours !== undefined ? { hours: patch.hours || null } : {})
-    });
-    const mapped = mapCustomRowToSpot(updated);
-    setCustomSpots((prev) => prev.map((s) => (s.id === spotId ? mapped : s)));
+      ...(patch.hours !== undefined ? { hours: patch.hours || null } : {}),
+      ...(patch.closedDays !== undefined ? { closed_days: patch.closedDays } : {}),
+      ...(patch.status !== undefined ? { status: patch.status || 'open' } : {})
+    };
+    await saveGlobalSpotMeta(spotId, nextOverride, user.id);
+    setGlobalSpotMeta((prev) => ({ ...prev, [spotId]: nextOverride }));
+    if (hasCoord) {
+      await saveGlobalSpotCoord(spotId, patch.lat!, patch.lng!, user.id);
+      setGlobalSpotCoords((prev) => ({
+        ...prev,
+        [spotId]: { lat: Number(patch.lat!.toFixed(6)), lng: Number(patch.lng!.toFixed(6)) }
+      }));
+    }
+    const targetName = cleanZh || cleanJa || spotId;
     insertSpotEditLog({
       spotId,
-      spotName: mapped.nameZh || mapped.nameJa,
-      action: 'update_spot',
-      summary: `更新了「${mapped.nameZh || mapped.nameJa}」的简介/营业信息`,
+      spotName: targetName,
+      action: 'update_spot_meta',
+      summary: `更新了「${targetName}」的点位资料${hasCoord ? '与坐标' : ''}`,
+      actorId: user.id,
+      actorEmail: user.email || '',
+      actorName: profile.nickname || user.email?.split('@')[0] || '协作者'
+    }).catch(() => {});
+  };
+
+  const handleDeleteCustomSpot = async (spotId: string) => {
+    if (!user || !isAdmin || !spotId.startsWith('custom-')) {
+      throw new Error('仅开发者或协作者可删除自定义点位');
+    }
+    const target = customSpots.find((s) => s.id === spotId);
+    await deleteCustomSpot(spotId);
+    setCustomSpots((prev) => prev.filter((s) => s.id !== spotId));
+    setSelectedSpotId(null);
+    setCoordPickMode(false);
+    setDraftCoord(null);
+    insertSpotEditLog({
+      spotId,
+      spotName: target?.nameZh || target?.nameJa || spotId,
+      action: 'delete_spot',
+      summary: `删除了自定义点位「${target?.nameZh || target?.nameJa || spotId}」`,
       actorId: user.id,
       actorEmail: user.email || '',
       actorName: profile.nickname || user.email?.split('@')[0] || '协作者'
@@ -668,17 +762,42 @@ export default function App() {
     const combined = customSpots.length > 0 ? [...customSpots, ...spots] : spots;
     const hasGlobal = Object.keys(globalSpotMedia).length > 0;
     const hasCoords = Object.keys(globalSpotCoords).length > 0;
+    const hasMeta = Object.keys(globalSpotMeta).length > 0;
     const hasLocal = Object.keys(customImages).length > 0;
-    if (!hasGlobal && !hasCoords && !hasLocal) return combined;
+    if (!hasGlobal && !hasCoords && !hasMeta && !hasLocal) return combined;
     return combined.map((s) => {
       const globalItem = globalSpotMedia[s.id];
       const coordItem = globalSpotCoords[s.id];
+      const metaItem = globalSpotMeta[s.id];
       const img = customImages[s.id] || globalItem?.url || s.image;
       const focus = globalItem?.focus || s.imageFocus;
       const gallery = globalItem?.gallery;
       const lat = coordItem ? coordItem.lat : s.lat;
       const lng = coordItem ? coordItem.lng : s.lng;
+      const nameZh = metaItem?.name_zh ? metaItem.name_zh : s.nameZh;
+      const nameJa = metaItem?.name_ja ? metaItem.name_ja : s.nameJa;
+      const sourceTag = (metaItem?.source_tag as SourceTagId) || s.sourceTag;
+      const regionId = metaItem?.region_id || s.regionId;
+      const placeType = (metaItem?.place_type as Spot['placeType']) || s.placeType;
+      const description =
+        metaItem?.description !== undefined && metaItem?.description !== null
+          ? metaItem.description
+          : s.description;
+      const hours =
+        metaItem?.hours !== undefined
+          ? metaItem.hours || undefined
+          : s.hours;
+      const closedDays =
+        metaItem?.closed_days !== undefined && metaItem?.closed_days !== null
+          ? (metaItem.closed_days as WeekdayCode[])
+          : s.closedDays;
+      const status =
+        metaItem?.status !== undefined && metaItem?.status !== null
+          ? (metaItem.status as Spot['status'])
+          : s.status;
+
       if (
+        !metaItem &&
         img === s.image &&
         focus === s.imageFocus &&
         !gallery &&
@@ -687,9 +806,25 @@ export default function App() {
       ) {
         return s;
       }
-      return { ...s, lat, lng, image: img, imageFocus: focus, gallery };
+      return {
+        ...s,
+        nameZh,
+        nameJa,
+        sourceTag,
+        regionId,
+        placeType,
+        description,
+        hours,
+        closedDays,
+        status,
+        lat,
+        lng,
+        image: img,
+        imageFocus: focus,
+        gallery
+      };
     });
-  }, [spots, customSpots, globalSpotMedia, globalSpotCoords, customImages]);
+  }, [spots, customSpots, globalSpotMedia, globalSpotCoords, globalSpotMeta, customImages]);
 
   // Smart global search across all spots (CJK/Shinjitai/Kana/Romaji/aliases/subsequence)
   const searchMatchedSpots = useMemo(() => {
@@ -1216,6 +1351,8 @@ export default function App() {
         <SpotDetailCard
           spot={selectedSpot}
           allSpots={hydratedSpots}
+          categories={categories}
+          regions={regionsFile?.regions ?? []}
           category={categories.find((c) => c.id === selectedSpot.sourceTag)}
           isChecked={checkedIds.has(selectedSpot.id)}
           isFavorite={favoriteIds.has(selectedSpot.id)}
@@ -1232,7 +1369,8 @@ export default function App() {
           onAdminSaveFocus={handleAdminSaveSpotFocus}
           onAdminSetCover={handleAdminSetCover}
           onAdminRemoveImage={handleAdminRemoveImage}
-          onUpdateCustomSpot={handleUpdateCustomSpot}
+          onUpdateSpotMeta={handleUpdateSpotMeta}
+          onDeleteCustomSpot={handleDeleteCustomSpot}
           onToggleCoordPickMode={setCoordPickMode}
           onDraftCoordChange={(pt) => {
             setDraftCoord(pt);

@@ -229,6 +229,76 @@ export async function deleteGlobalSpotCoord(spotId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+export interface SpotMetaOverride {
+  name_zh?: string | null;
+  name_ja?: string | null;
+  source_tag?: string | null;
+  region_id?: string | null;
+  place_type?: string | null;
+  description?: string | null;
+  hours?: string | null;
+  closed_days?: string[] | null;
+  status?: string | null;
+}
+
+export async function fetchGlobalSpotMeta(): Promise<Record<string, SpotMetaOverride>> {
+  const { data, error } = await supabase
+    .from('spot_meta_overrides')
+    .select('spot_id, name_zh, name_ja, source_tag, region_id, place_type, description, hours, closed_days, status');
+  if (error || !Array.isArray(data)) return {};
+  const map: Record<string, SpotMetaOverride> = {};
+  for (const row of data) {
+    if (!row.spot_id) continue;
+    map[row.spot_id] = {
+      name_zh: row.name_zh ?? null,
+      name_ja: row.name_ja ?? null,
+      source_tag: row.source_tag ?? null,
+      region_id: row.region_id ?? null,
+      place_type: row.place_type ?? null,
+      description: row.description ?? null,
+      hours: row.hours ?? null,
+      closed_days: Array.isArray(row.closed_days) ? row.closed_days : null,
+      status: row.status ?? null
+    };
+  }
+  return map;
+}
+
+export async function saveGlobalSpotMeta(
+  spotId: string,
+  meta: SpotMetaOverride,
+  userId: string
+): Promise<void> {
+  const { error } = await supabase.from('spot_meta_overrides').upsert({
+    spot_id: spotId,
+    name_zh: meta.name_zh ?? null,
+    name_ja: meta.name_ja ?? null,
+    source_tag: meta.source_tag ?? null,
+    region_id: meta.region_id ?? null,
+    place_type: meta.place_type ?? null,
+    description: meta.description ?? null,
+    hours: meta.hours ?? null,
+    closed_days: meta.closed_days ?? null,
+    status: meta.status ?? null,
+    updated_by: userId,
+    updated_at: new Date().toISOString()
+  });
+  if (error) {
+    if (error.message.includes('spot_meta_overrides') && (error.code === '42P01' || error.message.includes('schema cache'))) {
+      throw new Error('请先在 Supabase SQL Editor 执行一次建表脚本（spot_meta_overrides）以启用内置点位云端编辑');
+    }
+    throw new Error(error.message);
+  }
+}
+
+export async function deleteGlobalSpotMeta(spotId: string): Promise<void> {
+  const { error } = await supabase
+    .from('spot_meta_overrides')
+    .delete()
+    .eq('spot_id', spotId);
+  if (error) throw new Error(error.message);
+}
+
 export interface CollaboratorRequestRow {
   id: string;
   user_id: string;
@@ -440,17 +510,30 @@ export async function updateCustomSpot(
   patch: {
     name_zh?: string;
     name_ja?: string;
+    source_tag?: string;
+    region_id?: string;
+    place_type?: string;
+    lat?: number;
+    lng?: number;
     description?: string;
     hours?: string | null;
     closed_days?: string[];
+    status?: string | null;
   }
 ): Promise<CustomSpotPayload> {
+  const body: Record<string, unknown> = {
+    ...patch,
+    updated_at: new Date().toISOString()
+  };
+  if (typeof patch.lat === 'number' && Number.isFinite(patch.lat)) {
+    body.lat = Number(patch.lat.toFixed(6));
+  }
+  if (typeof patch.lng === 'number' && Number.isFinite(patch.lng)) {
+    body.lng = Number(patch.lng.toFixed(6));
+  }
   const { data, error } = await supabase
     .from('custom_spots')
-    .update({
-      ...patch,
-      updated_at: new Date().toISOString()
-    })
+    .update(body)
     .eq('id', spotId)
     .select()
     .single();

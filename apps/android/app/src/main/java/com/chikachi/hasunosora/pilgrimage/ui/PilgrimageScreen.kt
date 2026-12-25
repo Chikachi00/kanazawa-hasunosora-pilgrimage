@@ -260,6 +260,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     val authSession by repository.authSessionFlow.collectAsState(initial = null)
     var globalMediaOverrides by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
     var globalCoordOverrides by remember { mutableStateOf<Map<String, Pair<Double, Double>>>(emptyMap()) }
+    var globalMetaOverrides by remember { mutableStateOf<Map<String, com.chikachi.hasunosora.pilgrimage.data.SpotMetaOverrideRow>>(emptyMap()) }
     var customSpots by remember { mutableStateOf<List<Spot>>(emptyList()) }
     var adminRole by remember { mutableStateOf<String?>(null) }
     var collabRequestStatus by remember { mutableStateOf<String?>(null) }
@@ -285,6 +286,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         }
         repository.supabase.fetchGlobalSpotCoords().onSuccess { coords ->
             if (coords.isNotEmpty()) globalCoordOverrides = coords
+        }
+        repository.supabase.fetchGlobalSpotMeta().onSuccess { metas ->
+            if (metas.isNotEmpty()) globalMetaOverrides = metas
         }
         repository.supabase.fetchCustomSpots().onSuccess { added ->
             customSpots = added
@@ -315,14 +319,24 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         }
     }
 
-    val allSpots = remember(baseSpots, customSpots, globalMediaOverrides, globalCoordOverrides) {
+    val allSpots = remember(baseSpots, customSpots, globalMediaOverrides, globalCoordOverrides, globalMetaOverrides) {
         val combined = if (customSpots.isEmpty()) baseSpots else customSpots + baseSpots
-        if (globalMediaOverrides.isEmpty() && globalCoordOverrides.isEmpty()) combined
+        if (globalMediaOverrides.isEmpty() && globalCoordOverrides.isEmpty() && globalMetaOverrides.isEmpty()) combined
         else combined.map { s ->
             val mediaUrls = globalMediaOverrides[s.id]
             val coord = globalCoordOverrides[s.id]
-            if (mediaUrls == null && coord == null) s
+            val meta = globalMetaOverrides[s.id]
+            if (mediaUrls == null && coord == null && meta == null) s
             else s.copy(
+                nameZh = meta?.nameZh?.takeIf { it.isNotBlank() } ?: s.nameZh,
+                nameJa = meta?.nameJa?.takeIf { it.isNotBlank() } ?: s.nameJa,
+                sourceTag = meta?.sourceTag?.takeIf { it.isNotBlank() } ?: s.sourceTag,
+                regionId = meta?.regionId?.takeIf { it.isNotBlank() } ?: s.regionId,
+                placeType = meta?.placeType?.takeIf { it.isNotBlank() } ?: s.placeType,
+                description = meta?.description ?: s.description,
+                hours = if (meta != null && meta.hours != null) meta.hours.takeIf { it.isNotBlank() } else s.hours,
+                closedDays = meta?.closedDays ?: s.closedDays,
+                status = meta?.status?.takeIf { it.isNotBlank() } ?: s.status,
                 lat = coord?.first ?: s.lat,
                 lng = coord?.second ?: s.lng,
                 image = mediaUrls?.firstOrNull() ?: s.image,
@@ -1687,6 +1701,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     repository.supabase.fetchGlobalSpotCoords().onSuccess { coords ->
                         globalCoordOverrides = coords
                     }
+                    repository.supabase.fetchGlobalSpotMeta().onSuccess { metas ->
+                        globalMetaOverrides = metas
+                    }
                     repository.supabase.fetchCustomSpots().onSuccess { added ->
                         customSpots = added
                     }
@@ -2359,25 +2376,26 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             lineHeight = 21.sp,
                             color = Color(0xFF334155)
                         )
-                    } else if (detailSpot.id.startsWith("custom-") && adminRole != null) {
+                    } else if (adminRole != null) {
                         Text(
-                            text = "暂无简介，点击下方「编辑简介」补充巡礼备注",
+                            text = "暂无简介，点击下方「编辑资料 / 校准定位」补充巡礼备注",
                             fontSize = 13.sp,
                             color = Color(0xFF94A3B8)
                         )
                     }
 
-                    if (detailSpot.id.startsWith("custom-") && adminRole != null) {
+                    if (adminRole != null) {
                         Surface(
                             onClick = { editingCustomSpot = detailSpot },
                             shape = RoundedCornerShape(999.dp),
-                            color = Color(0xFFEEF2FF)
+                            color = Color(0xFFFFF1F2),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFECDD3))
                         ) {
                             Text(
-                                text = "编辑新地点名称 / 简介",
+                                text = "编辑资料 / 校准定位",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF4F46E5),
+                                color = Color(0xFFE11D48),
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
@@ -2629,36 +2647,88 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
 
         val editTarget = editingCustomSpot
         if (editTarget != null && adminRole != null) {
-            EditCustomSpotDialog(
+            EditSpotSheet(
                 spot = editTarget,
+                repository = repository,
+                categories = categories,
+                regions = regionsFile.regions,
                 onDismiss = { editingCustomSpot = null },
-                onSave = { newNameZh, newNameJa, newDesc, newHours, newClosedDays ->
+                onSave = { edited ->
                     editingCustomSpot = null
                     scope.launch {
-                        val res = repository.updateCustomSpotMetaWithAutoRefresh(
+                        val res = repository.updateSpotMetaWithAutoRefresh(
                             spotId = editTarget.id,
-                            nameZh = newNameZh,
-                            nameJa = newNameJa,
-                            description = newDesc,
-                            hours = newHours,
-                            closedDays = newClosedDays
+                            nameZh = edited.nameZh,
+                            nameJa = edited.nameJa,
+                            sourceTag = edited.sourceTag,
+                            regionId = edited.regionId,
+                            lat = edited.lat,
+                            lng = edited.lng,
+                            description = edited.description,
+                            hours = edited.hours,
+                            closedDays = edited.closedDays,
+                            status = edited.status
                         )
                         res.onSuccess {
                             val updatedSpot = editTarget.copy(
-                                nameZh = newNameZh.ifBlank { editTarget.nameZh },
-                                nameJa = newNameJa.ifBlank { editTarget.nameJa },
-                                description = newDesc,
-                                hours = newHours.ifBlank { null },
-                                closedDays = newClosedDays
+                                nameZh = edited.nameZh.ifBlank { editTarget.nameZh },
+                                nameJa = edited.nameJa.ifBlank { editTarget.nameJa },
+                                sourceTag = edited.sourceTag.ifBlank { editTarget.sourceTag },
+                                regionId = edited.regionId.ifBlank { editTarget.regionId },
+                                description = edited.description,
+                                hours = edited.hours.ifBlank { null },
+                                closedDays = edited.closedDays,
+                                status = edited.status.ifBlank { editTarget.status },
+                                lat = edited.lat ?: editTarget.lat,
+                                lng = edited.lng ?: editTarget.lng
                             )
-                            customSpots = customSpots.map { if (it.id == editTarget.id) updatedSpot else it }
+                            if (editTarget.id.startsWith("custom-")) {
+                                customSpots = customSpots.map { if (it.id == editTarget.id) updatedSpot else it }
+                            } else {
+                                globalMetaOverrides = globalMetaOverrides + (
+                                    editTarget.id to com.chikachi.hasunosora.pilgrimage.data.SpotMetaOverrideRow(
+                                        spotId = editTarget.id,
+                                        nameZh = updatedSpot.nameZh,
+                                        nameJa = updatedSpot.nameJa,
+                                        sourceTag = updatedSpot.sourceTag,
+                                        regionId = updatedSpot.regionId,
+                                        placeType = updatedSpot.placeType,
+                                        description = updatedSpot.description,
+                                        hours = updatedSpot.hours,
+                                        closedDays = updatedSpot.closedDays,
+                                        status = updatedSpot.status
+                                    )
+                                )
+                            }
+                            if (edited.lat != null && edited.lng != null) {
+                                globalCoordOverrides = globalCoordOverrides + (editTarget.id to (edited.lat to edited.lng))
+                                mapController.animateTo(edited.lat, edited.lng, 16.4)
+                            }
                             if (selectedSpot?.id == editTarget.id) selectedSpot = updatedSpot
-                            Toast.makeText(context, "地点信息与定休日已同步云端！", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "点位资料与定位已同步云端！", Toast.LENGTH_SHORT).show()
                         }.onFailure { err ->
                             Toast.makeText(context, err.message ?: "更新失败", Toast.LENGTH_LONG).show()
                         }
                     }
-                }
+                },
+                onDeleteCustom = if (editTarget.id.startsWith("custom-")) {
+                    {
+                        editingCustomSpot = null
+                        scope.launch {
+                            val res = repository.deleteCustomSpotWithAutoRefresh(
+                                spotId = editTarget.id,
+                                spotName = editTarget.nameZh.ifBlank { editTarget.nameJa }
+                            )
+                            res.onSuccess {
+                                customSpots = customSpots.filterNot { it.id == editTarget.id }
+                                if (selectedSpot?.id == editTarget.id) selectedSpot = null
+                                Toast.makeText(context, "已删除自定义点位", Toast.LENGTH_SHORT).show()
+                            }.onFailure { err ->
+                                Toast.makeText(context, err.message ?: "删除失败", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                } else null
             )
         }
 

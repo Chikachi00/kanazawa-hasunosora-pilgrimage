@@ -231,9 +231,50 @@ data class CustomSpotInsertPayload(
 private data class CustomSpotMetaPatch(
     @SerialName("name_zh") val nameZh: String? = null,
     @SerialName("name_ja") val nameJa: String? = null,
+    @SerialName("source_tag") val sourceTag: String? = null,
+    @SerialName("region_id") val regionId: String? = null,
+    val lat: Double? = null,
+    val lng: Double? = null,
     val description: String,
     val hours: String? = null,
-    @SerialName("closed_days") val closedDays: List<String>? = null
+    @SerialName("closed_days") val closedDays: List<String>? = null,
+    val status: String? = null
+)
+
+@Serializable
+data class SpotMetaOverrideRow(
+    @SerialName("spot_id") val spotId: String = "",
+    @SerialName("name_zh") val nameZh: String? = null,
+    @SerialName("name_ja") val nameJa: String? = null,
+    @SerialName("source_tag") val sourceTag: String? = null,
+    @SerialName("region_id") val regionId: String? = null,
+    @SerialName("place_type") val placeType: String? = null,
+    val description: String? = null,
+    val hours: String? = null,
+    @SerialName("closed_days") val closedDays: List<String>? = null,
+    val status: String? = null
+)
+
+@Serializable
+private data class SpotMetaUpsertPayload(
+    @SerialName("spot_id") val spotId: String,
+    @SerialName("name_zh") val nameZh: String? = null,
+    @SerialName("name_ja") val nameJa: String? = null,
+    @SerialName("source_tag") val sourceTag: String? = null,
+    @SerialName("region_id") val regionId: String? = null,
+    val description: String? = null,
+    val hours: String? = null,
+    @SerialName("closed_days") val closedDays: List<String>? = null,
+    val status: String? = null,
+    @SerialName("updated_by") val updatedBy: String? = null
+)
+
+@Serializable
+private data class SpotCoordUpsertPayload(
+    @SerialName("spot_id") val spotId: String,
+    val lat: Double,
+    val lng: Double,
+    @SerialName("updated_by") val updatedBy: String? = null
 )
 
 @Serializable
@@ -283,6 +324,15 @@ data class AppVersionInfo(
 )
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "v1.1.8",
+        date = "2026-12-25",
+        items = listOf(
+            "解锁全部 207+ 处内置巡礼点位云端编辑：开发者与协作者可随时修改任意点位的名称、分类、地区、营业状态、简介、营业时间与定休日",
+            "升级双端 Google 地图重新检索纠偏：支持修改搜索关键词、切换「限定本区 / 全日本不限区」、展示最多 5 个候选地址与外链核对，并支持勾选同步日文名/营业时间/定休日",
+            "Android 端新增手动粘贴经纬度/Google 地图链接纠偏、修复定休日大小写同步并支持自定义点位删除，双端编辑界面统一 Hasutabi A1/A2 视觉"
+        )
+    ),
     ChangelogEntry(
         version = "v1.1.7",
         date = "2026-12-22",
@@ -1147,9 +1197,14 @@ class SupabaseSyncClient {
         spotId: String,
         nameZh: String?,
         nameJa: String?,
+        sourceTag: String? = null,
+        regionId: String? = null,
+        lat: Double? = null,
+        lng: Double? = null,
         description: String,
         hours: String?,
-        closedDays: List<String>? = null
+        closedDays: List<String>? = null,
+        status: String? = null
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val encoded = URLEncoder.encode(spotId, "UTF-8")
@@ -1170,16 +1225,149 @@ class SupabaseSyncClient {
                 CustomSpotMetaPatch(
                     nameZh = cleanZh,
                     nameJa = cleanJa,
+                    sourceTag = sourceTag?.takeIf { it.isNotBlank() },
+                    regionId = regionId?.takeIf { it.isNotBlank() },
+                    lat = lat,
+                    lng = lng,
                     description = description.trim(),
                     hours = hours?.trim()?.takeIf { it.isNotBlank() },
-                    closedDays = closedDays
+                    closedDays = closedDays,
+                    status = status?.takeIf { it.isNotBlank() }
                 )
             )
             conn.outputStream.use { it.write(body.toByteArray()) }
             val code = conn.responseCode
             if (code !in 200..299) {
                 val err = conn.errorStream?.bufferedReader()?.readText()?.take(140) ?: "HTTP $code"
-                error("更新简介失败 ($code): $err")
+                error("更新点位资料失败 ($code): $err")
+            }
+        }
+    }
+
+    suspend fun deleteCustomSpot(
+        accessToken: String,
+        spotId: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val encoded = URLEncoder.encode(spotId, "UTF-8")
+            val url = "${SupabaseConfig.URL}/rest/v1/custom_spots?id=eq.$encoded"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "DELETE"
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Prefer", "return=minimal")
+                connectTimeout = 10000
+                readTimeout = 10000
+            }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(140) ?: "HTTP $code"
+                error("删除点位失败 ($code): $err")
+            }
+        }
+    }
+
+    suspend fun fetchGlobalSpotMeta(): Result<Map<String, SpotMetaOverrideRow>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = "${SupabaseConfig.URL}/rest/v1/spot_meta_overrides?select=spot_id,name_zh,name_ja,source_tag,region_id,place_type,description,hours,closed_days,status"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            if (conn.responseCode !in 200..299) return@runCatching emptyMap()
+            val body = conn.inputStream.bufferedReader().readText()
+            val rows = json.decodeFromString<List<SpotMetaOverrideRow>>(body)
+            rows.filter { it.spotId.isNotBlank() }.associateBy { it.spotId }
+        }
+    }
+
+    suspend fun saveGlobalSpotMeta(
+        accessToken: String,
+        spotId: String,
+        nameZh: String?,
+        nameJa: String?,
+        sourceTag: String?,
+        regionId: String?,
+        description: String,
+        hours: String?,
+        closedDays: List<String>?,
+        status: String?,
+        userId: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = "${SupabaseConfig.URL}/rest/v1/spot_meta_overrides"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+                connectTimeout = 10000
+                readTimeout = 10000
+            }
+            val cleanZh = nameZh?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.takeIf { it.isNotBlank() }
+            val cleanJa = nameJa?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.takeIf { it.isNotBlank() }
+            val body = json.encodeToString(
+                SpotMetaUpsertPayload(
+                    spotId = spotId,
+                    nameZh = cleanZh,
+                    nameJa = cleanJa,
+                    sourceTag = sourceTag?.takeIf { it.isNotBlank() },
+                    regionId = regionId?.takeIf { it.isNotBlank() },
+                    description = description.trim(),
+                    hours = hours?.trim()?.takeIf { it.isNotBlank() },
+                    closedDays = closedDays,
+                    status = status?.takeIf { it.isNotBlank() },
+                    updatedBy = userId
+                )
+            )
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(160) ?: "HTTP $code"
+                if (err.contains("spot_meta_overrides")) {
+                    error("请先在 Supabase SQL Editor 执行一次建表脚本（spot_meta_overrides）")
+                }
+                error("保存点位资料失败 ($code): $err")
+            }
+        }
+    }
+
+    suspend fun saveGlobalSpotCoord(
+        accessToken: String,
+        spotId: String,
+        lat: Double,
+        lng: Double,
+        userId: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = "${SupabaseConfig.URL}/rest/v1/spot_coord_overrides"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                doOutput = true
+                setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+                connectTimeout = 10000
+                readTimeout = 10000
+            }
+            val body = json.encodeToString(
+                SpotCoordUpsertPayload(
+                    spotId = spotId,
+                    lat = lat,
+                    lng = lng,
+                    updatedBy = userId
+                )
+            )
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.readText()?.take(140) ?: "HTTP $code"
+                error("保存点位坐标失败 ($code): $err")
             }
         }
     }

@@ -615,21 +615,133 @@ class PilgrimageRepository(private val context: Context) {
         return Result.success(spot)
     }
 
-    suspend fun updateCustomSpotMetaWithAutoRefresh(
+    suspend fun updateSpotMetaWithAutoRefresh(
         spotId: String,
         nameZh: String?,
         nameJa: String?,
+        sourceTag: String?,
+        regionId: String?,
+        lat: Double?,
+        lng: Double?,
         description: String,
         hours: String?,
-        closedDays: List<String>? = null
+        closedDays: List<String>?,
+        status: String?
     ): Result<Unit> {
         var session = ensureValidSession().getOrElse { return Result.failure(it) }
             ?: return Result.failure(IllegalStateException("请先登录开发者/协作者账号"))
-        var res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, nameJa, description, hours, closedDays)
+        val isCustom = spotId.startsWith("custom-")
+        var res = if (isCustom) {
+            supabase.updateCustomSpotMeta(
+                accessToken = session.accessToken,
+                spotId = spotId,
+                nameZh = nameZh,
+                nameJa = nameJa,
+                sourceTag = sourceTag,
+                regionId = regionId,
+                lat = lat,
+                lng = lng,
+                description = description,
+                hours = hours,
+                closedDays = closedDays,
+                status = status
+            )
+        } else {
+            supabase.saveGlobalSpotMeta(
+                accessToken = session.accessToken,
+                spotId = spotId,
+                nameZh = nameZh,
+                nameJa = nameJa,
+                sourceTag = sourceTag,
+                regionId = regionId,
+                description = description,
+                hours = hours,
+                closedDays = closedDays,
+                status = status,
+                userId = session.userId
+            )
+        }
         if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
             session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
                 ?: return Result.failure(IllegalStateException("登录已过期"))
-            res = supabase.updateCustomSpotMeta(session.accessToken, spotId, nameZh, nameJa, description, hours, closedDays)
+            res = if (isCustom) {
+                supabase.updateCustomSpotMeta(
+                    accessToken = session.accessToken,
+                    spotId = spotId,
+                    nameZh = nameZh,
+                    nameJa = nameJa,
+                    sourceTag = sourceTag,
+                    regionId = regionId,
+                    lat = lat,
+                    lng = lng,
+                    description = description,
+                    hours = hours,
+                    closedDays = closedDays,
+                    status = status
+                )
+            } else {
+                supabase.saveGlobalSpotMeta(
+                    accessToken = session.accessToken,
+                    spotId = spotId,
+                    nameZh = nameZh,
+                    nameJa = nameJa,
+                    sourceTag = sourceTag,
+                    regionId = regionId,
+                    description = description,
+                    hours = hours,
+                    closedDays = closedDays,
+                    status = status,
+                    userId = session.userId
+                )
+            }
+        }
+        if (res.isFailure) return res
+        if (lat != null && lng != null) {
+            supabase.saveGlobalSpotCoord(session.accessToken, spotId, lat, lng, session.userId)
+        }
+        val prof = profileFlow.first()
+        val displayName = nameZh?.takeIf { it.isNotBlank() } ?: nameJa?.takeIf { it.isNotBlank() } ?: spotId
+        runCatching {
+            supabase.insertSpotEditLog(
+                accessToken = session.accessToken,
+                spotId = spotId,
+                spotName = displayName,
+                action = if (isCustom) "update_spot" else "update_spot_meta",
+                summary = "更新了「$displayName」的点位资料${if (lat != null && lng != null) "与坐标" else ""}",
+                actorId = session.userId,
+                actorEmail = session.email,
+                actorName = prof.nickname.ifBlank { session.email.substringBefore("@") }
+            )
+        }
+        return Result.success(Unit)
+    }
+
+    suspend fun deleteCustomSpotWithAutoRefresh(
+        spotId: String,
+        spotName: String
+    ): Result<Unit> {
+        var session = ensureValidSession().getOrElse { return Result.failure(it) }
+            ?: return Result.failure(IllegalStateException("请先登录开发者/协作者账号"))
+        var res = supabase.deleteCustomSpot(session.accessToken, spotId)
+        if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
+            session = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("登录已过期"))
+            res = supabase.deleteCustomSpot(session.accessToken, spotId)
+        }
+        if (res.isSuccess) {
+            val prof = profileFlow.first()
+            runCatching {
+                supabase.insertSpotEditLog(
+                    accessToken = session.accessToken,
+                    spotId = spotId,
+                    spotName = spotName,
+                    action = "delete_spot",
+                    summary = "删除了自定义点位「$spotName」",
+                    actorId = session.userId,
+                    actorEmail = session.email,
+                    actorName = prof.nickname.ifBlank { session.email.substringBefore("@") }
+                )
+            }
         }
         return res
     }
