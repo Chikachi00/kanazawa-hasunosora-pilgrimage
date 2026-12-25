@@ -77,7 +77,9 @@ export function AddSpotModal({
 
   // Single-spot state
   const [googleSearchText, setGoogleSearchText] = useState('');
+  const [noRegionLimit, setNoRegionLimit] = useState(false);
   const [candidates, setCandidates] = useState<GoogleCalibratedPlace[]>([]);
+  const backdropMouseDownRef = useRef(false);
   const [nameZh, setNameZh] = useState('');
   const [nameJa, setNameJa] = useState('');
   const [sourceTag, setSourceTag] = useState<SourceTagId>('activity');
@@ -233,7 +235,10 @@ export function AddSpotModal({
   };
 
   const handleGoogleSearchSingle = async (overrideQuery?: string): Promise<{ lat: number; lng: number } | null> => {
-    const queryText = (overrideQuery ?? googleSearchText).trim() || nameJa.trim() || nameZh.trim();
+    const queryText =
+      overrideQuery !== undefined
+        ? overrideQuery.trim()
+        : googleSearchText.trim() || nameJa.trim() || nameZh.trim();
     if (!queryText) {
       setCalibrateMsg({ type: 'err', text: '请先输入地点名称（中文或日语）再搜索' });
       return null;
@@ -242,11 +247,8 @@ export function AddSpotModal({
     setCalibrateMsg(null);
     try {
       const regionName = regions.find((r) => r.id === regionId)?.name || '金沢';
-      const res = await calibratePlaceWithGoogle(
-        queryText,
-        regionId === 'kanazawa' ? '金沢' : regionName,
-        5
-      );
+      const hint = noRegionLimit ? '' : regionId === 'kanazawa' ? '金沢' : regionName;
+      const res = await calibratePlaceWithGoogle(queryText, hint, 5);
       const list = res.candidates && res.candidates.length > 0 ? res.candidates : [res];
       setCandidates(list);
       applyCandidateToSingle(list[0]);
@@ -450,14 +452,22 @@ export function AddSpotModal({
   return (
     <div
       className="fixed inset-0 z-50 bg-slate-900/50 sm:backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4"
-      onClick={onClose}
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (backdropMouseDownRef.current && e.target === e.currentTarget) {
+          onClose();
+        }
+        backdropMouseDownRef.current = false;
+      }}
     >
       <div
         className="w-full max-w-5xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-panel-enter"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header + Mode Switcher */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-3 bg-gradient-to-r from-rose-50/80 via-white to-emerald-50/50 shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-3 bg-white shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-2xl bg-rose-600 text-white flex items-center justify-center shadow-sm shrink-0">
               <MapPin className="w-4.5 h-4.5" />
@@ -512,47 +522,84 @@ export function AddSpotModal({
           {/* LEFT PANE */}
           <div className="lg:col-span-7 overflow-y-auto p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-200/70">
             {mode === 'single' ? (
-              <form onSubmit={handleSubmitSingle} className="space-y-3.5">
-                {/* Google Maps Instant Search Box */}
-                <div className="p-3 rounded-2xl bg-emerald-50/75 border border-emerald-200/80 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-emerald-900 inline-flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <form
+                onSubmit={handleSubmitSingle}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.target as HTMLElement)?.tagName === 'INPUT') {
+                    e.preventDefault();
+                  }
+                }}
+                className="space-y-3.5"
+              >
+                {/* Google Maps Instant Search Box (Hasutabi A1/A2 unified style) */}
+                <div className="p-3 rounded-2xl bg-[#F6F5F2] border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs font-bold text-slate-900 inline-flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-rose-600" />
                       搜索 Google 地图自动匹配地点
                     </span>
-                    <span className="text-[10.5px] text-emerald-700/80">
-                      自动填日语名、坐标、营业时间与定休日
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setNoRegionLimit((v) => !v)}
+                      className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border cursor-pointer transition-colors ${
+                        noRegionLimit
+                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {noRegionLimit ? '全日本不限区' : '限定当前地区'}
+                    </button>
                   </div>
                   <div className="flex gap-1.5">
-                    <input
-                      type="text"
-                      value={googleSearchText}
-                      onPaste={(e) => {
-                        const text = e.clipboardData.getData('text');
-                        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-                        if (lines.length >= 2) {
-                          e.preventDefault();
-                          setGoogleSearchText(lines[1]);
-                          if (!nameZh.trim()) setNameZh(lines[0]);
-                          if (!nameJa.trim()) setNameJa(lines[1]);
-                        }
-                      }}
-                      onChange={(e) => setGoogleSearchText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleGoogleSearchSingle();
-                        }
-                      }}
-                      placeholder="输入店名 / 日语名 / 地标（例如：近江町市場、グリルオーツカ）"
-                      className="flex-1 px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs outline-none focus:border-emerald-500"
-                    />
+                    <div className="relative flex-1 min-w-0">
+                      <input
+                        type="text"
+                        value={googleSearchText}
+                        onPaste={(e) => {
+                          const text = e.clipboardData.getData('text');
+                          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                          if (lines.length >= 2) {
+                            e.preventDefault();
+                            setGoogleSearchText(lines[1]);
+                            if (!nameZh.trim()) setNameZh(lines[0]);
+                            if (!nameJa.trim()) setNameJa(lines[1]);
+                          }
+                        }}
+                        onChange={(e) => setGoogleSearchText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                            if (!googleSearchText.trim()) {
+                              setCalibrateMsg({ type: 'err', text: '请输入要搜索的地点名称后再按回车' });
+                              return;
+                            }
+                            handleGoogleSearchSingle(googleSearchText);
+                          }
+                        }}
+                        placeholder="输入店名 / 日语名 / 地标（例如：近江町市場、グリルオーツカ）"
+                        className="w-full pl-3 pr-7 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 outline-none focus:border-rose-400"
+                      />
+                      {googleSearchText && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGoogleSearchText('');
+                            setCalibrateMsg(null);
+                          }}
+                          aria-label="清空搜索词"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center cursor-pointer"
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      )}
+                    </div>
                     <button
                       type="button"
                       disabled={calibrating}
-                      onClick={() => handleGoogleSearchSingle()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60 shrink-0"
+                      onClick={() => handleGoogleSearchSingle(googleSearchText)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60 shrink-0"
                     >
                       {calibrating ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -566,7 +613,7 @@ export function AddSpotModal({
                   {/* Google Candidates Dropdown */}
                   {candidates.length > 0 && (
                     <div className="space-y-1 pt-1">
-                      <div className="text-[10.5px] font-semibold text-emerald-800">
+                      <div className="text-[10.5px] font-semibold text-slate-600">
                         匹配到 {candidates.length} 个 Google 地图结果（点选切换）：
                       </div>
                       <div className="max-h-36 overflow-y-auto space-y-1 pr-0.5">
@@ -580,8 +627,8 @@ export function AddSpotModal({
                               onClick={() => applyCandidateToSingle(c)}
                               className={`w-full text-left px-2.5 py-2 rounded-xl border text-xs transition-colors cursor-pointer ${
                                 isPicked
-                                  ? 'bg-white border-emerald-500 ring-1 ring-emerald-400/40'
-                                  : 'bg-white/80 border-emerald-100 hover:bg-white'
+                                  ? 'bg-rose-50/90 border-rose-500 ring-1 ring-rose-400/30'
+                                  : 'bg-white border-slate-200/80 hover:bg-rose-50/40'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -589,7 +636,7 @@ export function AddSpotModal({
                                   {c.displayName || '未命名地点'}
                                 </span>
                                 {isPicked && (
-                                  <span className="text-[10px] font-bold text-emerald-600 shrink-0">
+                                  <span className="text-[10px] font-bold text-rose-600 shrink-0">
                                     当前选中
                                   </span>
                                 )}
@@ -607,7 +654,7 @@ export function AddSpotModal({
                   {calibrateMsg && (
                     <div
                       className={`text-[11px] flex items-center gap-1.5 ${
-                        calibrateMsg.type === 'ok' ? 'text-emerald-800 font-medium' : 'text-rose-600'
+                        calibrateMsg.type === 'ok' ? 'text-emerald-700 font-medium' : 'text-rose-600'
                       }`}
                     >
                       {calibrateMsg.type === 'ok' && (
@@ -701,7 +748,7 @@ export function AddSpotModal({
                       value={latStr}
                       onChange={(e) => setLatStr(e.target.value)}
                       placeholder="36.561325"
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-mono outline-none focus:bg-white focus:border-emerald-400"
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono outline-none focus:bg-white focus:border-rose-400"
                     />
                   </div>
                   <div className="sm:col-span-3">
@@ -711,7 +758,7 @@ export function AddSpotModal({
                       value={lngStr}
                       onChange={(e) => setLngStr(e.target.value)}
                       placeholder="136.656205"
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-mono outline-none focus:bg-white focus:border-emerald-400"
+                      className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono outline-none focus:bg-white focus:border-rose-400"
                     />
                   </div>
                   <div className="sm:col-span-6">
@@ -723,8 +770,14 @@ export function AddSpotModal({
                         type="text"
                         value={coordPaste}
                         onChange={(e) => setCoordPaste(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+                            e.preventDefault();
+                            handleApplyCoordPaste();
+                          }
+                        }}
                         placeholder="粘贴 Google Maps URL 或坐标…"
-                        className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:border-emerald-400"
+                        className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-rose-400"
                       />
                       <button
                         type="button"
