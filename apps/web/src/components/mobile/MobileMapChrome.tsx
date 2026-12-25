@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   X,
@@ -62,6 +62,98 @@ function rubberBand(val: number, min: number, max: number): number {
   return val;
 }
 
+interface DrawerSpotGridProps {
+  spots: Spot[];
+  categoryMap: Map<string, CategoryConfig>;
+  selectedSpotId: string | null;
+  checkedIds: Set<string>;
+  selectedWeekday: WeekdayCode | null;
+  locale: 'zh' | 'ja' | 'en' | 'ko';
+  emptyText: string;
+  onSelect: (spot: Spot) => void;
+}
+
+const DrawerSpotGrid = memo(function DrawerSpotGrid({
+  spots,
+  categoryMap,
+  selectedSpotId,
+  checkedIds,
+  selectedWeekday,
+  locale,
+  emptyText,
+  onSelect
+}: DrawerSpotGridProps) {
+  if (spots.length === 0) {
+    return <div className="py-10 text-center text-xs text-slate-400">{emptyText}</div>;
+  }
+  return (
+    <div className="grid grid-cols-3 gap-1.5">
+      {spots.map((spot) => {
+        const cat = categoryMap.get(spot.sourceTag);
+        const place = PLACE_TYPE_META[spot.placeType];
+        const isSelected = spot.id === selectedSpotId;
+        const isChecked = checkedIds.has(spot.id);
+        const isClosedDay = selectedWeekday && spot.closedDays?.includes(selectedWeekday);
+        const title = getSpotTitle(spot, locale);
+
+        return (
+          <button
+            key={spot.id}
+            type="button"
+            onClick={() => onSelect(spot)}
+            className={`relative aspect-[4/3] rounded-[11px] overflow-hidden text-left cursor-pointer border active:scale-95 transition-transform ${
+              isSelected ? 'border-rose-500 ring-2 ring-rose-400/50' : 'border-slate-200/70'
+            }`}
+            style={{ backgroundColor: cat?.placeholderColor ?? '#64748b' }}
+          >
+            {spot.image ? (
+              <img
+                src={spot.image}
+                alt={title}
+                decoding="async"
+                referrerPolicy="no-referrer"
+                style={{ objectPosition: spot.imageFocus || '50% 50%' }}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-lg">
+                {place?.emoji ?? '📍'}
+              </div>
+            )}
+
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-1.5 pt-4 pb-1">
+              <div className="text-[10px] font-semibold text-white truncate leading-tight">
+                {title}
+              </div>
+            </div>
+
+            {cat && (
+              <span
+                className="absolute top-1 left-1 px-1 py-0.5 rounded text-[8px] font-bold text-white leading-none shadow-sm"
+                style={{ backgroundColor: cat.color }}
+              >
+                {cat.short}
+              </span>
+            )}
+
+            {isChecked && (
+              <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow">
+                <Check className="w-2.5 h-2.5" strokeWidth={3} />
+              </span>
+            )}
+
+            {isClosedDay && !isChecked && (
+              <span className="absolute top-1 right-1 px-1 rounded bg-amber-500 text-[8px] font-bold text-white">
+                休
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+});
+
 export function MobileMapChrome({
   query,
   onQueryChange,
@@ -98,15 +190,15 @@ export function MobileMapChrome({
   const [regionOpen, setRegionOpen] = useState(false);
   const [basemapOpen, setBasemapOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<0 | 1>(0); // 0 = Explore, 1 = Wishlist
-  const [isOpenState, setIsOpenState] = useState(false); // flips ONLY when crossing 24px (0 per-frame re-renders!)
-  const [isDraggingUI, setIsDraggingUI] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(18);
 
-  // Pure DOM refs for 0-re-render 60/120fps GPU spring physics
+  // Pure DOM refs for LITERAL 0-React-re-render 60/120fps GPU spring physics
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const scrimRef = useRef<HTMLDivElement | null>(null);
   const maskRef = useRef<HTMLDivElement | null>(null);
-  const gridWrapRef = useRef<HTMLDivElement | null>(null);
   const chevRef = useRef<HTMLSpanElement | null>(null);
+  const handleBarRef = useRef<HTMLDivElement | null>(null);
+  const toggleTextRef = useRef<HTMLSpanElement | null>(null);
 
   const maxOpenPx = useMemo(() => {
     if (typeof window === 'undefined') return 410;
@@ -120,6 +212,7 @@ export function MobileMapChrome({
     vel: 0,
     target: 0,
     rafId: 0,
+    dragRafId: 0,
     lastFrame: 0,
     dragging: false,
     rawDragPos: 0,
@@ -129,30 +222,39 @@ export function MobileMapChrome({
     wasOpen: false
   });
 
+  const collapseLabelRef = useRef(ms.collapseList);
+  const pullUpLabelRef = useRef(ms.pullUpHint);
+  collapseLabelRef.current = ms.collapseList;
+  pullUpLabelRef.current = ms.pullUpHint;
+
   const applyVisuals = useCallback(() => {
     const p = physRef.current.pos;
     const translateY = maxOpenPx - p;
     if (sheetRef.current) {
-      sheetRef.current.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
+      sheetRef.current.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, 0)`;
     }
     if (scrimRef.current) {
       const scrimAlpha =
-        Math.max(0, (p - halfOpenPx) / Math.max(1, maxOpenPx - halfOpenPx)) * 0.18;
+        p <= halfOpenPx
+          ? 0
+          : Math.min(0.16, ((p - halfOpenPx) / Math.max(1, maxOpenPx - halfOpenPx)) * 0.16);
       scrimRef.current.style.opacity = scrimAlpha.toFixed(3);
     }
     if (maskRef.current) {
-      maskRef.current.style.opacity = Math.min(1, Math.max(0, p / 36)).toFixed(3);
-    }
-    if (gridWrapRef.current) {
-      gridWrapRef.current.style.opacity = Math.min(1, Math.max(0, p / 48)).toFixed(3);
-    }
-    if (chevRef.current) {
-      chevRef.current.style.transform = p > 24 ? 'rotate(180deg)' : 'rotate(0deg)';
+      const maskAlpha = p <= 1 ? 0 : Math.min(1, p / 36);
+      maskRef.current.style.opacity = maskAlpha.toFixed(3);
     }
     const openNow = p > 24;
     if (openNow !== physRef.current.wasOpen) {
       physRef.current.wasOpen = openNow;
-      setIsOpenState(openNow);
+      if (chevRef.current) {
+        chevRef.current.style.transform = openNow ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+      if (toggleTextRef.current) {
+        toggleTextRef.current.textContent = openNow
+          ? collapseLabelRef.current
+          : pullUpLabelRef.current;
+      }
     }
   }, [halfOpenPx, maxOpenPx]);
 
@@ -192,8 +294,14 @@ export function MobileMapChrome({
     applyVisuals();
     return () => {
       if (physRef.current.rafId) cancelAnimationFrame(physRef.current.rafId);
+      if (physRef.current.dragRafId) cancelAnimationFrame(physRef.current.dragRafId);
     };
   }, [applyVisuals]);
+
+  // Reset rendered batch size when switching tabs/search
+  useEffect(() => {
+    setVisibleLimit(18);
+  }, [sheetMode, query]);
 
   // Auto-open to half detent when user types a search query
   useEffect(() => {
@@ -218,7 +326,10 @@ export function MobileMapChrome({
     st.rawDragPos = st.pos;
     st.lastY = e.clientY;
     st.lastT = performance.now();
-    setIsDraggingUI(true);
+    if (handleBarRef.current) {
+      handleBarRef.current.style.width = '48px';
+      handleBarRef.current.style.backgroundColor = '#94a3b8';
+    }
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
@@ -233,14 +344,27 @@ export function MobileMapChrome({
     st.pos = rubberBand(st.rawDragPos, 0, maxOpenPx);
     st.lastY = e.clientY;
     st.lastT = now;
-    applyVisuals();
+    // Coalesce high-frequency 120/240Hz touch events to 1 DOM commit per vsync
+    if (!st.dragRafId) {
+      st.dragRafId = requestAnimationFrame(() => {
+        physRef.current.dragRafId = 0;
+        applyVisuals();
+      });
+    }
   };
 
   const finishDrag = () => {
     const st = physRef.current;
     if (!st.dragging) return;
     st.dragging = false;
-    setIsDraggingUI(false);
+    if (st.dragRafId) {
+      cancelAnimationFrame(st.dragRafId);
+      st.dragRafId = 0;
+    }
+    if (handleBarRef.current) {
+      handleBarRef.current.style.width = '40px';
+      handleBarRef.current.style.backgroundColor = '#cbd5e1';
+    }
 
     const projected = st.pos + st.dragVel * 0.16;
     let best = detents[0];
@@ -276,6 +400,17 @@ export function MobileMapChrome({
     [allSpots, favoriteIds]
   );
   const sheetSpots = sheetMode === 0 ? visibleSpots : wishlistSpots;
+  const slicedSheetSpots = useMemo(
+    () => sheetSpots.slice(0, visibleLimit),
+    [sheetSpots, visibleLimit]
+  );
+  const handleSelectGridSpot = useCallback(
+    (spot: Spot) => {
+      springTo(0);
+      onSelectSpot(spot);
+    },
+    [springTo, onSelectSpot]
+  );
 
   const normalizedBearing = ((mapBearing % 360) + 360) % 360;
   const isOffNorth = normalizedBearing > 1 && normalizedBearing < 359;
@@ -574,12 +709,12 @@ export function MobileMapChrome({
       >
         <div
           ref={sheetRef}
-          className="pointer-events-auto mx-auto max-w-[480px] bg-white/[0.98] rounded-t-[26px] shadow-[0_-8px_28px_rgba(15,23,42,0.13)] border-t border-slate-200/70 will-change-transform flex flex-col"
+          className="pointer-events-auto mx-auto max-w-[480px] bg-white rounded-t-[26px] shadow-[0_-6px_22px_rgba(15,23,42,0.11)] border-t border-slate-200/70 will-change-transform flex flex-col"
           style={{
             height: `${maxOpenPx + 148}px`,
             paddingBottom: 'calc(84px + env(safe-area-inset-bottom, 0px))',
             transform: `translate3d(0, ${maxOpenPx}px, 0)`,
-            contain: 'layout style'
+            contain: 'layout paint style'
           }}
         >
           {/* Draggable Header: Handle + GPU-Sliding Explore/Wishlist Pill + Expand Toggle */}
@@ -592,9 +727,9 @@ export function MobileMapChrome({
           >
             <div className="flex justify-center py-1 mb-1.5">
               <div
-                className={`h-1 rounded-full transition-[width,background-color] duration-200 ${
-                  isDraggingUI ? 'w-12 bg-slate-400' : 'w-10 bg-slate-300'
-                }`}
+                ref={handleBarRef}
+                className="h-1 rounded-full transition-[width,background-color] duration-150"
+                style={{ width: '40px', backgroundColor: '#cbd5e1' }}
               />
             </div>
 
@@ -634,10 +769,10 @@ export function MobileMapChrome({
 
               <button
                 type="button"
-                onClick={() => springTo(isOpenState ? 0 : halfOpenPx)}
+                onClick={() => springTo(physRef.current.wasOpen ? 0 : halfOpenPx)}
                 className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-xs font-semibold text-slate-500 active:bg-slate-100 cursor-pointer shrink-0"
               >
-                <span>{isOpenState ? ms.collapseList : ms.pullUpHint}</span>
+                <span ref={toggleTextRef}>{ms.pullUpHint}</span>
                 <span
                   ref={chevRef}
                   className="inline-flex transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
@@ -648,88 +783,29 @@ export function MobileMapChrome({
             </div>
           </div>
 
-          {/* Fixed-height GPU-faded 3-column thumbnail grid (never re-measured during drag!) */}
+          {/* Memoized, content-visibility-free 3-column thumbnail grid (zero decode stalls on drag!) */}
           <div
-            ref={gridWrapRef}
-            className="flex-1 px-3 pb-16 overflow-y-auto overscroll-contain will-change-[opacity]"
-            style={{ opacity: 0 }}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              if (
+                visibleLimit < sheetSpots.length &&
+                el.scrollTop + el.clientHeight >= el.scrollHeight - 180
+              ) {
+                setVisibleLimit((n) => Math.min(sheetSpots.length, n + 24));
+              }
+            }}
+            className="flex-1 px-3 pb-16 overflow-y-auto overscroll-contain"
           >
-            {sheetSpots.length === 0 ? (
-              <div className="py-10 text-center text-xs text-slate-400">
-                {sheetMode === 0 ? t.noSpotsInView : '还没有收藏想去的地标'}
-              </div>
-            ) : (
-              <div className="grid grid-cols-3 gap-1.5">
-                {sheetSpots.slice(0, 60).map((spot) => {
-                  const cat = categoryMap.get(spot.sourceTag);
-                  const place = PLACE_TYPE_META[spot.placeType];
-                  const isSelected = spot.id === selectedSpotId;
-                  const isChecked = checkedIds.has(spot.id);
-                  const isClosedDay =
-                    selectedWeekday && spot.closedDays?.includes(selectedWeekday);
-
-                  return (
-                    <button
-                      key={spot.id}
-                      type="button"
-                      onClick={() => {
-                        springTo(0);
-                        onSelectSpot(spot);
-                      }}
-                      className={`perf-grid-card relative aspect-[4/3] rounded-[11px] overflow-hidden text-left cursor-pointer border active:scale-95 transition-transform ${
-                        isSelected
-                          ? 'border-rose-500 ring-2 ring-rose-400/50'
-                          : 'border-slate-200/70'
-                      }`}
-                      style={{ backgroundColor: cat?.placeholderColor ?? '#64748b' }}
-                    >
-                      {spot.image ? (
-                        <img
-                          src={spot.image}
-                          alt={getSpotTitle(spot, locale)}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          style={{ objectPosition: spot.imageFocus || '50% 50%' }}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-lg">
-                          {place?.emoji ?? '📍'}
-                        </div>
-                      )}
-
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-1.5 pt-4 pb-1">
-                        <div className="text-[10px] font-semibold text-white truncate leading-tight">
-                          {getSpotTitle(spot, locale)}
-                        </div>
-                      </div>
-
-                      {cat && (
-                        <span
-                          className="absolute top-1 left-1 px-1 py-0.5 rounded text-[8px] font-bold text-white leading-none shadow-sm"
-                          style={{ backgroundColor: cat.color }}
-                        >
-                          {cat.short}
-                        </span>
-                      )}
-
-                      {isChecked && (
-                        <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow">
-                          <Check className="w-2.5 h-2.5" strokeWidth={3} />
-                        </span>
-                      )}
-
-                      {isClosedDay && !isChecked && (
-                        <span className="absolute top-1 right-1 px-1 rounded bg-amber-500 text-[8px] font-bold text-white">
-                          休
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <DrawerSpotGrid
+              spots={slicedSheetSpots}
+              categoryMap={categoryMap}
+              selectedSpotId={selectedSpotId}
+              checkedIds={checkedIds}
+              selectedWeekday={selectedWeekday}
+              locale={locale}
+              emptyText={sheetMode === 0 ? t.noSpotsInView : '还没有收藏想去的地标'}
+              onSelect={handleSelectGridSpot}
+            />
           </div>
         </div>
       </div>
