@@ -39,6 +39,7 @@ import {
   type SpotEditLogRow
 } from '../lib/supabase';
 import { parseCoordsInput } from '../utils/geo';
+import { buildGoogleMapsSpotUrl, buildGoogleMapsPlaceSearchUrl } from '../utils/googleMaps';
 import { useI18n } from '../i18n/LocaleContext';
 import { getFeatureStrings } from '../i18n/featureStrings';
 import { getSpotDescription, getSpotTitle } from '../i18n/translations';
@@ -418,12 +419,7 @@ export function SpotDetailCard({
       ? spot.closedDays.map((d) => t.weekdays[d] ?? d).join('、') + t.closedSuffix
       : null;
 
-  const googleMapsUrl =
-    hasCoordOverride || spot.id.startsWith('custom-')
-      ? `https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`
-      : spot.googleQuery
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.googleQuery)}`
-        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.nameJa)}&center=${spot.lat},${spot.lng}`;
+  const googleMapsUrl = buildGoogleMapsSpotUrl(spot, hasCoordOverride);
 
   const handleCopy = async () => {
     try {
@@ -1296,7 +1292,7 @@ export function SpotDetailCard({
                           )}
                         </button>
                         <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cand.displayName || '')}&center=${cand.lat},${cand.lng}`}
+                          href={buildGoogleMapsPlaceSearchUrl(cand.displayName || '', cand.lat, cand.lng)}
                           target="_blank"
                           rel="noreferrer"
                           title="在 Google 地图核对"
@@ -1681,7 +1677,7 @@ export function SpotDetailCard({
                         </div>
                       </button>
                       <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cand.displayName || '')}&center=${cand.lat},${cand.lng}`}
+                        href={buildGoogleMapsPlaceSearchUrl(cand.displayName || '', cand.lat, cand.lng)}
                         target="_blank"
                         rel="noreferrer"
                         title="在 Google 地图核对"

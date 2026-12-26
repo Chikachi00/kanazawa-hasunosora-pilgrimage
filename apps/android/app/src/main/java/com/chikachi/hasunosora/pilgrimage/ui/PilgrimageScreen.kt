@@ -232,12 +232,18 @@ private fun parseHexColor(hex: String, fallback: Color = Color(0xFFE11D48)): Col
         fallback
     }
 
-private fun openGoogleMaps(context: Context, spot: Spot, preferCoords: Boolean = false) {
-    val label = spot.nameJa.ifBlank { spot.nameZh }
-    val geoUri = if (preferCoords) {
-        Uri.parse("geo:${spot.lat},${spot.lng}?q=${spot.lat},${spot.lng}(${Uri.encode(label)})")
+private fun openGoogleMaps(context: Context, spot: Spot, ignoreLegacyQuery: Boolean = false) {
+    val primaryName = spot.nameJa.ifBlank { spot.nameZh }.trim()
+    val query = if (ignoreLegacyQuery) {
+        primaryName
     } else {
-        val query = spot.googleQuery ?: label
+        spot.googleQuery?.takeIf { it.isNotBlank() } ?: primaryName
+    }
+    val geoUri = if (query.isBlank()) {
+        Uri.parse("geo:${spot.lat},${spot.lng}?q=${spot.lat},${spot.lng}")
+    } else {
+        // Bias search around the spot's exact coordinates so Google Maps opens the
+        // real store/POI detail page instead of dropping a coordinate-only pin.
         Uri.parse("geo:${spot.lat},${spot.lng}?q=${Uri.encode(query)}")
     }
     val mapIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
@@ -246,11 +252,11 @@ private fun openGoogleMaps(context: Context, spot: Spot, preferCoords: Boolean =
     if (mapIntent.resolveActivity(context.packageManager) != null) {
         context.startActivity(mapIntent)
     } else {
-        val webUri = if (preferCoords) {
+        val webUri = if (query.isBlank()) {
             Uri.parse("https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}")
         } else {
-            val query = spot.googleQuery ?: label
-            Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encode(query)}")
+            val safeQuery = query.replace("/", " ").replace(Regex("\\s+"), " ").trim()
+            Uri.parse("https://www.google.com/maps/search/${Uri.encode(safeQuery)}/@${spot.lat},${spot.lng},17z")
         }
         context.startActivity(Intent(Intent.ACTION_VIEW, webUri))
     }
@@ -1626,7 +1632,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     openGoogleMaps(
                         context,
                         spot,
-                        preferCoords = globalCoordOverrides.containsKey(spot.id) || spot.id.startsWith("custom-")
+                        ignoreLegacyQuery = globalCoordOverrides.containsKey(spot.id) || spot.id.startsWith("custom-")
                     )
                 },
                 onGoExploreMap = { currentTab = BottomTab.MAP },
@@ -2742,7 +2748,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 openGoogleMaps(
                                     context,
                                     detailSpot,
-                                    preferCoords = globalCoordOverrides.containsKey(detailSpot.id) || detailSpot.id.startsWith("custom-")
+                                    ignoreLegacyQuery = globalCoordOverrides.containsKey(detailSpot.id) || detailSpot.id.startsWith("custom-")
                                 )
                             },
                             modifier = Modifier.weight(1.35f),

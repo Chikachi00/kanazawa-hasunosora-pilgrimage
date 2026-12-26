@@ -1371,10 +1371,19 @@ fun EditSpotSheet(
                                         }
                                         IconButton(
                                             onClick = {
-                                                val uri = Uri.parse(
-                                                    "https://www.google.com/maps/search/?api=1&query=${Uri.encode(c.displayName)}&center=${c.lat},${c.lng}"
-                                                )
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                                val safeName = c.displayName.replace("/", " ").replace(Regex("\\s+"), " ").trim()
+                                                val geoIntent = Intent(
+                                                    Intent.ACTION_VIEW,
+                                                    Uri.parse("geo:${c.lat},${c.lng}?q=${Uri.encode(c.displayName)}")
+                                                ).apply { setPackage("com.google.android.apps.maps") }
+                                                if (geoIntent.resolveActivity(context.packageManager) != null) {
+                                                    context.startActivity(geoIntent)
+                                                } else {
+                                                    val uri = Uri.parse(
+                                                        "https://www.google.com/maps/search/${Uri.encode(safeName)}/@${c.lat},${c.lng},17z"
+                                                    )
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                                }
                                             },
                                             modifier = Modifier.size(30.dp)
                                         ) {

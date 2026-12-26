@@ -4,6 +4,7 @@ import type { CategoryConfig, MapBounds, Spot, WeekdayCode } from '../types';
 import { BASEMAPS, type BasemapId } from '../constants/basemaps';
 import { useI18n } from '../i18n/LocaleContext';
 import { getSpotTitle } from '../i18n/translations';
+import { buildGoogleMapsSpotUrl } from '../utils/googleMaps';
 
 export interface MapCanvasHandle {
   flyTo: (lat: number, lng: number, zoom?: number) => void;
@@ -433,9 +434,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     const badgeTextColor = isLightBadge ? '#291C07' : '#ffffff';
     const displayTitle = getSpotTitle(spot, locale);
     const shortDesc = spot.description.length > 36 ? `${spot.description.slice(0, 36)}…` : spot.description;
-    const gmapsUrl = spot.googleQuery
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.googleQuery)}`
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.nameJa)}&center=${spot.lat},${spot.lng}`;
+    const gmapsUrl = buildGoogleMapsSpotUrl(spot);
 
     const focusPos = spot.imageFocus || '50% 50%';
     const mediaHtml = spot.image
