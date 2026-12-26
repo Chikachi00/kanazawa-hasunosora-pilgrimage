@@ -57,7 +57,7 @@ export function MobileProfileView({
 
   const todayCode = getTodayWeekdayCode();
   const todayClosedCount = useMemo(
-    () => spots.filter((s) => s.closedDays?.includes(todayCode)).length,
+    () => spots.filter((s) => s.status !== 'closed_permanently' && s.closedDays?.includes(todayCode)).length,
     [spots, todayCode]
   );
 

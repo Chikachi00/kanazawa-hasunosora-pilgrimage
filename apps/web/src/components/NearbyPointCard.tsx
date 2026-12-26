@@ -108,6 +108,12 @@ export function NearbyPointCard({
                   {cat?.short}
                 </span>
 
+                {spot.status === 'closed_permanently' && (
+                  <span className="absolute top-1 right-1 px-1 py-0.5 rounded bg-red-600 text-[8px] font-bold text-white leading-none shadow-sm">
+                    {locale === 'ja' ? '閉店' : locale === 'en' ? 'Closed' : locale === 'ko' ? '폐업' : '已停业'}
+                  </span>
+                )}
+
                 {/* Bottom dark gradient with distance + name */}
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-1.5 pt-3 pb-1">
                   <div className="tabular-nums text-[10px] font-bold text-amber-300 leading-none">

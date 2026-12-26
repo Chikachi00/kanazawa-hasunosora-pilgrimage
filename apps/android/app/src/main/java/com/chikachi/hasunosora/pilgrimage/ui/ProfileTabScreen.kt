@@ -324,7 +324,7 @@ fun ProfileTabScreen(
         WEEKDAY_OPTIONS.find { it.first == todayCode }?.second ?: "今日"
     }
     val closedTodayCount = remember(allSpots, todayCode) {
-        allSpots.count { it.regionId == "kanazawa" && it.closedDays.contains(todayCode) }
+        allSpots.count { it.regionId == "kanazawa" && it.status != "closed_permanently" && it.closedDays.contains(todayCode) }
     }
 
     Column(
@@ -758,7 +758,7 @@ fun ProfileTabScreen(
         val catMap = remember(categories) { categories.associateBy { it.id } }
         val dayCounts = remember(allSpots) {
             WEEKDAY_OPTIONS.associate { (code, _) ->
-                code to allSpots.count { it.regionId == "kanazawa" && it.closedDays.contains(code) }
+                code to allSpots.count { it.regionId == "kanazawa" && it.status != "closed_permanently" && it.closedDays.contains(code) }
             }
         }
         val closedSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -996,7 +996,7 @@ fun ProfileTabScreen(
                 ) { dayCode ->
                     val dayLabel = WEEKDAY_OPTIONS.find { it.first == dayCode }?.second ?: todayLabel
                     val dayClosedList = remember(allSpots, dayCode) {
-                        allSpots.filter { it.regionId == "kanazawa" && it.closedDays.contains(dayCode) }
+                        allSpots.filter { it.regionId == "kanazawa" && it.status != "closed_permanently" && it.closedDays.contains(dayCode) }
                     }
                     if (dayClosedList.isEmpty()) {
                         Surface(

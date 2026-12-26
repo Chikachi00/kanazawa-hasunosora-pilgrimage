@@ -1,10 +1,19 @@
 {
-  "versionName": "1.1.11",
-  "versionCode": 27,
-  "releaseNotes": "Android 详情页全面补齐「现已停业 / 整修 / 立牌变动 / 部分禁拍 / 需预约 / 所选星期定休」四语警示徽章与父级场馆跳转；双端探索网格与收藏列表新增「已停业」角标",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.11/hasutabi-v1.1.11.apk",
+  "versionName": "1.1.12",
+  "versionCode": 28,
+  "releaseNotes": "双端定休速查自动排除已永久停业点位；已校准坐标点位直达 Google 精准落点；Android 收藏页补齐四语标题切换，双端附近巡礼点卡片新增「已停业」角标",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.12/hasutabi-v1.1.12.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.12",
+      "date": "2026-12-26",
+      "items": [
+        "双端「金泽定休速查」与今日定休统计自动过滤已永久停业点位，避免误导行程安排",
+        "已手动校准坐标或新增的点位点击「Google 地图导航」时优先直达校准后的精准经纬度，不再跳回旧关键词",
+        "Android 收藏页补齐四语标题切换（日/英/韩语下自动展示日语原名），双端「附近最近巡礼点」卡片新增「已停业」角标"
+      ]
+    },
     {
       "version": "v1.1.11",
       "date": "2026-12-26",

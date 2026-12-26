@@ -418,9 +418,12 @@ export function SpotDetailCard({
       ? spot.closedDays.map((d) => t.weekdays[d] ?? d).join('、') + t.closedSuffix
       : null;
 
-  const googleMapsUrl = spot.googleQuery
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.googleQuery)}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.nameJa)}&center=${spot.lat},${spot.lng}`;
+  const googleMapsUrl =
+    hasCoordOverride || spot.id.startsWith('custom-')
+      ? `https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`
+      : spot.googleQuery
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.googleQuery)}`
+        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.nameJa)}&center=${spot.lat},${spot.lng}`;
 
   const handleCopy = async () => {
     try {

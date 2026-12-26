@@ -359,12 +359,13 @@ fun FavoritesTabScreen(
                                             modifier = Modifier.weight(1f),
                                             verticalArrangement = Arrangement.spacedBy(3.dp)
                                         ) {
+                                            val displayTitle = spot.localizedTitle(strings.code)
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 Text(
-                                                    text = spot.nameZh.ifBlank { spot.nameJa },
+                                                    text = displayTitle,
                                                     fontSize = 15.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = Color(0xFF0F172A),
@@ -387,7 +388,7 @@ fun FavoritesTabScreen(
                                                     }
                                                 }
                                             }
-                                            if (spot.nameJa.isNotBlank() && spot.nameJa != spot.nameZh) {
+                                            if (spot.nameJa.isNotBlank() && spot.nameJa != displayTitle) {
                                                 Text(
                                                     text = spot.nameJa,
                                                     fontSize = 12.sp,

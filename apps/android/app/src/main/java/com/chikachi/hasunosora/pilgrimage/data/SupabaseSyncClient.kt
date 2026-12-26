@@ -325,6 +325,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.1.12",
+        date = "2026-12-26",
+        items = listOf(
+            "双端「金泽定休速查」自动过滤已永久停业点位；已校准坐标点位导航优先直达精准经纬度",
+            "Android 收藏页补齐四语标题切换，双端「附近最近巡礼点」卡片新增「已停业」角标"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.11",
         date = "2026-12-26",
         items = listOf(

@@ -232,18 +232,26 @@ private fun parseHexColor(hex: String, fallback: Color = Color(0xFFE11D48)): Col
         fallback
     }
 
-private fun openGoogleMaps(context: Context, spot: Spot) {
-    val query = spot.googleQuery ?: spot.nameJa
-    val geoUri = Uri.parse("geo:${spot.lat},${spot.lng}?q=${Uri.encode(query)}")
+private fun openGoogleMaps(context: Context, spot: Spot, preferCoords: Boolean = false) {
+    val label = spot.nameJa.ifBlank { spot.nameZh }
+    val geoUri = if (preferCoords) {
+        Uri.parse("geo:${spot.lat},${spot.lng}?q=${spot.lat},${spot.lng}(${Uri.encode(label)})")
+    } else {
+        val query = spot.googleQuery ?: label
+        Uri.parse("geo:${spot.lat},${spot.lng}?q=${Uri.encode(query)}")
+    }
     val mapIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
         setPackage("com.google.android.apps.maps")
     }
     if (mapIntent.resolveActivity(context.packageManager) != null) {
         context.startActivity(mapIntent)
     } else {
-        val webUri = Uri.parse(
-            "https://www.google.com/maps/search/?api=1&query=${Uri.encode(query)}"
-        )
+        val webUri = if (preferCoords) {
+            Uri.parse("https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}")
+        } else {
+            val query = spot.googleQuery ?: label
+            Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encode(query)}")
+        }
         context.startActivity(Intent(Intent.ACTION_VIEW, webUri))
     }
 }
@@ -1502,6 +1510,23 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                                 color = Color.White
                                             )
                                         }
+                                        if (spot.status == "closed_permanently") {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .padding(4.dp)
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .background(Color(0xFFDC2626))
+                                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                                            ) {
+                                                Text(
+                                                    text = spotClosedShortLabel(strings.code),
+                                                    fontSize = 8.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color.White
+                                                )
+                                            }
+                                        }
                                         Box(
                                             modifier = Modifier
                                                 .align(Alignment.BottomCenter)
@@ -1597,7 +1622,13 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     selectedSpot = spot
                     mapController.animateTo(spot.lat, spot.lng, 16.4)
                 },
-                onNavigateSpot = { spot -> openGoogleMaps(context, spot) },
+                onNavigateSpot = { spot ->
+                    openGoogleMaps(
+                        context,
+                        spot,
+                        preferCoords = globalCoordOverrides.containsKey(spot.id) || spot.id.startsWith("custom-")
+                    )
+                },
                 onGoExploreMap = { currentTab = BottomTab.MAP },
                 onToggleFavorite = { id -> scope.launch { repository.toggleFavorite(id) } },
                 strings = strings
@@ -2707,7 +2738,13 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         }
 
                         Button(
-                            onClick = { openGoogleMaps(context, detailSpot) },
+                            onClick = {
+                                openGoogleMaps(
+                                    context,
+                                    detailSpot,
+                                    preferCoords = globalCoordOverrides.containsKey(detailSpot.id) || detailSpot.id.startsWith("custom-")
+                                )
+                            },
                             modifier = Modifier.weight(1.35f),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))

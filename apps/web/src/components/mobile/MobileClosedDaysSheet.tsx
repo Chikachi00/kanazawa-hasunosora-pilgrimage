@@ -74,7 +74,7 @@ export function MobileClosedDaysSheet({
       Sun: 0
     };
     for (const s of spots) {
-      if (!s.closedDays) continue;
+      if (s.status === 'closed_permanently' || !s.closedDays) continue;
       for (const d of s.closedDays) {
         if (d in map) map[d] += 1;
       }
@@ -83,7 +83,7 @@ export function MobileClosedDaysSheet({
   }, [spots]);
 
   const closedSpots = useMemo(
-    () => spots.filter((s) => s.closedDays?.includes(activeDay)),
+    () => spots.filter((s) => s.status !== 'closed_permanently' && s.closedDays?.includes(activeDay)),
     [spots, activeDay]
   );
 
