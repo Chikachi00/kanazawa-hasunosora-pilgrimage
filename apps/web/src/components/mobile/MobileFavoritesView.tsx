@@ -427,8 +427,15 @@ export function MobileFavoritesView({
                     </div>
 
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="text-[15px] font-bold text-slate-900 truncate">
-                        {title}
+                      <div className="flex items-center gap-1.5">
+                        <div className="text-[15px] font-bold text-slate-900 truncate">
+                          {title}
+                        </div>
+                        {spot.status === 'closed_permanently' && (
+                          <span className="shrink-0 px-1.5 py-[1px] rounded-full bg-red-100 text-red-700 text-[9.5px] font-bold">
+                            {locale === 'ja' ? '閉店' : locale === 'en' ? 'Closed' : locale === 'ko' ? '폐업' : '已停业'}
+                          </span>
+                        )}
                       </div>
                       {spot.nameJa && spot.nameJa !== title && (
                         <div className="text-xs text-slate-400 truncate">

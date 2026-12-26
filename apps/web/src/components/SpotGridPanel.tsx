@@ -230,9 +230,16 @@ export function SpotGridPanel({
                               休
                             </span>
                           )}
-                          {spot.status && spot.status !== 'open' && !isClosed && (
+                          {spot.status === 'closed_permanently' ? (
+                            <span
+                              title="现已停业"
+                              className="bg-red-600/95 text-white rounded-[3px] px-1 text-[8px] font-bold leading-tight"
+                            >
+                              {locale === 'ja' ? '閉店' : locale === 'en' ? 'Closed' : locale === 'ko' ? '폐업' : '已停业'}
+                            </span>
+                          ) : spot.status && spot.status !== 'open' && !isClosed ? (
                             <AlertTriangle className="w-3 h-3 text-amber-300 drop-shadow" />
-                          )}
+                          ) : null}
                         </div>
                       )}
                     </div>

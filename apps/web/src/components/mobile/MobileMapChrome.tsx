@@ -136,17 +136,19 @@ const DrawerSpotGrid = memo(function DrawerSpotGrid({
               </span>
             )}
 
-            {isChecked && (
+            {spot.status === 'closed_permanently' ? (
+              <span className="absolute top-1 right-1 px-1 py-0.5 rounded bg-red-600 text-[8px] font-bold text-white leading-none shadow-sm">
+                {locale === 'ja' ? '閉店' : locale === 'en' ? 'Closed' : locale === 'ko' ? '폐업' : '已停业'}
+              </span>
+            ) : isChecked ? (
               <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow">
                 <Check className="w-2.5 h-2.5" strokeWidth={3} />
               </span>
-            )}
-
-            {isClosedDay && !isChecked && (
+            ) : isClosedDay ? (
               <span className="absolute top-1 right-1 px-1 rounded bg-amber-500 text-[8px] font-bold text-white">
                 休
               </span>
-            )}
+            ) : null}
           </button>
         );
       })}

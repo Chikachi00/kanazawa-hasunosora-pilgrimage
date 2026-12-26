@@ -97,6 +97,10 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.filled.EventBusy
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -1307,7 +1311,23 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                                 )
                                             }
 
-                                            if (isChecked) {
+                                            if (spot.status == "closed_permanently") {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .padding(4.dp)
+                                                        .clip(RoundedCornerShape(4.dp))
+                                                        .background(Color(0xFFDC2626))
+                                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                                ) {
+                                                    Text(
+                                                        text = spotClosedShortLabel(strings.code),
+                                                        fontSize = 8.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White
+                                                    )
+                                                }
+                                            } else if (isChecked) {
                                                 Icon(
                                                     imageVector = Icons.Default.CheckCircle,
                                                     contentDescription = "已打卡",
@@ -2363,6 +2383,151 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                             fontWeight = FontWeight.SemiBold,
                                             color = Color(0xFF64748B)
                                         )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Parent venue breadcrumb (Hasutabi warm neutral card)
+                        val parentSpot = remember(detailSpot.parentId, allSpots) {
+                            detailSpot.parentId?.let { pid -> allSpots.find { it.id == pid } }
+                        }
+                        if (parentSpot != null) {
+                            Surface(
+                                onClick = {
+                                    selectedSpot = parentSpot
+                                    mapController.animateTo(parentSpot.lat, parentSpot.lng, 16.2)
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFF6F5F2),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.LocationOn,
+                                            contentDescription = null,
+                                            tint = Color(0xFFE11D48),
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = "${spotLocatedInLabel(strings.code)}${parentSpot.localizedTitle(strings.code)}",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFF1E293B),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.ChevronRight,
+                                        contentDescription = null,
+                                        tint = Color(0xFF94A3B8),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Status & Warning Badges (Closed Permanently / Renovating / Removed / No Photo / Reservation / Closed Today)
+                        val statusLabel = spotStatusLabel(detailSpot.status, strings.code)
+                        val isClosedSelectedDay = selectedWeekday != null && detailSpot.closedDays.contains(selectedWeekday)
+                        if (statusLabel != null || detailSpot.reservationRequired || isClosedSelectedDay) {
+                            @OptIn(ExperimentalLayoutApi::class)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (isClosedSelectedDay) {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = Color(0xFFFEE2E2),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFECACA))
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.EventBusy,
+                                                contentDescription = null,
+                                                tint = Color(0xFFB91C1C),
+                                                modifier = Modifier.size(12.dp)
+                                            )
+                                            Text(
+                                                text = spotClosedSelectedDayLabel(strings.code),
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color(0xFFB91C1C)
+                                            )
+                                        }
+                                    }
+                                }
+                                if (detailSpot.reservationRequired) {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = Color(0xFFFFEDD5),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFED7AA))
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.WarningAmber,
+                                                contentDescription = null,
+                                                tint = Color(0xFF9A3412),
+                                                modifier = Modifier.size(12.dp)
+                                            )
+                                            Text(
+                                                text = spotReservationLabel(strings.code),
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color(0xFF9A3412)
+                                            )
+                                        }
+                                    }
+                                }
+                                if (statusLabel != null) {
+                                    val (bgHex, fgHex, bdHex) = when (detailSpot.status) {
+                                        "closed_permanently" -> Triple(Color(0xFFFEE2E2), Color(0xFFB91C1C), Color(0xFFFECACA))
+                                        "no_photo" -> Triple(Color(0xFFFFE4E6), Color(0xFFBE123C), Color(0xFFFECDD3))
+                                        else -> Triple(Color(0xFFFEF3C7), Color(0xFF92400E), Color(0xFFFDE68A))
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = bgHex,
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, bdHex)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.WarningAmber,
+                                                contentDescription = null,
+                                                tint = fgHex,
+                                                modifier = Modifier.size(12.dp)
+                                            )
+                                            Text(
+                                                text = statusLabel,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = fgHex
+                                            )
+                                        }
                                     }
                                 }
                             }

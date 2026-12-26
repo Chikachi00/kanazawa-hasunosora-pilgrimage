@@ -660,3 +660,59 @@ fun AppStrings.features(): FeatureStrings = when (code) {
         githubRepoTitle = "GitHub 开源仓库"
     )
 }
+
+fun spotStatusLabel(status: String, langCode: String): String? = when (status) {
+    "closed_permanently" -> when (langCode) {
+        "ja" -> "現在閉店・閉業"
+        "en" -> "Permanently Closed"
+        "ko" -> "폐업 / 영업 종료"
+        else -> "现已停业"
+    }
+    "renovating" -> when (langCode) {
+        "ja" -> "改修・一部休館中"
+        "en" -> "Renovating / Partially Closed"
+        "ko" -> "보수 공사 / 일부 휴관"
+        else -> "整修/震后部分关闭"
+    }
+    "removed" -> when (langCode) {
+        "ja" -> "移転・パネル変更済"
+        "en" -> "Moved / Standee Changed"
+        "ko" -> "이전 / 패널 변경됨"
+        else -> "搬迁/立牌已变动"
+    }
+    "no_photo" -> when (langCode) {
+        "ja" -> "一部撮影禁止"
+        "en" -> "No Photography (Partial)"
+        "ko" -> "일부 구역 촬영 금지"
+        else -> "部分区域禁止拍照"
+    }
+    else -> null
+}
+
+fun spotClosedShortLabel(langCode: String): String = when (langCode) {
+    "ja" -> "閉店"
+    "en" -> "Closed"
+    "ko" -> "폐업"
+    else -> "已停业"
+}
+
+fun spotReservationLabel(langCode: String): String = when (langCode) {
+    "ja" -> "事前予約が必要"
+    "en" -> "Reservation Required"
+    "ko" -> "사전 예약 필요"
+    else -> "需提前预约"
+}
+
+fun spotClosedSelectedDayLabel(langCode: String): String = when (langCode) {
+    "ja" -> "選択曜日は定休日"
+    "en" -> "Closed on Selected Day"
+    "ko" -> "선택한 요일 휴무"
+    else -> "所选星期定休"
+}
+
+fun spotLocatedInLabel(langCode: String): String = when (langCode) {
+    "ja" -> "施設内："
+    "en" -> "Located in: "
+    "ko" -> "위치: "
+    else -> "位于："
+}

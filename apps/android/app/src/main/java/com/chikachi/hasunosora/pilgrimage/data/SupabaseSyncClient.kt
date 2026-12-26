@@ -325,6 +325,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.1.11",
+        date = "2026-12-26",
+        items = listOf(
+            "Android 详情卡全面补齐「现已停业 / 整修 / 立牌变动 / 部分禁拍 / 需提前预约 / 所选星期定休」四语警示徽章与父级场馆面包屑一键跳转",
+            "Web 与 Android 双端探索网格及收藏列表新增「已停业」醒目角标，无需点开即可一眼避坑"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.10",
         date = "2026-12-26",
         items = listOf(

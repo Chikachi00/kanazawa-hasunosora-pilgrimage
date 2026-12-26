@@ -1,10 +1,19 @@
 {
-  "versionName": "1.1.10",
-  "versionCode": 26,
-  "releaseNotes": "手机端 Web 全面看齐 Android App 底部抽屉与胶囊交互规范（新增地点、账号资料、金泽 9 大子区域选择、详情页胶囊操作条）；补齐弹窗防拖动误关、内置点位可清空营业时间与 Android 详情卡实时同步",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.10/hasutabi-v1.1.10.apk",
+  "versionName": "1.1.11",
+  "versionCode": 27,
+  "releaseNotes": "Android 详情页全面补齐「现已停业 / 整修 / 立牌变动 / 部分禁拍 / 需预约 / 所选星期定休」四语警示徽章与父级场馆跳转；双端探索网格与收藏列表新增「已停业」角标",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.11/hasutabi-v1.1.11.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.11",
+      "date": "2026-12-26",
+      "items": [
+        "Android 详情卡全面补齐营业/巡礼状态警示徽章（现已停业 / 整修中 / 搬迁·立牌变动 / 部分区域禁止拍照）、需提前预约提示、所选星期定休提示与父级场馆面包屑一键跳转（全四语适配）",
+        "Web 与 Android 双端探索抽屉、桌面网格及收藏列表新增「已停业」醒目角标，无需点开即可一眼避坑",
+        "统一双端父级场馆面包屑为 Hasutabi 暖灰圆角卡片规范，清理全部残留杂色"
+      ]
+    },
     {
       "version": "v1.1.10",
       "date": "2026-12-26",

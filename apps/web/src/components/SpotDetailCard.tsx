@@ -832,19 +832,19 @@ export function SpotDetailCard({
           </button>
         </div>
 
-        {/* Parent breadcrumb */}
+        {/* Parent breadcrumb (Hasutabi warm neutral card matching Android) */}
         {parentSpot && (
           <button
             type="button"
             onClick={() => onSelectSpot(parentSpot)}
-            className="w-full flex items-center justify-between text-xs bg-indigo-50/70 hover:bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg border border-indigo-100 cursor-pointer transition-colors"
+            className="w-full flex items-center justify-between text-xs bg-[#F6F5F2] hover:bg-rose-50/60 text-slate-800 px-3 py-2 rounded-xl border border-slate-200/80 cursor-pointer transition-colors"
           >
-            <span className="flex items-center gap-1.5 truncate">
-              <MapPin className="w-3.5 h-3.5 shrink-0" />
+            <span className="flex items-center gap-1.5 truncate font-semibold">
+              <MapPin className="w-3.5 h-3.5 text-rose-600 shrink-0" />
               {t.locatedIn}
               {getSpotTitle(parentSpot, locale)}
             </span>
-            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           </button>
         )}
 
