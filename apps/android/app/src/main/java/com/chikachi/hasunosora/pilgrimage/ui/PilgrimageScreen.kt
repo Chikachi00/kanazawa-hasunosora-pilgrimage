@@ -283,6 +283,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var globalMetaOverrides by remember { mutableStateOf<Map<String, com.chikachi.hasunosora.pilgrimage.data.SpotMetaOverrideRow>>(emptyMap()) }
     var customSpots by remember { mutableStateOf<List<Spot>>(emptyList()) }
     var cloudCacheHydrated by remember { mutableStateOf(false) }
+    var cloudRemoteSynced by remember { mutableStateOf(false) }
     var adminRole by remember { mutableStateOf<String?>(null) }
     var collabRequestStatus by remember { mutableStateOf<String?>(null) }
     var uploadingAvatar by remember { mutableStateOf(false) }
@@ -322,18 +323,24 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             val customDeferred = async { repository.supabase.fetchCustomSpots() }
             val versionDeferred = async { repository.supabase.checkLatestAppVersion() }
 
+            var anyRemoteOk = false
             mediaDeferred.await().onSuccess { overrides ->
+                anyRemoteOk = true
                 if (overrides.isNotEmpty()) globalMediaOverrides = overrides
             }
             coordsDeferred.await().onSuccess { coords ->
+                anyRemoteOk = true
                 if (coords.isNotEmpty()) globalCoordOverrides = coords
             }
             metaDeferred.await().onSuccess { metas ->
+                anyRemoteOk = true
                 if (metas.isNotEmpty()) globalMetaOverrides = metas
             }
             customDeferred.await().onSuccess { added ->
+                anyRemoteOk = true
                 customSpots = added
             }
+            if (anyRemoteOk) cloudRemoteSynced = true
             // Silent non-blocking update check on startup
             versionDeferred.await().onSuccess { remote ->
                 val hasNew = if (remote.versionCode > 0) {
@@ -351,6 +358,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     // Automatically persist latest cloud spots & overrides to disk whenever they change
     LaunchedEffect(
         cloudCacheHydrated,
+        cloudRemoteSynced,
         customSpots,
         globalMediaOverrides,
         globalCoordOverrides,
@@ -358,7 +366,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         SpotFocusStore.byUrl
     ) {
         if (!cloudCacheHydrated) return@LaunchedEffect
-        if (customSpots.isEmpty() && globalMediaOverrides.isEmpty() && globalCoordOverrides.isEmpty() && globalMetaOverrides.isEmpty()) {
+        if (!cloudRemoteSynced && customSpots.isEmpty() && globalMediaOverrides.isEmpty() && globalCoordOverrides.isEmpty() && globalMetaOverrides.isEmpty()) {
             return@LaunchedEffect
         }
         repository.saveCloudSpotsCache(

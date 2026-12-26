@@ -1,10 +1,18 @@
 {
-  "versionName": "1.1.16",
-  "versionCode": 32,
-  "releaseNotes": "Android 新增云端点位与修改记录的本地离线自动缓存：有网时并发极速拉取并自动落盘，彻底断网重开 App 也能秒级显示所有新加的自定义点位、最新坐标与资料；同时提速冷启动加载",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.16/hasutabi-v1.1.16.apk",
+  "versionName": "1.1.17",
+  "versionCode": 33,
+  "releaseNotes": "统一 Android 新增点位默认场所类型为标准 spot；补齐退出登录 PKCE 校验残留清理与离线缓存清空边界；清理冗余死代码并同步线上点位地区数据",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.17/hasutabi-v1.1.17.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.17",
+      "date": "2026-12-26",
+      "items": [
+        "统一 Android 端新增自定义点位默认 place_type 为 spot，彻底对齐 Web 端场所分类字典",
+        "补齐退出登录时清理 PKCE 校验残留，完善离线点位缓存的清空同步边界并清理冗余死代码"
+      ]
+    },
     {
       "version": "v1.1.16",
       "date": "2026-12-26",

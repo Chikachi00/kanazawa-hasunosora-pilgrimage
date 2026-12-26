@@ -211,7 +211,7 @@ data class CustomSpotRow(
     @SerialName("name_zh") val nameZh: String = "",
     @SerialName("name_ja") val nameJa: String = "",
     @SerialName("source_tag") val sourceTag: String = "activity",
-    @SerialName("place_type") val placeType: String = "landmark",
+    @SerialName("place_type") val placeType: String = "spot",
     @SerialName("region_id") val regionId: String = "kanazawa",
     val lat: Double,
     val lng: Double,
@@ -228,7 +228,7 @@ data class CustomSpotInsertPayload(
     @SerialName("name_zh") val nameZh: String,
     @SerialName("name_ja") val nameJa: String,
     @SerialName("source_tag") val sourceTag: String = "activity",
-    @SerialName("place_type") val placeType: String = "landmark",
+    @SerialName("place_type") val placeType: String = "spot",
     @SerialName("region_id") val regionId: String = "kanazawa",
     val lat: Double,
     val lng: Double,
@@ -237,20 +237,6 @@ data class CustomSpotInsertPayload(
     @SerialName("closed_days") val closedDays: List<String> = emptyList(),
     val image: String? = null,
     @SerialName("created_by") val createdBy: String? = null
-)
-
-@Serializable
-private data class CustomSpotMetaPatch(
-    @SerialName("name_zh") val nameZh: String? = null,
-    @SerialName("name_ja") val nameJa: String? = null,
-    @SerialName("source_tag") val sourceTag: String? = null,
-    @SerialName("region_id") val regionId: String? = null,
-    val lat: Double? = null,
-    val lng: Double? = null,
-    val description: String,
-    val hours: String? = null,
-    @SerialName("closed_days") val closedDays: List<String>? = null,
-    val status: String? = null
 )
 
 @Serializable

@@ -684,7 +684,7 @@ class PilgrimageRepository(private val context: Context) {
             nameZh = nameZh.trim().ifBlank { nameJa.trim() },
             nameJa = nameJa.trim().ifBlank { nameZh.trim() },
             sourceTag = sourceTag,
-            placeType = "landmark",
+            placeType = "spot",
             regionId = regionId,
             lat = lat,
             lng = lng,
@@ -904,6 +904,7 @@ class PilgrimageRepository(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs.remove(accessTokenKey)
             prefs.remove(refreshTokenKey)
+            prefs.remove(pkceVerifierKey)
             prefs.remove(userIdKey)
             prefs.remove(userEmailKey)
             prefs.remove(googleAvatarKey)
