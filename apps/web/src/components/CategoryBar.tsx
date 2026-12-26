@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import type { CategoryConfig, SourceTagId } from '../types';
 import { useI18n } from '../i18n/LocaleContext';
+import { useFastTap } from '../utils/useFastTap';
 
 gsap.registerPlugin(useGSAP);
 
@@ -48,6 +49,7 @@ export function CategoryBar({
   const [hoveredCat, setHoveredCat] = useState<CategoryConfig | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const hasFilter = activeCategories.size > 0;
+  const fastTap = useFastTap<string>(12);
 
   useGSAP(
     () => {
@@ -89,7 +91,7 @@ export function CategoryBar({
               type="button"
               aria-pressed={isActive}
               aria-label={`${tr.fullLabel} ${t.spotsCount(count)}`}
-              onClick={() => onToggleCategory(cat.id)}
+              {...fastTap(`m-${cat.id}`, () => onToggleCategory(cat.id))}
               className={`cat-anim-item shrink-0 h-9 pl-1 pr-2 rounded-full flex items-center gap-1.5 cursor-pointer active:scale-95 transition-[transform,opacity,border-color,box-shadow] duration-200 ${
                 isActive
                   ? 'bg-white border-2 shadow-md'

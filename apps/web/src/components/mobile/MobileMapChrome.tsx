@@ -23,6 +23,7 @@ import { BASEMAPS, PLACE_TYPE_META, type BasemapId } from '../../constants/basem
 import { CategoryBar } from '../CategoryBar';
 import { useI18n } from '../../i18n/LocaleContext';
 import { getSpotTitle } from '../../i18n/translations';
+import { useFastTap } from '../../utils/useFastTap';
 import { getMobileStrings } from './mobileStrings';
 
 interface MobileMapChromeProps {
@@ -83,12 +84,7 @@ const DrawerSpotGrid = memo(function DrawerSpotGrid({
   emptyText,
   onSelect
 }: DrawerSpotGridProps) {
-  const tapRef = useRef<{ id: string; x: number; y: number; firedAt: number }>({
-    id: '',
-    x: 0,
-    y: 0,
-    firedAt: 0
-  });
+  const fastTap = useFastTap<string>(14);
 
   if (spots.length === 0) {
     return <div className="py-10 text-center text-xs text-slate-400">{emptyText}</div>;
@@ -108,30 +104,7 @@ const DrawerSpotGrid = memo(function DrawerSpotGrid({
           <button
             key={spot.id}
             type="button"
-            onPointerDown={(e) => {
-              if (e.pointerType === 'mouse' && e.button !== 0) return;
-              tapRef.current.id = spot.id;
-              tapRef.current.x = e.clientX;
-              tapRef.current.y = e.clientY;
-            }}
-            onPointerCancel={() => {
-              tapRef.current.id = '';
-            }}
-            onPointerUp={(e) => {
-              if (e.pointerType === 'mouse') return;
-              if (tapRef.current.id !== spot.id) return;
-              const dist = Math.hypot(e.clientX - tapRef.current.x, e.clientY - tapRef.current.y);
-              tapRef.current.id = '';
-              if (dist < 14) {
-                tapRef.current.firedAt = performance.now();
-                onSelect(spot);
-              }
-            }}
-            onClick={() => {
-              // Avoid double-firing right after touch pointerup already selected the spot
-              if (performance.now() - tapRef.current.firedAt < 400) return;
-              onSelect(spot);
-            }}
+            {...fastTap(spot.id, () => onSelect(spot))}
             className={`relative aspect-[4/3] rounded-[11px] overflow-hidden text-left cursor-pointer touch-manipulation border active:scale-95 transition-transform ${
               isSelected ? 'border-rose-500 ring-2 ring-rose-400/50' : 'border-slate-200/70'
             }`}
@@ -219,6 +192,7 @@ export function MobileMapChrome({
 }: MobileMapChromeProps) {
   const { locale, t } = useI18n();
   const ms = getMobileStrings(locale);
+  const fastTap = useFastTap<string>(16);
 
   const [regionOpen, setRegionOpen] = useState(false);
   const [basemapOpen, setBasemapOpen] = useState(false);
@@ -455,10 +429,10 @@ export function MobileMapChrome({
           <div className="hud-surface flex items-center h-11 rounded-full px-2 shadow-[0_6px_20px_rgba(15,23,42,0.09)]">
             <button
               type="button"
-              onClick={() => {
+              {...fastTap('region-toggle', () => {
                 setRegionOpen((v) => !v);
                 setBasemapOpen(false);
-              }}
+              })}
               className="shrink-0 flex items-center gap-1 pl-2 pr-2.5 h-8 rounded-full text-xs font-bold text-slate-800 active:bg-slate-100 cursor-pointer"
             >
               <MapPin className="w-3.5 h-3.5 text-rose-600 shrink-0" />
@@ -480,10 +454,10 @@ export function MobileMapChrome({
             {query ? (
               <button
                 type="button"
-                onClick={() => {
+                {...fastTap('clear-search', () => {
                   onQueryChange('');
                   springTo(0);
-                }}
+                })}
                 aria-label={t.clearSearch}
                 className="w-7 h-7 mr-1 rounded-full bg-slate-200/80 text-slate-600 flex items-center justify-center cursor-pointer"
               >
@@ -643,7 +617,7 @@ export function MobileMapChrome({
         {isOffNorth && (
           <button
             type="button"
-            onClick={onResetNorth}
+            {...fastTap('reset-north', onResetNorth)}
             aria-label={t.resetNorth}
             title={t.resetNorth}
             className="animate-panel-enter w-10 h-10 rounded-full bg-white/95 border border-slate-200/80 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
@@ -664,7 +638,7 @@ export function MobileMapChrome({
         {isAdmin && onOpenAddSpot && (
           <button
             type="button"
-            onClick={onOpenAddSpot}
+            {...fastTap('add-spot', onOpenAddSpot)}
             aria-label="新增巡礼地点"
             className="w-10 h-10 rounded-full bg-white/95 border border-rose-200 text-rose-600 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
           >
@@ -675,7 +649,7 @@ export function MobileMapChrome({
         {isAdmin && (
           <button
             type="button"
-            onClick={onOpenAdminMedia}
+            {...fastTap('admin-media', onOpenAdminMedia)}
             aria-label={t.mediaManager}
             className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200/90 text-rose-600 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
           >
@@ -685,10 +659,10 @@ export function MobileMapChrome({
 
         <button
           type="button"
-          onClick={() => {
+          {...fastTap('basemap-toggle', () => {
             setBasemapOpen((v) => !v);
             setRegionOpen(false);
-          }}
+          })}
           aria-label={t.switchBasemap}
           className={`w-10 h-10 rounded-full shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${
             basemapOpen
@@ -701,7 +675,7 @@ export function MobileMapChrome({
 
         <button
           type="button"
-          onClick={onOpenClosedDays}
+          {...fastTap('closed-days', onOpenClosedDays)}
           aria-label={ms.kanazawaClosedTitle}
           className={`relative w-10 h-10 rounded-full shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer ${
             selectedWeekday ? 'bg-amber-500 text-white' : 'bg-slate-900 text-white'
@@ -717,7 +691,7 @@ export function MobileMapChrome({
 
         <button
           type="button"
-          onClick={onLocateUser}
+          {...fastTap('locate-user', onLocateUser)}
           aria-label={t.locateMe}
           className="w-10 h-10 rounded-full bg-white/95 border border-slate-200/80 text-slate-700 shadow-md flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
         >
@@ -773,10 +747,10 @@ export function MobileMapChrome({
                 />
                 <button
                   type="button"
-                  onClick={() => {
+                  {...fastTap('sheet-explore', () => {
                     setSheetMode(0);
                     if (physRef.current.pos < halfOpenPx * 0.5) springTo(halfOpenPx);
-                  }}
+                  })}
                   className={`relative z-10 px-3 py-1 rounded-full text-[11.5px] cursor-pointer transition-colors ${
                     sheetMode === 0 ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
                   }`}
@@ -785,10 +759,10 @@ export function MobileMapChrome({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                  {...fastTap('sheet-wish', () => {
                     setSheetMode(1);
                     if (physRef.current.pos < halfOpenPx * 0.5) springTo(halfOpenPx);
-                  }}
+                  })}
                   className={`relative z-10 px-3 py-1 rounded-full text-[11.5px] cursor-pointer transition-colors ${
                     sheetMode === 1 ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
                   }`}
@@ -799,7 +773,7 @@ export function MobileMapChrome({
 
               <button
                 type="button"
-                onClick={() => springTo(physRef.current.wasOpen ? 0 : halfOpenPx)}
+                {...fastTap('sheet-toggle', () => springTo(physRef.current.wasOpen ? 0 : halfOpenPx))}
                 className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-xs font-semibold text-slate-500 active:bg-slate-100 cursor-pointer shrink-0"
               >
                 <span ref={toggleTextRef}>{ms.pullUpHint}</span>
