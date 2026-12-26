@@ -280,7 +280,7 @@ export function SpotDetailCard({
     setCoordNoRegionLimit(spot.regionId !== 'kanazawa');
     setCoordCandidates([]);
     setUploadMsg(null);
-  }, [spot.id, isAdmin, spot.image]);
+  }, [spot.id, isAdmin]);
 
   useEffect(() => {
     if (draftCoord) {

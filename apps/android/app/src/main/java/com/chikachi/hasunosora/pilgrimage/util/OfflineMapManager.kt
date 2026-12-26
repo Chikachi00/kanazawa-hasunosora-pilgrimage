@@ -76,7 +76,7 @@ object OfflineMapManager {
     }
 
     fun downloadKanazawaPack(context: Context) {
-        if (_state.value is OfflineMapState.Downloading) return
+        if (_state.value is OfflineMapState.Downloading || _state.value is OfflineMapState.Downloaded) return
         val appCtx = context.applicationContext
         val manager = runCatching { OfflineManager.getInstance(appCtx) }.getOrElse {
             _state.value = OfflineMapState.Error("地图引擎尚未就绪")
@@ -136,15 +136,20 @@ object OfflineMapManager {
                     _state.value = OfflineMapState.NotDownloaded
                     return
                 }
+                val remaining = java.util.concurrent.atomic.AtomicInteger(targets.size)
+                val hadError = java.util.concurrent.atomic.AtomicBoolean(false)
                 targets.forEach { region ->
                     region.setDownloadState(OfflineRegion.STATE_INACTIVE)
                     region.delete(object : OfflineRegion.OfflineRegionDeleteCallback {
                         override fun onDelete() {
-                            activeRegion = null
-                            _state.value = OfflineMapState.NotDownloaded
+                            if (remaining.decrementAndGet() == 0 && !hadError.get()) {
+                                activeRegion = null
+                                _state.value = OfflineMapState.NotDownloaded
+                            }
                         }
 
                         override fun onError(error: String) {
+                            hadError.set(true)
                             _state.value = OfflineMapState.Error("清理失败：$error")
                         }
                     })

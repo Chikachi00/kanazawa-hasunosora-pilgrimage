@@ -944,7 +944,7 @@ export function AddSpotModal({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];

@@ -74,8 +74,12 @@ export function MobileProfileView({
   }, [categories, spots, checkedIds]);
 
   const unlockedCategories = categoryProgress.filter((c) => c.done > 0).length;
+  const validCheckedCount = useMemo(
+    () => spots.filter((s) => checkedIds.has(s.id)).length,
+    [spots, checkedIds]
+  );
   const totalPct =
-    spots.length > 0 ? Math.round((checkedIds.size / spots.length) * 100) : 0;
+    spots.length > 0 ? Math.min(100, Math.round((validCheckedCount / spots.length) * 100)) : 0;
 
   return (
     <div

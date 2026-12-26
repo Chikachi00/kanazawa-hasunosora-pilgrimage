@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
+}
+
+val localProps = Properties().apply {
+    val lpFile = rootProject.file("local.properties")
+    if (lpFile.exists()) {
+        lpFile.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -13,8 +22,8 @@ android {
         applicationId = "com.chikachi.hasunosora.pilgrimage"
         minSdk = 24
         targetSdk = 35
-        versionCode = 29
-        versionName = "1.1.13"
+        versionCode = 30
+        versionName = "1.1.14"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -29,11 +38,13 @@ android {
         }
         create("release") {
             val ksFile = file("${System.getProperty("user.home")}/.android/hasunosora-release.jks")
-            if (ksFile.exists()) {
+            val ksPass = System.getenv("HASUNOSORA_KS_PASS")
+                ?: localProps.getProperty("hasunosora.ks.pass")
+            if (ksFile.exists() && !ksPass.isNullOrBlank()) {
                 storeFile = ksFile
-                storePassword = System.getenv("HASUNOSORA_KS_PASS") ?: "hasunosora2026"
+                storePassword = ksPass
                 keyAlias = "hasunosora"
-                keyPassword = System.getenv("HASUNOSORA_KS_PASS") ?: "hasunosora2026"
+                keyPassword = ksPass
             }
             enableV1Signing = true
             enableV2Signing = true

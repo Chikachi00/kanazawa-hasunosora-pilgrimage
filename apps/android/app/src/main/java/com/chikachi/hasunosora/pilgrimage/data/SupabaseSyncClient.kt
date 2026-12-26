@@ -16,6 +16,8 @@ import kotlinx.serialization.json.longOrNull
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 object SupabaseConfig {
     const val URL = "https://mfgwzqitwjhbdvpxvrfp.supabase.co"
@@ -60,6 +62,12 @@ private data class RefreshTokenRequest(
 )
 
 @Serializable
+private data class PkceTokenRequest(
+    @SerialName("auth_code") val authCode: String,
+    @SerialName("code_verifier") val codeVerifier: String
+)
+
+@Serializable
 data class RefreshedSessionTokens(
     @SerialName("access_token") val accessToken: String,
     @SerialName("refresh_token") val refreshToken: String = ""
@@ -68,7 +76,8 @@ data class RefreshedSessionTokens(
 @Serializable
 data class SpotGalleryItem(
     val url: String? = null,
-    val focus: String? = null
+    val focus: String? = null,
+    val caption: String? = null
 )
 
 @Serializable
@@ -568,10 +577,58 @@ class SupabaseSyncClient {
         coerceInputValues = true
     }
 
-    fun googleLoginUrl(): String {
-        val redirect = URLEncoder.encode(SupabaseConfig.REDIRECT_URI, "UTF-8")
-        return "${SupabaseConfig.URL}/auth/v1/authorize?provider=google&redirect_to=$redirect&prompt=select_account"
+    fun generatePkcePair(): Pair<String, String> {
+        val randomBytes = ByteArray(32)
+        SecureRandom().nextBytes(randomBytes)
+        val verifier = Base64.encodeToString(
+            randomBytes,
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+        val digest = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
+        val challenge = Base64.encodeToString(
+            digest,
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+        return verifier to challenge
     }
+
+    fun googleLoginUrl(codeChallenge: String? = null): String {
+        val redirect = URLEncoder.encode(SupabaseConfig.REDIRECT_URI, "UTF-8")
+        val base = "${SupabaseConfig.URL}/auth/v1/authorize?provider=google&redirect_to=$redirect&prompt=select_account"
+        return if (!codeChallenge.isNullOrBlank()) {
+            "$base&code_challenge=${URLEncoder.encode(codeChallenge, "UTF-8")}&code_challenge_method=s256"
+        } else {
+            base
+        }
+    }
+
+    suspend fun exchangePkceCode(authCode: String, codeVerifier: String): Result<RefreshedSessionTokens> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val url = "${SupabaseConfig.URL}/auth/v1/token?grant_type=pkce"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                    setRequestProperty("Content-Type", "application/json")
+                    connectTimeout = 10000
+                    readTimeout = 10000
+                }
+                try {
+                    val body = json.encodeToString(PkceTokenRequest(authCode = authCode, codeVerifier = codeVerifier))
+                    conn.outputStream.use { it.write(body.toByteArray()) }
+                    val code = conn.responseCode
+                    val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                        ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    if (code !in 200..299) {
+                        error("PKCE 登录校验失败 ($code): ${text.take(160)}")
+                    }
+                    json.decodeFromString<RefreshedSessionTokens>(text)
+                } finally {
+                    conn.disconnect()
+                }
+            }
+        }
 
     fun extractAuthTokens(uri: Uri?): Pair<String, String>? {
         if (uri == null || uri.scheme != "hasunosora") return null
@@ -593,10 +650,10 @@ class SupabaseSyncClient {
             if (parts.size < 2) return true
             val payloadBytes = Base64.decode(parts[1], Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
             val payloadJson = json.parseToJsonElement(String(payloadBytes, Charsets.UTF_8)).jsonObject
-            val exp = payloadJson["exp"]?.jsonPrimitive?.longOrNull ?: return false
+            val exp = payloadJson["exp"]?.jsonPrimitive?.longOrNull ?: return true
             val nowSec = System.currentTimeMillis() / 1000L
             nowSec + leewaySeconds >= exp
-        }.getOrDefault(false)
+        }.getOrDefault(true)
     }
 
     suspend fun refreshSession(refreshToken: String): Result<RefreshedSessionTokens> =
@@ -612,14 +669,18 @@ class SupabaseSyncClient {
                     connectTimeout = 8000
                     readTimeout = 8000
                 }
-                val body = json.encodeToString(RefreshTokenRequest(refreshToken = refreshToken))
-                conn.outputStream.use { it.write(body.toByteArray()) }
-                val code = conn.responseCode
-                if (code !in 200..299) {
-                    error("刷新登录凭证失败 ($code)")
+                try {
+                    val body = json.encodeToString(RefreshTokenRequest(refreshToken = refreshToken))
+                    conn.outputStream.use { it.write(body.toByteArray()) }
+                    val code = conn.responseCode
+                    if (code !in 200..299) {
+                        error("刷新登录凭证失败 ($code)")
+                    }
+                    val text = conn.inputStream.bufferedReader().use { it.readText() }
+                    json.decodeFromString<RefreshedSessionTokens>(text)
+                } finally {
+                    conn.disconnect()
                 }
-                val text = conn.inputStream.bufferedReader().readText()
-                json.decodeFromString<RefreshedSessionTokens>(text)
             }
         }
 
@@ -837,7 +898,8 @@ class SupabaseSyncClient {
         spotId: String,
         urls: List<String>,
         userId: String,
-        focusByUrl: Map<String, String> = emptyMap()
+        focusByUrl: Map<String, String> = emptyMap(),
+        captionByUrl: Map<String, String?> = emptyMap()
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val clean = urls.map { it.trim() }.filter { it.isNotBlank() }.distinct()
@@ -853,25 +915,30 @@ class SupabaseSyncClient {
                 connectTimeout = 10000
                 readTimeout = 12000
             }
-            val coverFocus = focusByUrl[clean.first()]?.takeIf { it.isNotBlank() } ?: "50% 25%"
-            val payload = SpotMediaUpsertPayload(
-                spotId = spotId,
-                imageUrl = clean.first(),
-                imageFocus = coverFocus,
-                gallery = clean.map { u ->
-                    SpotGalleryItem(
-                        url = u,
-                        focus = focusByUrl[u]?.takeIf { it.isNotBlank() } ?: "50% 25%"
-                    )
-                },
-                updatedBy = userId
-            )
-            val body = json.encodeToString(payload)
-            conn.outputStream.use { it.write(body.toByteArray()) }
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                val err = conn.errorStream?.bufferedReader()?.readText()?.take(180) ?: "HTTP $code"
-                error("保存点位图库失败 ($code): $err")
+            try {
+                val coverFocus = focusByUrl[clean.first()]?.takeIf { it.isNotBlank() } ?: "50% 25%"
+                val payload = SpotMediaUpsertPayload(
+                    spotId = spotId,
+                    imageUrl = clean.first(),
+                    imageFocus = coverFocus,
+                    gallery = clean.map { u ->
+                        SpotGalleryItem(
+                            url = u,
+                            focus = focusByUrl[u]?.takeIf { it.isNotBlank() } ?: "50% 25%",
+                            caption = captionByUrl[u]?.takeIf { it.isNotBlank() }
+                        )
+                    },
+                    updatedBy = userId
+                )
+                val body = json.encodeToString(payload)
+                conn.outputStream.use { it.write(body.toByteArray()) }
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    val err = conn.errorStream?.bufferedReader()?.use { it.readText() }?.take(180) ?: "HTTP $code"
+                    error("保存点位图库失败 ($code): $err")
+                }
+            } finally {
+                conn.disconnect()
             }
         }
     }

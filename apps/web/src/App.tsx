@@ -704,6 +704,9 @@ export default function App() {
           const target = spotsData.find((s: Spot) => s.id === spotParam);
           if (target) {
             setSelectedSpotId(target.id);
+          } else if (spotParam.startsWith('custom-')) {
+            // Keep selectedSpotId pending until customSpots finishes loading from Supabase
+            setSelectedSpotId(spotParam);
           } else {
             setSelectedSpotId(null);
           }
@@ -720,33 +723,29 @@ export default function App() {
   }, []);
 
   const toggleChecked = (spotId: string) => {
-    setCheckedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(spotId)) next.delete(spotId);
-      else next.add(spotId);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]));
-      } catch {
-        // ignore
-      }
-      if (user) pushCloudState(user, next, favoriteIds, customImages, profile);
-      return next;
-    });
+    const next = new Set(checkedIds);
+    if (next.has(spotId)) next.delete(spotId);
+    else next.add(spotId);
+    setCheckedIds(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]));
+    } catch {
+      // ignore
+    }
+    if (user) pushCloudState(user, next, favoriteIds, customImages, profile);
   };
 
   const toggleFavorite = (spotId: string) => {
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(spotId)) next.delete(spotId);
-      else next.add(spotId);
-      try {
-        localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next]));
-      } catch {
-        // ignore
-      }
-      if (user) pushCloudState(user, checkedIds, next, customImages, profile);
-      return next;
-    });
+    const next = new Set(favoriteIds);
+    if (next.has(spotId)) next.delete(spotId);
+    else next.add(spotId);
+    setFavoriteIds(next);
+    try {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next]));
+    } catch {
+      // ignore
+    }
+    if (user) pushCloudState(user, checkedIds, next, customImages, profile);
   };
 
   const toggleCategory = (id: SourceTagId) => {
@@ -879,7 +878,7 @@ export default function App() {
 
   const nearbySpots = useMemo(() => {
     if (!pickedPoint) return [];
-    const pool = filteredSpots.length > 0 ? filteredSpots : spots;
+    const pool = filteredSpots.length > 0 ? filteredSpots : hydratedSpots;
     return pool
       .map((spot) => ({
         spot,
@@ -887,7 +886,18 @@ export default function App() {
       }))
       .sort((a, b) => a.distanceMeters - b.distanceMeters)
       .slice(0, 6);
-  }, [pickedPoint, filteredSpots, spots]);
+  }, [pickedPoint, filteredSpots, hydratedSpots]);
+
+  const validCheckedCount = useMemo(
+    () => hydratedSpots.filter((s) => checkedIds.has(s.id)).length,
+    [hydratedSpots, checkedIds]
+  );
+
+  const handlePreviewSpotImage = useCallback((spot: Spot) => {
+    if (spot.gallery?.length || spot.image) {
+      setLightboxState({ spot, index: 0 });
+    }
+  }, []);
 
   const defaultCenter = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -1040,11 +1050,7 @@ export default function App() {
           setDraftCoord(pt);
         }}
         onHoverSpot={setHoveredSpotId}
-        onPreviewSpotImage={(spot) => {
-          if (spot.gallery?.length || spot.image) {
-            setLightboxState({ spot, index: 0 });
-          }
-        }}
+        onPreviewSpotImage={handlePreviewSpotImage}
         onBoundsChange={setBounds}
         onBearingChange={setMapBearing}
       />
@@ -1092,8 +1098,8 @@ export default function App() {
                 regions={regionsFile.regions}
                 currentRegionId={currentRegionId}
                 selectedWeekday={selectedWeekday}
-                checkedCount={checkedIds.size}
-                totalSpots={spots.length}
+                checkedCount={validCheckedCount}
+                totalSpots={hydratedSpots.length}
                 user={user}
                 profile={profile}
                 adminRole={adminRole}

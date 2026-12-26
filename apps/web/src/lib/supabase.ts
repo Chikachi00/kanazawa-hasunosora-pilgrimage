@@ -127,11 +127,31 @@ export async function fetchGlobalSpotMedia(): Promise<Record<string, SpotMediaOv
   return map;
 }
 
+const ALLOWED_IMAGE_MIMES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif'
+]);
+const ALLOWED_IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif']);
+const MAX_UPLOAD_IMAGE_BYTES = 15 * 1024 * 1024;
+
 export async function uploadSpotImageFile(spotId: string, file: File): Promise<string> {
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const rawExt = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (file.type === 'image/svg+xml' || rawExt === 'svg') {
+    throw new Error('不支持上传 SVG 文件，请选择 JPG / PNG / WebP 图片');
+  }
+  if (file.type && !ALLOWED_IMAGE_MIMES.has(file.type)) {
+    throw new Error('仅支持 JPG / PNG / WebP / GIF / AVIF 格式图片');
+  }
+  if (file.size > MAX_UPLOAD_IMAGE_BYTES) {
+    throw new Error('图片体积超过 15MB 限制');
+  }
+  const ext = ALLOWED_IMAGE_EXTS.has(rawExt) ? rawExt : 'jpg';
   const safeSpotId = spotId.replace(/[^a-zA-Z0-9_-]/g, '_');
   const rand = Math.random().toString(36).slice(2, 7);
-  const filePath = `${safeSpotId}-${Date.now()}-${rand}.${ext || 'jpg'}`;
+  const filePath = `${safeSpotId}-${Date.now()}-${rand}.${ext}`;
 
   const { error: uploadError } = await supabase.storage
     .from('spot-images')

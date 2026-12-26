@@ -11,6 +11,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
 import com.chikachi.hasunosora.pilgrimage.model.RegionsFile
 import com.chikachi.hasunosora.pilgrimage.model.Spot
+import com.chikachi.hasunosora.pilgrimage.ui.SpotFocusStore
+import com.chikachi.hasunosora.pilgrimage.util.TokenCipher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -50,6 +52,7 @@ class PilgrimageRepository(private val context: Context) {
     private val googleAvatarKey = stringPreferencesKey("sb_google_avatar")
     private val accessTokenKey = stringPreferencesKey("sb_access_token")
     private val refreshTokenKey = stringPreferencesKey("sb_refresh_token")
+    private val pkceVerifierKey = stringPreferencesKey("sb_pkce_verifier")
     private val userIdKey = stringPreferencesKey("sb_user_id")
     private val userEmailKey = stringPreferencesKey("sb_user_email")
     private val localePrefKey = stringPreferencesKey("app_locale_pref")
@@ -102,16 +105,40 @@ class PilgrimageRepository(private val context: Context) {
     }
 
     val authSessionFlow: Flow<AuthSession?> = context.dataStore.data.map { prefs ->
-        val token = prefs[accessTokenKey]
-        val refresh = prefs[refreshTokenKey] ?: ""
+        val token = TokenCipher.decrypt(prefs[accessTokenKey] ?: "")
+        val refresh = TokenCipher.decrypt(prefs[refreshTokenKey] ?: "")
         val uid = prefs[userIdKey]
         val email = prefs[userEmailKey]
         val gAvatar = prefs[googleAvatarKey] ?: ""
-        if (!token.isNullOrBlank() && !uid.isNullOrBlank()) {
+        if (token.isNotBlank() && !uid.isNullOrBlank()) {
             AuthSession(uid, email ?: "", token, gAvatar, refresh)
         } else {
             null
         }
+    }
+
+    private fun decodeSampledBitmapFromUri(uri: Uri, maxDim: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, bounds)
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= maxDim || bounds.outHeight / (sample * 2) >= maxDim) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        return context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, opts)
+        }
+    }
+
+    suspend fun prepareGoogleLoginUrl(): String {
+        val (verifier, challenge) = supabase.generatePkcePair()
+        context.dataStore.edit { prefs ->
+            prefs[pkceVerifierKey] = TokenCipher.encrypt(verifier)
+        }
+        return supabase.googleLoginUrl(codeChallenge = challenge)
     }
 
     suspend fun toggleChecked(spotId: String) {
@@ -151,9 +178,7 @@ class PilgrimageRepository(private val context: Context) {
     suspend fun importAvatarFromUri(uri: Uri): Result<String> {
         val jpegBytes = withContext(Dispatchers.IO) {
             runCatching {
-                val raw = context.contentResolver.openInputStream(uri)?.use { stream ->
-                    BitmapFactory.decodeStream(stream)
-                } ?: error("无法读取所选图片")
+                val raw = decodeSampledBitmapFromUri(uri, 1024) ?: error("无法读取所选图片")
                 val side = min(raw.width, raw.height).coerceAtLeast(1)
                 val x = (raw.width - side) / 2
                 val y = (raw.height - side) / 2
@@ -204,8 +229,30 @@ class PilgrimageRepository(private val context: Context) {
     }
 
     suspend fun handleAuthCallback(uri: Uri?): Result<AuthSession> {
-        val (token, refreshToken) = supabase.extractAuthTokens(uri)
-            ?: return Result.failure(IllegalArgumentException("未检测到登录凭证"))
+        if (uri == null || uri.scheme != "hasunosora") {
+            return Result.failure(IllegalArgumentException("未检测到登录凭证"))
+        }
+        val errDesc = uri.getQueryParameter("error_description") ?: uri.getQueryParameter("error")
+        if (!errDesc.isNullOrBlank()) {
+            return Result.failure(IllegalStateException(errDesc))
+        }
+
+        val authCode = uri.getQueryParameter("code")?.takeIf { it.isNotBlank() }
+        val (token, refreshToken) = if (authCode != null) {
+            val prefs = context.dataStore.data.first()
+            val verifier = TokenCipher.decrypt(prefs[pkceVerifierKey] ?: "")
+            context.dataStore.edit { it.remove(pkceVerifierKey) }
+            if (verifier.isBlank()) {
+                return Result.failure(IllegalStateException("PKCE 校验状态已失效，请重新发起登录"))
+            }
+            val exchanged = supabase.exchangePkceCode(authCode, verifier)
+                .getOrElse { return Result.failure(it) }
+            exchanged.accessToken to exchanged.refreshToken
+        } else {
+            supabase.extractAuthTokens(uri)
+                ?: return Result.failure(IllegalArgumentException("未检测到登录凭证"))
+        }
+
         val userResult = supabase.fetchUser(token)
         val user = userResult.getOrElse { return Result.failure(it) }
         val googleAvatar = user.userMetadata?.avatarUrl ?: user.userMetadata?.picture ?: ""
@@ -214,8 +261,8 @@ class PilgrimageRepository(private val context: Context) {
         val session = AuthSession(user.id, user.email ?: "", token, googleAvatar, refreshToken)
 
         context.dataStore.edit { prefs ->
-            prefs[accessTokenKey] = session.accessToken
-            prefs[refreshTokenKey] = session.refreshToken
+            prefs[accessTokenKey] = TokenCipher.encrypt(session.accessToken)
+            prefs[refreshTokenKey] = TokenCipher.encrypt(session.refreshToken)
             prefs[userIdKey] = session.userId
             prefs[userEmailKey] = session.email
             prefs[googleAvatarKey] = googleAvatar
@@ -253,8 +300,8 @@ class PilgrimageRepository(private val context: Context) {
             refreshToken = refreshed.refreshToken.ifBlank { session.refreshToken }
         )
         context.dataStore.edit { prefs ->
-            prefs[accessTokenKey] = updated.accessToken
-            prefs[refreshTokenKey] = updated.refreshToken
+            prefs[accessTokenKey] = TokenCipher.encrypt(updated.accessToken)
+            prefs[refreshTokenKey] = TokenCipher.encrypt(updated.refreshToken)
         }
         return Result.success(updated)
     }
@@ -346,8 +393,9 @@ class PilgrimageRepository(private val context: Context) {
             localProf.nickname
         }
         val mergedHandle = remote?.handle?.takeIf { it.isNotBlank() } ?: localProf.handle
-        val mergedAvatar = remote?.avatarUrl?.takeIf { it.isNotBlank() }
-            ?: localProf.avatarUrl.takeIf { it.isNotBlank() }
+        val safeLocalAvatar = localProf.avatarUrl.takeIf { it.isNotBlank() && !it.startsWith("file://") }
+        val mergedAvatar = remote?.avatarUrl?.takeIf { it.isNotBlank() && !it.startsWith("file://") }
+            ?: safeLocalAvatar
             ?: session.googleAvatarUrl
 
         context.dataStore.edit { prefs ->
@@ -355,7 +403,7 @@ class PilgrimageRepository(private val context: Context) {
             prefs[favoriteIdsKey] = mergedFavorites
             prefs[nicknameKey] = mergedNick
             prefs[handleKey] = mergedHandle
-            prefs[avatarUrlKey] = mergedAvatar
+            prefs[avatarUrlKey] = mergedAvatar.ifBlank { localProf.avatarUrl }
         }
 
         return supabase.pushCloudState(
@@ -376,11 +424,13 @@ class PilgrimageRepository(private val context: Context) {
         val checked = checkedIdsFlow.first()
         val favs = favoriteIdsFlow.first()
         val prof = profileFlow.first()
+        val safeAvatar = prof.avatarUrl.takeIf { it.isNotBlank() && !it.startsWith("file://") }
+            ?: session.googleAvatarUrl
         val state = CloudPilgrimageState(
             userId = session.userId,
             nickname = prof.nickname,
             handle = prof.handle,
-            avatarUrl = prof.avatarUrl.ifBlank { session.googleAvatarUrl },
+            avatarUrl = safeAvatar,
             checkedIds = checked.toList(),
             favoriteIds = favs.toList()
         )
@@ -404,9 +454,7 @@ class PilgrimageRepository(private val context: Context) {
         for (uri in uris) {
             val jpegBytes = withContext(Dispatchers.IO) {
                 runCatching {
-                    val raw = context.contentResolver.openInputStream(uri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream)
-                    } ?: error("无法读取所选图片")
+                    val raw = decodeSampledBitmapFromUri(uri, 1920) ?: error("无法读取所选图片")
                     val maxSide = 1920
                     val longest = maxOf(raw.width, raw.height).coerceAtLeast(1)
                     val scaled = if (longest > maxSide) {
@@ -459,12 +507,13 @@ class PilgrimageRepository(private val context: Context) {
         var session = ensureValidSession().getOrElse { return Result.failure(it) }
             ?: return Result.failure(IllegalStateException("请先登录管理员/协作者账号"))
 
-        var saveRes = supabase.saveGlobalSpotGallery(session.accessToken, spot.id, clean, session.userId, focusByUrl)
+        val mergedFocus = SpotFocusStore.byUrl + focusByUrl
+        var saveRes = supabase.saveGlobalSpotGallery(session.accessToken, spot.id, clean, session.userId, mergedFocus)
         if (saveRes.isFailure && saveRes.exceptionOrNull()?.message?.contains("(401)") == true) {
             val fresh = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
                 ?: return Result.failure(IllegalStateException("登录已过期，请重新登录"))
             session = fresh
-            saveRes = supabase.saveGlobalSpotGallery(session.accessToken, spot.id, clean, session.userId, focusByUrl)
+            saveRes = supabase.saveGlobalSpotGallery(session.accessToken, spot.id, clean, session.userId, mergedFocus)
         }
         saveRes.getOrElse { return Result.failure(it) }
 
@@ -697,7 +746,14 @@ class PilgrimageRepository(private val context: Context) {
         }
         if (res.isFailure) return res
         if (lat != null && lng != null) {
-            supabase.saveGlobalSpotCoord(session.accessToken, spotId, lat, lng, session.userId)
+            var coordRes = supabase.saveGlobalSpotCoord(session.accessToken, spotId, lat, lng, session.userId)
+            if (coordRes.isFailure && coordRes.exceptionOrNull()?.message?.contains("(401)") == true) {
+                val fresh = ensureValidSession(forceRefresh = true).getOrElse { return Result.failure(it) }
+                    ?: return Result.failure(IllegalStateException("登录已过期，请重新登录"))
+                session = fresh
+                coordRes = supabase.saveGlobalSpotCoord(session.accessToken, spotId, lat, lng, session.userId)
+            }
+            if (coordRes.isFailure) return coordRes
         }
         val prof = profileFlow.first()
         val displayName = nameZh?.takeIf { it.isNotBlank() } ?: nameJa?.takeIf { it.isNotBlank() } ?: spotId

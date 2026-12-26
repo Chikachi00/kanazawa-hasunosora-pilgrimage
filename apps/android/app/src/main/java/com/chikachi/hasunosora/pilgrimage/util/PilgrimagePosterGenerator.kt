@@ -119,8 +119,8 @@ object PilgrimagePosterGenerator {
 
         // Stats Card (3 columns)
         val totalSpots = allSpots.size.coerceAtLeast(1)
-        val checkedCount = checkedIds.size
-        val pct = ((checkedCount * 100f) / totalSpots).toInt()
+        val checkedCount = allSpots.count { checkedIds.contains(it.id) }
+        val pct = ((checkedCount * 100f) / totalSpots).toInt().coerceIn(0, 100)
         val unlockedCats = categories.count { cat ->
             allSpots.any { it.sourceTag == cat.id && checkedIds.contains(it.id) }
         }

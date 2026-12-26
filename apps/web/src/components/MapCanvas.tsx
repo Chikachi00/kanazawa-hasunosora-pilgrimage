@@ -343,13 +343,16 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       const props = feat.properties as { id: string; nameJa: string; nameZh: string };
       onHoverSpot(props.id);
       const coords = feat.geometry.coordinates as [number, number];
-      popup
-        .setLngLat(coords)
-        .setHTML(
-          `<div style="font-size:12px;font-weight:600;color:#1e293b;line-height:1.3;">${props.nameZh || props.nameJa}</div>` +
-            `<div style="font-size:10px;color:#64748b;margin-top:1px;">${props.nameJa}</div>`
-        )
-        .addTo(map);
+      const hoverWrap = document.createElement('div');
+      const titleEl = document.createElement('div');
+      titleEl.style.cssText = 'font-size:12px;font-weight:600;color:#1e293b;line-height:1.3;';
+      titleEl.textContent = props.nameZh || props.nameJa || '';
+      const subEl = document.createElement('div');
+      subEl.style.cssText = 'font-size:10px;color:#64748b;margin-top:1px;';
+      subEl.textContent = props.nameJa || '';
+      hoverWrap.appendChild(titleEl);
+      hoverWrap.appendChild(subEl);
+      popup.setLngLat(coords).setDOMContent(hoverWrap).addTo(map);
     });
 
     map.on('mouseleave', 'spots-circles', () => {
@@ -387,10 +390,13 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     });
 
     return () => {
+      if (bearingRaf) cancelAnimationFrame(bearingRaf);
       popup.remove();
       selectedPopupRef.current?.remove();
       pickedMarkerRef.current?.remove();
       draftCoordMarkerRef.current?.remove();
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -437,26 +443,95 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     const gmapsUrl = buildGoogleMapsSpotUrl(spot);
 
     const focusPos = spot.imageFocus || '50% 50%';
-    const mediaHtml = spot.image
-      ? `<img data-preview-spot="1" src="${spot.image.replace(/"/g, '&quot;')}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" style="width:100%;height:132px;object-fit:cover;object-position:${focusPos};display:block;cursor:zoom-in;background:${cat?.placeholderColor ?? '#8C706B'};" />`
-      : `<div style="width:100%;height:84px;background:${cat?.placeholderColor ?? '#8C706B'};display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;letter-spacing:0.5px;">${catLabel || 'Hasunosora'}</div>`;
+    const isSafeUrl = (url?: string): boolean => {
+      if (!url) return false;
+      const trimmed = url.trim();
+      return (
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('/') ||
+        trimmed.startsWith('./')
+      );
+    };
 
-    const html = `
-      <div style="width:248px;overflow:hidden;border-radius:10px;background:#fff;font-family:inherit;">
-        <div style="position:relative;">
-          ${mediaHtml}
-          <span style="pointer-events:none;position:absolute;top:6px;left:6px;background:${cat?.color ?? '#E11D48'};color:${badgeTextColor};font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;">${catLabel}</span>
-          ${spot.gallery && spot.gallery.length > 1 ? `<span style="pointer-events:none;position:absolute;bottom:6px;right:6px;background:rgba(15,23,42,0.68);color:#fff;font-size:9px;font-weight:600;padding:1px 6px;border-radius:6px;">1/${spot.gallery.length}</span>` : ''}
-        </div>
-        <div style="padding:8px 10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-            <div style="font-size:13px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${displayTitle.replace(/</g, '&lt;')}</div>
-            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="flex-shrink:0;color:#e11d48;font-size:11px;font-weight:600;text-decoration:none;">Map↗</a>
-          </div>
-          <div style="font-size:11px;color:#64748b;margin-top:2px;line-height:1.35;">${shortDesc.replace(/</g, '&lt;')}</div>
-        </div>
-      </div>
-    `;
+    const card = document.createElement('div');
+    card.style.cssText = 'width:248px;overflow:hidden;border-radius:10px;background:#fff;font-family:inherit;';
+
+    const mediaWrap = document.createElement('div');
+    mediaWrap.style.position = 'relative';
+
+    if (spot.image && isSafeUrl(spot.image)) {
+      const img = document.createElement('img');
+      img.setAttribute('data-preview-spot', '1');
+      img.src = spot.image;
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.style.cssText = 'width:100%;height:132px;object-fit:cover;display:block;cursor:zoom-in;';
+      img.style.objectPosition = focusPos;
+      img.style.background = cat?.placeholderColor ?? '#8C706B';
+      img.onerror = () => {
+        img.style.display = 'none';
+      };
+      img.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        onPreviewSpotImage(spot);
+      });
+      mediaWrap.appendChild(img);
+    } else {
+      const placeholder = document.createElement('div');
+      placeholder.style.cssText =
+        'width:100%;height:84px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;letter-spacing:0.5px;';
+      placeholder.style.background = cat?.placeholderColor ?? '#8C706B';
+      placeholder.textContent = catLabel || 'Hasunosora';
+      mediaWrap.appendChild(placeholder);
+    }
+
+    const catBadge = document.createElement('span');
+    catBadge.style.cssText =
+      'pointer-events:none;position:absolute;top:6px;left:6px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;';
+    catBadge.style.background = cat?.color ?? '#E11D48';
+    catBadge.style.color = badgeTextColor;
+    catBadge.textContent = catLabel;
+    mediaWrap.appendChild(catBadge);
+
+    if (spot.gallery && spot.gallery.length > 1) {
+      const countBadge = document.createElement('span');
+      countBadge.style.cssText =
+        'pointer-events:none;position:absolute;bottom:6px;right:6px;background:rgba(15,23,42,0.68);color:#fff;font-size:9px;font-weight:600;padding:1px 6px;border-radius:6px;';
+      countBadge.textContent = `1/${spot.gallery.length}`;
+      mediaWrap.appendChild(countBadge);
+    }
+
+    const body = document.createElement('div');
+    body.style.padding = '8px 10px';
+
+    const headerRow = document.createElement('div');
+    headerRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;';
+
+    const titleEl = document.createElement('div');
+    titleEl.style.cssText =
+      'font-size:13px;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    titleEl.textContent = displayTitle;
+
+    const mapLink = document.createElement('a');
+    mapLink.href = gmapsUrl;
+    mapLink.target = '_blank';
+    mapLink.rel = 'noopener noreferrer';
+    mapLink.style.cssText =
+      'flex-shrink:0;color:#e11d48;font-size:11px;font-weight:600;text-decoration:none;';
+    mapLink.textContent = 'Map↗';
+
+    headerRow.appendChild(titleEl);
+    headerRow.appendChild(mapLink);
+
+    const descEl = document.createElement('div');
+    descEl.style.cssText = 'font-size:11px;color:#64748b;margin-top:2px;line-height:1.35;';
+    descEl.textContent = shortDesc;
+
+    body.appendChild(headerRow);
+    body.appendChild(descEl);
+    card.appendChild(mediaWrap);
+    card.appendChild(body);
 
     if (!selectedPopupRef.current) {
       selectedPopupRef.current = new maplibregl.Popup({
@@ -468,15 +543,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       });
     }
 
-    selectedPopupRef.current.setLngLat([spot.lng, spot.lat]).setHTML(html).addTo(map);
-    const popupEl = selectedPopupRef.current.getElement();
-    const imgEl = popupEl?.querySelector('img[data-preview-spot="1"]');
-    if (imgEl) {
-      imgEl.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        onPreviewSpotImage(spot);
-      });
-    }
+    selectedPopupRef.current.setLngLat([spot.lng, spot.lat]).setDOMContent(card).addTo(map);
   }, [selectedSpotId, spots, categories, onPreviewSpotImage, locale, t]);
 
   // Render or clear the arbitrary picked coordinate marker

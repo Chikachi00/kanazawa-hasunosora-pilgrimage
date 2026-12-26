@@ -1,10 +1,26 @@
 {
-  "versionName": "1.1.12",
-  "versionCode": 28,
-  "releaseNotes": "双端定休速查自动排除已永久停业点位；已校准坐标点位直达 Google 精准落点；Android 收藏页补齐四语标题切换，双端附近巡礼点卡片新增「已停业」角标",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.12/hasutabi-v1.1.12.apk",
+  "versionName": "1.1.14",
+  "versionCode": 30,
+  "releaseNotes": "全栈安全与稳定性加固：Web 地图弹窗防 XSS 重构与分包提速；Android 端升级 OAuth PKCE + Keystore 加密存储、修复图库大内存 OOM、补齐 Google Maps 直唤声明、修复双端拼图水印分类与图库裁切焦点重置问题",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.14/hasutabi-v1.1.14.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.14",
+      "date": "2026-12-26",
+      "items": [
+        "安全加固：Web 端地图弹窗改为原生 DOM 构建彻底消除 XSS 风险并禁止 SVG 上传；Android 端升级 Google OAuth PKCE 校验、Keystore AES-256-GCM 加密存储 Token、关闭 allowBackup 并移除硬编码签名回退密码",
+        "稳定性与内存优化：Android 图片缓存改为按字节上限管理防止相册连翻 OOM，新增相册/上传两段式降采样、修复 MapView 双重销毁与 MediaStore 写入异常残留",
+        "跨端 Bug 修复：Android 11+ 补齐 Google Maps 直唤声明、解除底部网格 60 条截断、修复保存图库覆盖裁切焦点/图注及未登录本地头像同步问题；双端修复圣地对比拼图水印分类判断与打卡百分比超 100% 问题；Web 端引入 Vendor 分包提速"
+      ]
+    },
+    {
+      "version": "v1.1.13",
+      "date": "2026-12-26",
+      "items": [
+        "修复 Android 与 Web 端跳转 Google 地图时新增点位与校准坐标点位只落纯经纬度大头针的问题，改为以精准坐标为中心按店名直达店铺/POI 主页"
+      ]
+    },
     {
       "version": "v1.1.12",
       "date": "2026-12-26",

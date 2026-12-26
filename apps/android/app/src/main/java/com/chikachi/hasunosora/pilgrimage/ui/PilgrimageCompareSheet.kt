@@ -167,14 +167,15 @@ private fun clampCropTransform(
 }
 
 private fun spotCategoryLabel(sourceTag: String): String = when (sourceTag) {
-    "activity_record" -> "活动记录"
-    "junbi_hasu" -> "准备莲"
+    "activity", "activity_record" -> "活动记录"
+    "prep", "junbi_hasu" -> "准备莲"
     "card" -> "卡面"
-    "comic_illustration" -> "插画漫画"
-    "pv_mv" -> "PV / MV"
-    "with_meets" -> "With×Meets"
+    "art", "comic_illustration" -> "插画漫画"
+    "video", "pv_mv" -> "PV / MV"
+    "wxm", "with_meets" -> "With×Meets"
     "seiyuu" -> "声优探店"
-    "collab_venue" -> "联动场地"
+    "collab", "collab_venue" -> "联动场地"
+    "other" -> "其他圣地"
     else -> "莲之空圣地"
 }
 
@@ -184,27 +185,55 @@ private fun formatCoords(lat: Double, lng: Double): String {
     return String.format(Locale.US, "%.4f°%s · %.4f°%s", abs(lat), latDir, abs(lng), lngDir)
 }
 
-private suspend fun loadBitmapFromUrl(urlStr: String): Bitmap? = withContext(Dispatchers.IO) {
+private suspend fun loadBitmapFromUrl(urlStr: String, maxDim: Int = 1800): Bitmap? = withContext(Dispatchers.IO) {
     runCatching {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = true
             connectTimeout = 10000
             readTimeout = 12000
             setRequestProperty("User-Agent", "Hasutabi/1.1")
         }
-        conn.inputStream.use { BitmapFactory.decodeStream(it) }
+        val bytes = try {
+            if (conn.responseCode !in 200..299) return@runCatching null
+            conn.inputStream.use { it.readBytes() }
+        } finally {
+            conn.disconnect()
+        }
+        if (bytes.isEmpty()) return@runCatching null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= maxDim || bounds.outHeight / (sample * 2) >= maxDim) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
     }.getOrNull()
 }
 
 private suspend fun loadBitmapFromUri(context: Context, uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
     runCatching {
+        val maxDim = 1800
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { stream ->
-            val raw = BitmapFactory.decodeStream(stream) ?: return@use null
-            val maxDim = 1800
-            if (raw.width <= maxDim && raw.height <= maxDim) raw
-            else {
-                val scale = maxDim.toFloat() / maxOf(raw.width, raw.height)
-                Bitmap.createScaledBitmap(raw, (raw.width * scale).toInt(), (raw.height * scale).toInt(), true)
-            }
+            BitmapFactory.decodeStream(stream, null, bounds)
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= maxDim || bounds.outHeight / (sample * 2) >= maxDim) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val raw = context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, opts)
+        } ?: return@runCatching null
+        if (raw.width <= maxDim && raw.height <= maxDim) {
+            raw
+        } else {
+            val scale = maxDim.toFloat() / maxOf(raw.width, raw.height)
+            val scaled = Bitmap.createScaledBitmap(raw, (raw.width * scale).toInt(), (raw.height * scale).toInt(), true)
+            if (scaled !== raw) raw.recycle()
+            scaled
         }
     }.getOrNull()
 }
@@ -816,7 +845,7 @@ fun PilgrimageCompareSheet(
         }
     }
 
-    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCameraUri by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Uri?>(null) }
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->

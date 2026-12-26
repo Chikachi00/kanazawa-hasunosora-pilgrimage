@@ -233,21 +233,28 @@ fun MapViewContainer(
     latestSpotsState[0] = spots
 
     DisposableEffect(lifecycleOwner, mapView) {
+        var destroyed = false
+        val safeDestroy = {
+            if (!destroyed) {
+                destroyed = true
+                controller.map = null
+                mapView.onDestroy()
+            }
+        }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> mapView.onStart()
                 Lifecycle.Event.ON_RESUME -> mapView.onResume()
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
                 Lifecycle.Event.ON_STOP -> mapView.onStop()
-                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
+                Lifecycle.Event.ON_DESTROY -> safeDestroy()
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            controller.map = null
-            mapView.onDestroy()
+            safeDestroy()
         }
     }
 

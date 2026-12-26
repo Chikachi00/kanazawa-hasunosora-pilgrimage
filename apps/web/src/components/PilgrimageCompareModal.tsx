@@ -51,22 +51,30 @@ function clampTransform(
 
 function spotCategoryLabel(sourceTag: string): string {
   switch (sourceTag) {
+    case 'activity':
     case 'activity_record':
       return '活动记录';
+    case 'prep':
     case 'junbi_hasu':
       return '准备莲';
     case 'card':
       return '卡面';
+    case 'art':
     case 'comic_illustration':
       return '插画漫画';
+    case 'video':
     case 'pv_mv':
       return 'PV / MV';
+    case 'wxm':
     case 'with_meets':
       return 'With×Meets';
     case 'seiyuu':
       return '声优探店';
+    case 'collab':
     case 'collab_venue':
       return '联动场地';
+    case 'other':
+      return '其他圣地';
     default:
       return '莲之空圣地';
   }

@@ -1276,7 +1276,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    items(sheetSpots.take(60), key = { it.id }) { spot ->
+                                    items(sheetSpots, key = { it.id }) { spot ->
                                         val cat = categoryMap[spot.sourceTag]
                                         val placeEmoji = PLACE_TYPE_EMOJIS[spot.placeType]?.second ?: "📍"
                                         val isChecked = checkedIds.contains(spot.id)
@@ -1736,8 +1736,10 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 },
                 onGoogleLogin = {
-                    val url = repository.supabase.googleLoginUrl()
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    scope.launch {
+                        val url = repository.prepareGoogleLoginUrl()
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }
                 },
                 onEmailMagicLink = { email ->
                     scope.launch {

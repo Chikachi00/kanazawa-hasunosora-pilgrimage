@@ -111,8 +111,8 @@ function renderWebPosterDataUrl(
 
   // Stats card
   const totalSpots = Math.max(1, spots.length);
-  const checkedCount = checkedIds.size;
-  const pct = Math.round((checkedCount / totalSpots) * 100);
+  const checkedCount = spots.filter((s) => checkedIds.has(s.id)).length;
+  const pct = Math.min(100, Math.round((checkedCount / totalSpots) * 100));
   const unlockedCats = categories.filter((c) =>
     spots.some((s) => s.sourceTag === c.id && checkedIds.has(s.id))
   ).length;

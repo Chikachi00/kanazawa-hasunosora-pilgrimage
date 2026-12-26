@@ -459,7 +459,7 @@ export function AuthModal({
                 <input
                   ref={avatarFileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];

@@ -291,8 +291,18 @@ fun ProfileTabScreen(
                     val f = File(effectiveAvatarUrl.removePrefix("file://"))
                     if (f.exists()) BitmapFactory.decodeFile(f.absolutePath)?.asImageBitmap() else null
                 } else {
-                    URL(effectiveAvatarUrl).openStream().use { stream ->
-                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                    val conn = (URL(effectiveAvatarUrl).openConnection() as java.net.HttpURLConnection).apply {
+                        instanceFollowRedirects = true
+                        connectTimeout = 8000
+                        readTimeout = 10000
+                    }
+                    try {
+                        if (conn.responseCode !in 200..299) null
+                        else conn.inputStream.use { stream ->
+                            BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                        }
+                    } finally {
+                        conn.disconnect()
                     }
                 }
             }.getOrNull()
@@ -306,7 +316,8 @@ fun ProfileTabScreen(
     }
 
     val totalProgress = remember(allSpots, checkedIds) {
-        if (allSpots.isEmpty()) 0f else checkedIds.size.toFloat() / allSpots.size
+        if (allSpots.isEmpty()) 0f
+        else (allSpots.count { checkedIds.contains(it.id) }.toFloat() / allSpots.size).coerceIn(0f, 1f)
     }
 
     val todayCode = remember {

@@ -51,8 +51,18 @@ private fun parseFocusXY(focus: String): Pair<Float, Float> {
 }
 
 object RemoteImageCache {
-    private val thumbCache = object : LruCache<String, ImageBitmap>(120) {}
-    private val hdCache = object : LruCache<String, ImageBitmap>(24) {}
+    // Byte-budgeted LruCache (in KB) to prevent OOM crashes when browsing HD galleries.
+    private val maxHeapKb = (Runtime.getRuntime().maxMemory() / 1024L).toInt().coerceAtLeast(64 * 1024)
+    private val thumbCache = object : LruCache<String, ImageBitmap>((maxHeapKb / 12).coerceIn(8 * 1024, 24 * 1024)) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int {
+            return ((value.width.toLong() * value.height.toLong() * 4L) / 1024L).toInt().coerceAtLeast(1)
+        }
+    }
+    private val hdCache = object : LruCache<String, ImageBitmap>((maxHeapKb / 10).coerceIn(16 * 1024, 48 * 1024)) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int {
+            return ((value.width.toLong() * value.height.toLong() * 4L) / 1024L).toInt().coerceAtLeast(1)
+        }
+    }
 
     fun get(url: String, maxDim: Int): ImageBitmap? {
         return if (maxDim > 600) hdCache.get("$url@$maxDim") else thumbCache.get("$url@$maxDim")
@@ -132,14 +142,19 @@ object RemoteImageCache {
             }
             val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                 ?: error("无法写入系统相册")
-            resolver.openOutputStream(uri)?.use { out ->
-                out.write(bytes)
-            } ?: error("无法打开相册输出流")
+            try {
+                resolver.openOutputStream(uri)?.use { out ->
+                    out.write(bytes)
+                } ?: error("无法打开相册输出流")
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                values.clear()
-                values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                }
+            } catch (e: Throwable) {
+                runCatching { resolver.delete(uri, null, null) }
+                throw e
             }
             fileName
         }
