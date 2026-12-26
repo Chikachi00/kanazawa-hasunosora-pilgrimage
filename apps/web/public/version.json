@@ -1,10 +1,18 @@
 {
-  "versionName": "1.1.15",
-  "versionCode": 31,
-  "releaseNotes": "修复 Android 端编辑自定义新增点位资料（未改动坐标时）误传 lat/lng 为 null 导致 PostgreSQL 23502 报错的问题",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.15/hasutabi-v1.1.15.apk",
+  "versionName": "1.1.16",
+  "versionCode": 32,
+  "releaseNotes": "Android 新增云端点位与修改记录的本地离线自动缓存：有网时并发极速拉取并自动落盘，彻底断网重开 App 也能秒级显示所有新加的自定义点位、最新坐标与资料；同时提速冷启动加载",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.16/hasutabi-v1.1.16.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.16",
+      "date": "2026-12-26",
+      "items": [
+        "Android 新增云端点位本地离线缓存（自动保存新增点位、坐标校准、资料编辑、图库与焦点），彻底断网重开 App 也能完整查看最新点位并叠加在离线底图上",
+        "启动阶段 5 路云端拉取改为并发加载，冷启动刷新速度显著提升"
+      ]
+    },
     {
       "version": "v1.1.15",
       "date": "2026-12-26",

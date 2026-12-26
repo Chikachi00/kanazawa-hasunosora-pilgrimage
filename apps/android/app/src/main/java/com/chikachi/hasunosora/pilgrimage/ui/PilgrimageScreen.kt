@@ -177,6 +177,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URL
@@ -280,6 +282,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var globalCoordOverrides by remember { mutableStateOf<Map<String, Pair<Double, Double>>>(emptyMap()) }
     var globalMetaOverrides by remember { mutableStateOf<Map<String, com.chikachi.hasunosora.pilgrimage.data.SpotMetaOverrideRow>>(emptyMap()) }
     var customSpots by remember { mutableStateOf<List<Spot>>(emptyList()) }
+    var cloudCacheHydrated by remember { mutableStateOf(false) }
     var adminRole by remember { mutableStateOf<String?>(null) }
     var collabRequestStatus by remember { mutableStateOf<String?>(null) }
     var uploadingAvatar by remember { mutableStateOf(false) }
@@ -299,29 +302,72 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     }
 
     LaunchedEffect(Unit) {
-        repository.supabase.fetchGlobalSpotMedia().onSuccess { overrides ->
-            if (overrides.isNotEmpty()) globalMediaOverrides = overrides
-        }
-        repository.supabase.fetchGlobalSpotCoords().onSuccess { coords ->
-            if (coords.isNotEmpty()) globalCoordOverrides = coords
-        }
-        repository.supabase.fetchGlobalSpotMeta().onSuccess { metas ->
-            if (metas.isNotEmpty()) globalMetaOverrides = metas
-        }
-        repository.supabase.fetchCustomSpots().onSuccess { added ->
-            customSpots = added
-        }
-        // Silent non-blocking update check on startup
-        repository.supabase.checkLatestAppVersion().onSuccess { remote ->
-            val hasNew = if (remote.versionCode > 0) {
-                remote.versionCode > installedVersionCode
-            } else {
-                remote.versionName.trim() != installedVersionName.trim()
+        // 1. Instantly hydrate from local disk cache so newly added spots & edits work 100% offline
+        repository.loadCloudSpotsCache()?.let { cached ->
+            if (cached.mediaOverrides.isNotEmpty()) globalMediaOverrides = cached.mediaOverrides
+            if (cached.coordOverrides.isNotEmpty()) {
+                globalCoordOverrides = cached.coordOverrides.mapValues { (_, c) -> c.lat to c.lng }
             }
-            if (hasNew) {
-                availableUpdateDialog = remote
+            if (cached.metaOverrides.isNotEmpty()) globalMetaOverrides = cached.metaOverrides
+            if (cached.customSpots.isNotEmpty()) customSpots = cached.customSpots
+            if (cached.focusByUrl.isNotEmpty()) SpotFocusStore.merge(cached.focusByUrl)
+        }
+        cloudCacheHydrated = true
+
+        // 2. Refresh latest cloud spots & overrides in parallel when online
+        coroutineScope {
+            val mediaDeferred = async { repository.supabase.fetchGlobalSpotMedia() }
+            val coordsDeferred = async { repository.supabase.fetchGlobalSpotCoords() }
+            val metaDeferred = async { repository.supabase.fetchGlobalSpotMeta() }
+            val customDeferred = async { repository.supabase.fetchCustomSpots() }
+            val versionDeferred = async { repository.supabase.checkLatestAppVersion() }
+
+            mediaDeferred.await().onSuccess { overrides ->
+                if (overrides.isNotEmpty()) globalMediaOverrides = overrides
+            }
+            coordsDeferred.await().onSuccess { coords ->
+                if (coords.isNotEmpty()) globalCoordOverrides = coords
+            }
+            metaDeferred.await().onSuccess { metas ->
+                if (metas.isNotEmpty()) globalMetaOverrides = metas
+            }
+            customDeferred.await().onSuccess { added ->
+                customSpots = added
+            }
+            // Silent non-blocking update check on startup
+            versionDeferred.await().onSuccess { remote ->
+                val hasNew = if (remote.versionCode > 0) {
+                    remote.versionCode > installedVersionCode
+                } else {
+                    remote.versionName.trim() != installedVersionName.trim()
+                }
+                if (hasNew) {
+                    availableUpdateDialog = remote
+                }
             }
         }
+    }
+
+    // Automatically persist latest cloud spots & overrides to disk whenever they change
+    LaunchedEffect(
+        cloudCacheHydrated,
+        customSpots,
+        globalMediaOverrides,
+        globalCoordOverrides,
+        globalMetaOverrides,
+        SpotFocusStore.byUrl
+    ) {
+        if (!cloudCacheHydrated) return@LaunchedEffect
+        if (customSpots.isEmpty() && globalMediaOverrides.isEmpty() && globalCoordOverrides.isEmpty() && globalMetaOverrides.isEmpty()) {
+            return@LaunchedEffect
+        }
+        repository.saveCloudSpotsCache(
+            customSpots = customSpots,
+            mediaOverrides = globalMediaOverrides,
+            coordOverrides = globalCoordOverrides,
+            metaOverrides = globalMetaOverrides,
+            focusByUrl = SpotFocusStore.byUrl
+        )
     }
     LaunchedEffect(authSession?.userId, authSession?.email) {
         val session = authSession

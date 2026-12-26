@@ -18,12 +18,30 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.math.min
 
 private val Context.dataStore by preferencesDataStore(name = "hasunosora_pilgrimage")
+
+@Serializable
+data class CachedCoord(
+    val lat: Double,
+    val lng: Double
+)
+
+@Serializable
+data class CloudSpotsOfflineCache(
+    val customSpots: List<Spot> = emptyList(),
+    val mediaOverrides: Map<String, List<String>> = emptyMap(),
+    val coordOverrides: Map<String, CachedCoord> = emptyMap(),
+    val metaOverrides: Map<String, SpotMetaOverrideRow> = emptyMap(),
+    val focusByUrl: Map<String, String> = emptyMap(),
+    val savedAtEpochMs: Long = 0L
+)
 
 data class AuthSession(
     val userId: String,
@@ -58,6 +76,43 @@ class PilgrimageRepository(private val context: Context) {
     private val localePrefKey = stringPreferencesKey("app_locale_pref")
     private val cachedAdminRoleKey = stringPreferencesKey("cached_admin_role")
     private val cachedAdminRoleUidKey = stringPreferencesKey("cached_admin_role_uid")
+    private val cloudSpotsCacheFile: File
+        get() = File(context.filesDir, "cloud_spots_cache_v1.json")
+
+    suspend fun loadCloudSpotsCache(): CloudSpotsOfflineCache? = withContext(Dispatchers.IO) {
+        runCatching {
+            val file = cloudSpotsCacheFile
+            if (!file.exists() || file.length() == 0L) return@runCatching null
+            json.decodeFromString<CloudSpotsOfflineCache>(file.readText(Charsets.UTF_8))
+        }.getOrNull()
+    }
+
+    suspend fun saveCloudSpotsCache(
+        customSpots: List<Spot>,
+        mediaOverrides: Map<String, List<String>>,
+        coordOverrides: Map<String, Pair<Double, Double>>,
+        metaOverrides: Map<String, SpotMetaOverrideRow>,
+        focusByUrl: Map<String, String>
+    ) = withContext(Dispatchers.IO) {
+        runCatching {
+            val snapshot = CloudSpotsOfflineCache(
+                customSpots = customSpots,
+                mediaOverrides = mediaOverrides,
+                coordOverrides = coordOverrides.mapValues { (_, pair) -> CachedCoord(pair.first, pair.second) },
+                metaOverrides = metaOverrides,
+                focusByUrl = focusByUrl,
+                savedAtEpochMs = System.currentTimeMillis()
+            )
+            val encoded = json.encodeToString(snapshot)
+            val target = cloudSpotsCacheFile
+            val tmp = File(context.filesDir, "cloud_spots_cache_v1.json.tmp")
+            tmp.writeText(encoded, Charsets.UTF_8)
+            if (!tmp.renameTo(target)) {
+                target.writeText(encoded, Charsets.UTF_8)
+                tmp.delete()
+            }
+        }
+    }
 
     fun loadSpots(): List<Spot> {
         val raw = context.assets.open("data/hasunosora.json").bufferedReader().use { it.readText() }
