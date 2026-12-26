@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LocateFixed, Layers, Plus, Minus, Compass } from 'lucide-react';
+import { LocateFixed, Layers, Plus, Minus, Compass, CheckCircle2, AlertCircle } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import type {
   CategoryConfig,
@@ -62,7 +62,7 @@ const PROFILE_KEY = 'hasunosora_pilgrimage_profile_v1';
 const LAST_USER_ID_KEY = 'hasunosora_pilgrimage_last_uid_v1';
 
 export default function App() {
-  const { t, switching } = useI18n();
+  const { locale, t, switching } = useI18n();
   const mapRef = useRef<MapCanvasHandle | null>(null);
 
   const [spots, setSpots] = useState<Spot[]>([]);
@@ -141,6 +141,19 @@ export default function App() {
   const [coordPickMode, setCoordPickMode] = useState(false);
   const [draftCoord, setDraftCoord] = useState<{ lat: number; lng: number } | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [syncToast, setSyncToast] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const syncToastTimerRef = useRef<number | null>(null);
+
+  const showSyncToast = useCallback((kind: 'success' | 'error', text: string) => {
+    setSyncToast({ kind, text });
+    if (syncToastTimerRef.current) {
+      window.clearTimeout(syncToastTimerRef.current);
+    }
+    syncToastTimerRef.current = window.setTimeout(() => {
+      setSyncToast(null);
+      syncToastTimerRef.current = null;
+    }, 2800);
+  }, []);
   const [profile, setProfile] = useState<UserProfile>(() => {
     try {
       const saved = localStorage.getItem(PROFILE_KEY);
@@ -207,12 +220,13 @@ export default function App() {
         updated_at: new Date().toISOString()
       });
       setSyncStatus(error ? 'error' : 'synced');
+      return !error;
     },
     []
   );
 
   const syncWithCloud = useCallback(
-    async (targetUser: User) => {
+    async (targetUser: User, showFeedback = false) => {
       setSyncStatus('syncing');
       const { data, error } = await supabase
         .from('pilgrimage_user_state')
@@ -222,6 +236,17 @@ export default function App() {
 
       if (error) {
         setSyncStatus('error');
+        if (showFeedback) {
+          const failMsg =
+            locale === 'ja'
+              ? 'クラウド同期に失敗しました'
+              : locale === 'en'
+                ? 'Cloud sync failed, please retry'
+                : locale === 'ko'
+                  ? '클라우드 동기화 실패, 다시 시도해 주세요'
+                  : '云端同步失败，请检查网络后重试';
+          showSyncToast('error', failMsg);
+        }
         return;
       }
 
@@ -283,9 +308,40 @@ export default function App() {
         // ignore
       }
 
-      await pushCloudState(targetUser, mergedChecked, mergedFavorites, mergedImages, mergedProfile);
+      const ok = await pushCloudState(
+        targetUser,
+        mergedChecked,
+        mergedFavorites,
+        mergedImages,
+        mergedProfile
+      );
+      if (showFeedback) {
+        if (ok) {
+          const c = mergedChecked.size;
+          const f = mergedFavorites.size;
+          const okMsg =
+            locale === 'ja'
+              ? `クラウド同期完了 · 訪問 ${c} · 行きたい ${f}`
+              : locale === 'en'
+                ? `Cloud synced · ${c} visited · ${f} wishlist`
+                : locale === 'ko'
+                  ? `클라우드 동기화 완료 · 방문 ${c} · 가고 싶음 ${f}`
+                  : `云端同步成功 · 打卡 ${c} · 想去 ${f}`;
+          showSyncToast('success', okMsg);
+        } else {
+          const failMsg =
+            locale === 'ja'
+              ? 'クラウド同期に失敗しました'
+              : locale === 'en'
+                ? 'Cloud sync failed, please retry'
+                : locale === 'ko'
+                  ? '클라우드 동기화 실패, 다시 시도해 주세요'
+                  : '云端同步失败，请检查网络后重试';
+          showSyncToast('error', failMsg);
+        }
+      }
     },
-    [checkedIds, favoriteIds, customImages, pushCloudState]
+    [checkedIds, favoriteIds, customImages, pushCloudState, locale, showSyncToast]
   );
 
   const handleSaveProfile = (nextProfile: UserProfile) => {
@@ -1460,7 +1516,7 @@ export default function App() {
           isAdmin={isAdmin}
           syncStatus={syncStatus}
           onSyncNow={() => {
-            if (user) void syncWithCloud(user);
+            if (user) void syncWithCloud(user, true);
           }}
           onOpenAuth={() => setAuthModalOpen(true)}
           onSignOut={() => {
@@ -1505,7 +1561,7 @@ export default function App() {
           favoriteCount={favoriteIds.size}
           onSaveProfile={handleSaveProfile}
           onSyncNow={() => {
-            if (user) syncWithCloud(user);
+            if (user) void syncWithCloud(user, true);
           }}
           onOpenTeamManager={() => {
             setAdminModalTab('team');
@@ -1513,6 +1569,25 @@ export default function App() {
           }}
           onClose={() => setAuthModalOpen(false)}
         />
+      )}
+
+      {/* Floating Cloud Sync Feedback Toast (Desktop & Mobile Web) */}
+      {syncToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 z-[90] flex justify-center px-4"
+          style={{ top: 'calc(18px + env(safe-area-inset-top, 0px))' }}
+        >
+          <div className="animate-panel-enter inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900/95 text-white text-xs font-semibold shadow-[0_12px_32px_rgba(15,23,42,0.28)] border border-white/10">
+            {syncToast.kind === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            )}
+            <span>{syncToast.text}</span>
+          </div>
+        </div>
       )}
     </div>
   );
