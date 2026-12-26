@@ -83,9 +83,17 @@ const DrawerSpotGrid = memo(function DrawerSpotGrid({
   emptyText,
   onSelect
 }: DrawerSpotGridProps) {
+  const tapRef = useRef<{ id: string; x: number; y: number; firedAt: number }>({
+    id: '',
+    x: 0,
+    y: 0,
+    firedAt: 0
+  });
+
   if (spots.length === 0) {
     return <div className="py-10 text-center text-xs text-slate-400">{emptyText}</div>;
   }
+
   return (
     <div className="grid grid-cols-3 gap-1.5">
       {spots.map((spot) => {
@@ -100,8 +108,31 @@ const DrawerSpotGrid = memo(function DrawerSpotGrid({
           <button
             key={spot.id}
             type="button"
-            onClick={() => onSelect(spot)}
-            className={`relative aspect-[4/3] rounded-[11px] overflow-hidden text-left cursor-pointer border active:scale-95 transition-transform ${
+            onPointerDown={(e) => {
+              if (e.pointerType === 'mouse' && e.button !== 0) return;
+              tapRef.current.id = spot.id;
+              tapRef.current.x = e.clientX;
+              tapRef.current.y = e.clientY;
+            }}
+            onPointerCancel={() => {
+              tapRef.current.id = '';
+            }}
+            onPointerUp={(e) => {
+              if (e.pointerType === 'mouse') return;
+              if (tapRef.current.id !== spot.id) return;
+              const dist = Math.hypot(e.clientX - tapRef.current.x, e.clientY - tapRef.current.y);
+              tapRef.current.id = '';
+              if (dist < 14) {
+                tapRef.current.firedAt = performance.now();
+                onSelect(spot);
+              }
+            }}
+            onClick={() => {
+              // Avoid double-firing right after touch pointerup already selected the spot
+              if (performance.now() - tapRef.current.firedAt < 400) return;
+              onSelect(spot);
+            }}
+            className={`relative aspect-[4/3] rounded-[11px] overflow-hidden text-left cursor-pointer touch-manipulation border active:scale-95 transition-transform ${
               isSelected ? 'border-rose-500 ring-2 ring-rose-400/50' : 'border-slate-200/70'
             }`}
             style={{ backgroundColor: cat?.placeholderColor ?? '#64748b' }}
@@ -695,6 +726,11 @@ export function MobileMapChrome({
       >
         <div
           ref={sheetRef}
+          onTransitionEnd={(e) => {
+            if (e.target === sheetRef.current && e.propertyName === 'transform') {
+              sheetRef.current.style.transition = 'none';
+            }
+          }}
           className="pointer-events-auto mx-auto max-w-[480px] bg-white rounded-t-[26px] shadow-[0_-2px_12px_rgba(15,23,42,0.08)] border-t border-slate-200/70 will-change-transform flex flex-col"
           style={{
             height: `${maxOpenPx + 148}px`,
@@ -772,6 +808,17 @@ export function MobileMapChrome({
 
           {/* Memoized, content-visibility-free 3-column thumbnail grid (zero decode stalls on drag!) */}
           <div
+            onPointerDownCapture={() => {
+              // If the user taps a card while the drawer's CSS ease-out tail is still settling,
+              // immediately lock the sheet at its target Y so Chrome never suppresses the first tap.
+              const el = sheetRef.current;
+              const st = physRef.current;
+              if (el && !st.dragging && el.style.transition && el.style.transition !== 'none') {
+                const targetTranslateY = maxOpenPx - st.target;
+                el.style.transition = 'none';
+                el.style.transform = `translate3d(0, ${targetTranslateY.toFixed(1)}px, 0)`;
+              }
+            }}
             onScroll={(e) => {
               const el = e.currentTarget;
               if (
