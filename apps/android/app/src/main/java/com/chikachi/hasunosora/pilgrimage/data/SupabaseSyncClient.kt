@@ -9,6 +9,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -1320,27 +1323,34 @@ class SupabaseSyncClient {
                 connectTimeout = 10000
                 readTimeout = 10000
             }
-            val cleanZh = nameZh?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.takeIf { it.isNotBlank() }
-            val cleanJa = nameJa?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.takeIf { it.isNotBlank() }
-            val body = json.encodeToString(
-                CustomSpotMetaPatch(
-                    nameZh = cleanZh,
-                    nameJa = cleanJa,
-                    sourceTag = sourceTag?.takeIf { it.isNotBlank() },
-                    regionId = regionId?.takeIf { it.isNotBlank() },
-                    lat = lat,
-                    lng = lng,
-                    description = description.trim(),
-                    hours = hours?.trim() ?: "",
-                    closedDays = closedDays,
-                    status = status?.takeIf { it.isNotBlank() }
-                )
-            )
-            conn.outputStream.use { it.write(body.toByteArray()) }
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                val err = conn.errorStream?.bufferedReader()?.readText()?.take(140) ?: "HTTP $code"
-                error("更新点位资料失败 ($code): $err")
+            try {
+                val cleanZh = nameZh?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.takeIf { it.isNotBlank() }
+                val cleanJa = nameJa?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.takeIf { it.isNotBlank() }
+                val patchObj = buildJsonObject {
+                    if (cleanZh != null) put("name_zh", JsonPrimitive(cleanZh))
+                    if (cleanJa != null) put("name_ja", JsonPrimitive(cleanJa))
+                    sourceTag?.takeIf { it.isNotBlank() }?.let { put("source_tag", JsonPrimitive(it)) }
+                    regionId?.takeIf { it.isNotBlank() }?.let { put("region_id", JsonPrimitive(it)) }
+                    if (lat != null && lng != null) {
+                        put("lat", JsonPrimitive(lat))
+                        put("lng", JsonPrimitive(lng))
+                    }
+                    put("description", JsonPrimitive(description.trim()))
+                    put("hours", JsonPrimitive(hours?.trim() ?: ""))
+                    if (closedDays != null) {
+                        put("closed_days", JsonArray(closedDays.map { JsonPrimitive(it) }))
+                    }
+                    status?.takeIf { it.isNotBlank() }?.let { put("status", JsonPrimitive(it)) }
+                }
+                val body = patchObj.toString()
+                conn.outputStream.use { it.write(body.toByteArray()) }
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    val err = conn.errorStream?.bufferedReader()?.use { it.readText() }?.take(140) ?: "HTTP $code"
+                    error("更新点位资料失败 ($code): $err")
+                }
+            } finally {
+                conn.disconnect()
             }
         }
     }

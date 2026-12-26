@@ -1,10 +1,17 @@
 {
-  "versionName": "1.1.14",
-  "versionCode": 30,
-  "releaseNotes": "全栈安全与稳定性加固：Web 地图弹窗防 XSS 重构与分包提速；Android 端升级 OAuth PKCE + Keystore 加密存储、修复图库大内存 OOM、补齐 Google Maps 直唤声明、修复双端拼图水印分类与图库裁切焦点重置问题",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.14/hasutabi-v1.1.14.apk",
+  "versionName": "1.1.15",
+  "versionCode": 31,
+  "releaseNotes": "修复 Android 端编辑自定义新增点位资料（未改动坐标时）误传 lat/lng 为 null 导致 PostgreSQL 23502 报错的问题",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.15/hasutabi-v1.1.15.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.15",
+      "date": "2026-12-26",
+      "items": [
+        "修复 Android 端编辑自定义新增点位资料（未修改经纬度时）将 lat/lng 序列化为 null 触发 400 (23502) 保存失败的问题，改为仅提交实际变更的非空字段"
+      ]
+    },
     {
       "version": "v1.1.14",
       "date": "2026-12-26",
