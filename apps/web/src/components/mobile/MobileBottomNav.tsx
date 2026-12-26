@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Map as MapIcon, Heart, User } from 'lucide-react';
 import { useI18n } from '../../i18n/LocaleContext';
 import { getMobileStrings } from './mobileStrings';
@@ -23,6 +24,12 @@ export function MobileBottomNav({
 }: MobileBottomNavProps) {
   const { locale } = useI18n();
   const ms = getMobileStrings(locale);
+  const tapRef = useRef<{ id: MobileTabId | null; x: number; y: number; firedAt: number }>({
+    id: null,
+    x: 0,
+    y: 0,
+    firedAt: 0
+  });
 
   const activeIndex = Math.max(
     0,
@@ -57,9 +64,31 @@ export function MobileBottomNav({
             <button
               key={id}
               type="button"
-              onClick={() => onSelectTab(id)}
+              onPointerDown={(e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                tapRef.current.id = id;
+                tapRef.current.x = e.clientX;
+                tapRef.current.y = e.clientY;
+              }}
+              onPointerCancel={() => {
+                tapRef.current.id = null;
+              }}
+              onPointerUp={(e) => {
+                if (e.pointerType === 'mouse') return;
+                if (tapRef.current.id !== id) return;
+                const dist = Math.hypot(e.clientX - tapRef.current.x, e.clientY - tapRef.current.y);
+                tapRef.current.id = null;
+                if (dist < 18) {
+                  tapRef.current.firedAt = performance.now();
+                  onSelectTab(id);
+                }
+              }}
+              onClick={() => {
+                if (performance.now() - tapRef.current.firedAt < 400) return;
+                onSelectTab(id);
+              }}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative z-10 flex flex-col items-center justify-center gap-0.5 h-[48px] rounded-full cursor-pointer transition-colors duration-200 ${
+              className={`relative z-10 flex flex-col items-center justify-center gap-0.5 h-[48px] rounded-full cursor-pointer touch-manipulation select-none transition-colors duration-200 ${
                 isActive ? 'text-rose-600' : 'text-slate-500 active:text-slate-800'
               }`}
             >

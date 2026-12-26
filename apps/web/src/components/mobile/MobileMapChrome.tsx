@@ -374,8 +374,15 @@ export function MobileMapChrome({
     syncChromeForPos(st.pos);
   };
 
-  const finishDrag = () => {
+  const finishDrag = (e?: React.PointerEvent<HTMLDivElement>) => {
     const st = physRef.current;
+    if (e && e.currentTarget.hasPointerCapture(e.pointerId)) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
     if (!st.dragging) return;
     st.dragging = false;
     if (handleBarRef.current) {
