@@ -32,7 +32,10 @@ data class CloudPilgrimageState(
     val handle: String = "",
     @SerialName("avatar_url") val avatarUrl: String = "",
     @SerialName("checked_ids") val checkedIds: List<String> = emptyList(),
-    @SerialName("favorite_ids") val favoriteIds: List<String> = emptyList()
+    @SerialName("favorite_ids") val favoriteIds: List<String> = emptyList(),
+    @SerialName("landmark_stamps") val landmarkStamps: Map<String, String> = emptyMap(),
+    @SerialName("checkin_dates") val checkinDates: Map<String, String> = emptyMap(),
+    @SerialName("checkin_notes") val checkinNotes: Map<String, String> = emptyMap()
 )
 
 @Serializable
@@ -304,6 +307,13 @@ data class AppVersionInfo(
 )
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "v1.3.4",
+        date = "2026-12-28",
+        items = listOf(
+            "金泽 5 枚地标纪念章、打卡日期手账与巡礼日记全面接入 Supabase 云端同步，Android 与 Web 双端自动互通合并，换机或清理缓存不再丢失"
+        )
+    ),
     ChangelogEntry(
         version = "v1.3.3",
         date = "2026-12-27",

@@ -171,7 +171,7 @@ class SupabaseSyncClient {
     suspend fun pullCloudState(accessToken: String, userId: String): Result<CloudPilgrimageState?> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val url = "${SupabaseConfig.URL}/rest/v1/pilgrimage_user_state?user_id=eq.$userId&select=user_id,nickname,handle,avatar_url,checked_ids,favorite_ids"
+                val url = "${SupabaseConfig.URL}/rest/v1/pilgrimage_user_state?user_id=eq.$userId&select=user_id,nickname,handle,avatar_url,checked_ids,favorite_ids,landmark_stamps,checkin_dates,checkin_notes"
                 val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     setRequestProperty("apikey", SupabaseConfig.PUBLISHABLE_KEY)

@@ -62,6 +62,13 @@ const FEEDBACK_CAT_LABELS: Record<string, string> = {
 
 const CHANGELOG_ITEMS = [
   {
+    version: 'v1.3.4',
+    date: '2026.12.28',
+    notes: [
+      '金泽 5 枚地标纪念章、打卡日期手账与巡礼日记全面接入 Supabase 云端同步，Android 与 Web 双端自动互通合并'
+    ]
+  },
+  {
     version: 'v1.3.3',
     date: '2026.12.28',
     notes: [

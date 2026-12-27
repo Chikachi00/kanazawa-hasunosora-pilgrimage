@@ -65,6 +65,7 @@ class PilgrimageRepository(private val context: Context) {
 
     private val checkedIdsKey = stringSetPreferencesKey("checked_spot_ids")
     private val checkedDatesKey = stringPreferencesKey("checked_spot_dates_json")
+    private val checkinNotesKey = stringPreferencesKey("checked_spot_notes_json")
     private val unlockedStampsKey = stringPreferencesKey("kanazawa_landmark_stamps_json")
     private val favoriteIdsKey = stringSetPreferencesKey("favorite_spot_ids")
     private val nicknameKey = stringPreferencesKey("traveler_nickname")
@@ -141,6 +142,11 @@ class PilgrimageRepository(private val context: Context) {
         runCatching { json.decodeFromString<Map<String, String>>(raw) }.getOrDefault(emptyMap())
     }
 
+    val checkinNotesFlow: Flow<Map<String, String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[checkinNotesKey] ?: return@map emptyMap()
+        runCatching { json.decodeFromString<Map<String, String>>(raw) }.getOrDefault(emptyMap())
+    }
+
     val unlockedStampsFlow: Flow<Map<String, String>> = context.dataStore.data.map { prefs ->
         val raw = prefs[unlockedStampsKey] ?: return@map emptyMap()
         runCatching { json.decodeFromString<Map<String, String>>(raw) }.getOrDefault(emptyMap())
@@ -160,7 +166,23 @@ class PilgrimageRepository(private val context: Context) {
                 newlyUnlocked = true
             }
         }
+        if (newlyUnlocked) {
+            pushIfSignedIn()
+        }
         return newlyUnlocked
+    }
+
+    suspend fun saveCheckinNote(spotId: String, note: String) {
+        val trimmed = note.trim()
+        context.dataStore.edit { prefs ->
+            val current = prefs[checkinNotesKey]
+                ?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }
+                ?.toMutableMap()
+                ?: mutableMapOf()
+            if (trimmed.isEmpty()) current.remove(spotId) else current[spotId] = trimmed
+            prefs[checkinNotesKey] = json.encodeToString(current)
+        }
+        pushIfSignedIn()
     }
 
     val favoriteIdsFlow: Flow<Set<String>> = context.dataStore.data.map { prefs ->
@@ -485,9 +507,15 @@ class PilgrimageRepository(private val context: Context) {
         val localChecked = checkedIdsFlow.first()
         val localFavorites = favoriteIdsFlow.first()
         val localProf = profileFlow.first()
+        val localStamps = unlockedStampsFlow.first()
+        val localDates = checkedDatesFlow.first()
+        val localNotes = checkinNotesFlow.first()
 
         val mergedChecked = localChecked + (remote?.checkedIds ?: emptyList())
         val mergedFavorites = localFavorites + (remote?.favoriteIds ?: emptyList())
+        val mergedStamps = (remote?.landmarkStamps ?: emptyMap()) + localStamps
+        val mergedDates = (remote?.checkinDates ?: emptyMap()) + localDates
+        val mergedNotes = (remote?.checkinNotes ?: emptyMap()) + localNotes
         val mergedNick = if (localProf.nickname == "莲之空旅人" && !remote?.nickname.isNullOrBlank()) {
             remote!!.nickname
         } else {
@@ -502,6 +530,9 @@ class PilgrimageRepository(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs[checkedIdsKey] = mergedChecked
             prefs[favoriteIdsKey] = mergedFavorites
+            prefs[unlockedStampsKey] = json.encodeToString(mergedStamps)
+            prefs[checkedDatesKey] = json.encodeToString(mergedDates)
+            prefs[checkinNotesKey] = json.encodeToString(mergedNotes)
             prefs[nicknameKey] = mergedNick
             prefs[handleKey] = mergedHandle
             prefs[avatarUrlKey] = mergedAvatar.ifBlank { localProf.avatarUrl }
@@ -515,7 +546,10 @@ class PilgrimageRepository(private val context: Context) {
                 handle = mergedHandle,
                 avatarUrl = mergedAvatar,
                 checkedIds = mergedChecked.toList(),
-                favoriteIds = mergedFavorites.toList()
+                favoriteIds = mergedFavorites.toList(),
+                landmarkStamps = mergedStamps,
+                checkinDates = mergedDates,
+                checkinNotes = mergedNotes
             )
         )
     }
@@ -525,6 +559,9 @@ class PilgrimageRepository(private val context: Context) {
         val checked = checkedIdsFlow.first()
         val favs = favoriteIdsFlow.first()
         val prof = profileFlow.first()
+        val stamps = unlockedStampsFlow.first()
+        val dates = checkedDatesFlow.first()
+        val notes = checkinNotesFlow.first()
         val safeAvatar = prof.avatarUrl.takeIf { it.isNotBlank() && !it.startsWith("file://") }
             ?: session.googleAvatarUrl
         val state = CloudPilgrimageState(
@@ -533,7 +570,10 @@ class PilgrimageRepository(private val context: Context) {
             handle = prof.handle,
             avatarUrl = safeAvatar,
             checkedIds = checked.toList(),
-            favoriteIds = favs.toList()
+            favoriteIds = favs.toList(),
+            landmarkStamps = stamps,
+            checkinDates = dates,
+            checkinNotes = notes
         )
         val res = supabase.pushCloudState(session.accessToken, state)
         if (res.isFailure && res.exceptionOrNull()?.message?.contains("(401)") == true) {
@@ -976,6 +1016,9 @@ class PilgrimageRepository(private val context: Context) {
             prefs.remove(handleKey)
             prefs.remove(avatarUrlKey)
             prefs.remove(checkedIdsKey)
+            prefs.remove(checkedDatesKey)
+            prefs.remove(checkinNotesKey)
+            prefs.remove(unlockedStampsKey)
             prefs.remove(favoriteIdsKey)
             prefs.remove(cachedAdminRoleKey)
             prefs.remove(cachedAdminRoleUidKey)

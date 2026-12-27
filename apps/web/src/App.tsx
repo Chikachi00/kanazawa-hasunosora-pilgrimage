@@ -261,7 +261,10 @@ export default function App() {
       nextChecked: Set<string>,
       nextFavorites: Set<string>,
       nextImages: Record<string, string>,
-      nextProfile: UserProfile
+      nextProfile: UserProfile,
+      nextStamps?: Record<string, string>,
+      nextCheckinDates?: Record<string, string>,
+      nextCheckinNotes?: Record<string, string>
     ) => {
       setSyncStatus('syncing');
       const { error } = await supabase.from('pilgrimage_user_state').upsert({
@@ -272,12 +275,15 @@ export default function App() {
         checked_ids: [...nextChecked],
         favorite_ids: [...nextFavorites],
         custom_images: nextImages,
+        landmark_stamps: nextStamps ?? unlockedStamps,
+        checkin_dates: nextCheckinDates ?? checkinDates,
+        checkin_notes: nextCheckinNotes ?? checkinNotes,
         updated_at: new Date().toISOString()
       });
       setSyncStatus(error ? 'error' : 'synced');
       return !error;
     },
-    []
+    [unlockedStamps, checkinDates, checkinNotes]
   );
 
   const syncWithCloud = useCallback(
@@ -285,7 +291,9 @@ export default function App() {
       setSyncStatus('syncing');
       const { data, error } = await supabase
         .from('pilgrimage_user_state')
-        .select('nickname, handle, avatar_url, checked_ids, favorite_ids, custom_images')
+        .select(
+          'nickname, handle, avatar_url, checked_ids, favorite_ids, custom_images, landmark_stamps, checkin_dates, checkin_notes'
+        )
         .eq('user_id', targetUser.id)
         .maybeSingle();
 
@@ -338,6 +346,18 @@ export default function App() {
       const remoteFavorites = Array.isArray(data?.favorite_ids) ? data.favorite_ids : [];
       const remoteImages =
         data?.custom_images && typeof data.custom_images === 'object' ? data.custom_images : {};
+      const remoteStamps: Record<string, string> =
+        data?.landmark_stamps && typeof data.landmark_stamps === 'object'
+          ? (data.landmark_stamps as Record<string, string>)
+          : {};
+      const remoteDates: Record<string, string> =
+        data?.checkin_dates && typeof data.checkin_dates === 'object'
+          ? (data.checkin_dates as Record<string, string>)
+          : {};
+      const remoteNotes: Record<string, string> =
+        data?.checkin_notes && typeof data.checkin_notes === 'object'
+          ? (data.checkin_notes as Record<string, string>)
+          : {};
 
       const mergedChecked = isSwitchedAccount
         ? new Set<string>(remoteChecked)
@@ -348,17 +368,32 @@ export default function App() {
       const mergedImages: Record<string, string> = isSwitchedAccount
         ? { ...remoteImages }
         : { ...remoteImages, ...customImages };
+      const mergedStamps: Record<string, string> = isSwitchedAccount
+        ? { ...remoteStamps }
+        : { ...remoteStamps, ...unlockedStamps };
+      const mergedDates: Record<string, string> = isSwitchedAccount
+        ? { ...remoteDates }
+        : { ...remoteDates, ...checkinDates };
+      const mergedNotes: Record<string, string> = isSwitchedAccount
+        ? { ...remoteNotes }
+        : { ...remoteNotes, ...checkinNotes };
 
       setProfile(mergedProfile);
       setCheckedIds(mergedChecked);
       setFavoriteIds(mergedFavorites);
       setCustomImages(mergedImages);
+      setUnlockedStamps(mergedStamps);
+      setCheckinDates(mergedDates);
+      setCheckinNotes(mergedNotes);
       try {
         localStorage.setItem(LAST_USER_ID_KEY, targetUser.id);
         localStorage.setItem(PROFILE_KEY, JSON.stringify(mergedProfile));
         localStorage.setItem(STORAGE_KEY, JSON.stringify([...mergedChecked]));
         localStorage.setItem(FAVORITES_KEY, JSON.stringify([...mergedFavorites]));
         localStorage.setItem(CUSTOM_IMAGES_KEY, JSON.stringify(mergedImages));
+        localStorage.setItem(STAMPS_KEY, JSON.stringify(mergedStamps));
+        localStorage.setItem(CHECKIN_DATES_KEY, JSON.stringify(mergedDates));
+        localStorage.setItem(CHECKIN_NOTES_KEY, JSON.stringify(mergedNotes));
       } catch {
         // ignore
       }
@@ -368,7 +403,10 @@ export default function App() {
         mergedChecked,
         mergedFavorites,
         mergedImages,
-        mergedProfile
+        mergedProfile,
+        mergedStamps,
+        mergedDates,
+        mergedNotes
       );
       if (showFeedback) {
         if (ok) {
@@ -396,7 +434,17 @@ export default function App() {
         }
       }
     },
-    [checkedIds, favoriteIds, customImages, pushCloudState, locale, showSyncToast]
+    [
+      checkedIds,
+      favoriteIds,
+      customImages,
+      unlockedStamps,
+      checkinDates,
+      checkinNotes,
+      pushCloudState,
+      locale,
+      showSyncToast
+    ]
   );
 
   const handleSaveProfile = (nextProfile: UserProfile) => {
@@ -454,12 +502,18 @@ export default function App() {
           setCheckedIds(new Set());
           setFavoriteIds(new Set());
           setCustomImages({});
+          setUnlockedStamps({});
+          setCheckinDates({});
+          setCheckinNotes({});
           try {
             localStorage.removeItem(LAST_USER_ID_KEY);
             localStorage.removeItem(PROFILE_KEY);
             localStorage.removeItem(STORAGE_KEY);
             localStorage.removeItem(FAVORITES_KEY);
             localStorage.removeItem(CUSTOM_IMAGES_KEY);
+            localStorage.removeItem(STAMPS_KEY);
+            localStorage.removeItem(CHECKIN_DATES_KEY);
+            localStorage.removeItem(CHECKIN_NOTES_KEY);
           } catch {
             // ignore
           }
@@ -844,34 +898,67 @@ export default function App() {
     } catch {
       // ignore
     }
+    let nextDates = checkinDates;
     if (adding) {
       const today = formatTodayStampDate();
-      setCheckinDates((prev) => {
-        const updated = { ...prev, [spotId]: today };
-        try {
-          localStorage.setItem(CHECKIN_DATES_KEY, JSON.stringify(updated));
-        } catch {
-          // ignore
-        }
-        return updated;
-      });
+      nextDates = { ...checkinDates, [spotId]: today };
+      setCheckinDates(nextDates);
+      try {
+        localStorage.setItem(CHECKIN_DATES_KEY, JSON.stringify(nextDates));
+      } catch {
+        // ignore
+      }
     }
-    if (user) pushCloudState(user, next, favoriteIds, customImages, profile);
+    if (user) {
+      void pushCloudState(
+        user,
+        next,
+        favoriteIds,
+        customImages,
+        profile,
+        unlockedStamps,
+        nextDates,
+        checkinNotes
+      );
+    }
   };
 
-  const handleSaveCheckinNote = useCallback((spotId: string, note: string) => {
-    setCheckinNotes((prev) => {
-      const updated = { ...prev };
+  const handleSaveCheckinNote = useCallback(
+    (spotId: string, note: string) => {
+      const updated = { ...checkinNotes };
       if (note) updated[spotId] = note;
       else delete updated[spotId];
+      setCheckinNotes(updated);
       try {
         localStorage.setItem(CHECKIN_NOTES_KEY, JSON.stringify(updated));
       } catch {
         // ignore
       }
-      return updated;
-    });
-  }, []);
+      if (user) {
+        void pushCloudState(
+          user,
+          checkedIds,
+          favoriteIds,
+          customImages,
+          profile,
+          unlockedStamps,
+          checkinDates,
+          updated
+        );
+      }
+    },
+    [
+      checkinNotes,
+      user,
+      pushCloudState,
+      checkedIds,
+      favoriteIds,
+      customImages,
+      profile,
+      unlockedStamps,
+      checkinDates
+    ]
+  );
 
   const handleLocationAcquired = useCallback(
     (loc: { lat: number; lng: number }) => {
@@ -880,15 +967,25 @@ export default function App() {
       const nearbyStamp = findNearbyUnlockableStamp(loc.lat, loc.lng, unlockedStamps);
       if (nearbyStamp) {
         const today = formatTodayStampDate();
-        setUnlockedStamps((prev) => {
-          const updated = { ...prev, [nearbyStamp.id]: today };
-          try {
-            localStorage.setItem(STAMPS_KEY, JSON.stringify(updated));
-          } catch {
-            // ignore
-          }
-          return updated;
-        });
+        const updatedStamps = { ...unlockedStamps, [nearbyStamp.id]: today };
+        setUnlockedStamps(updatedStamps);
+        try {
+          localStorage.setItem(STAMPS_KEY, JSON.stringify(updatedStamps));
+        } catch {
+          // ignore
+        }
+        if (user) {
+          void pushCloudState(
+            user,
+            checkedIds,
+            favoriteIds,
+            customImages,
+            profile,
+            updatedStamps,
+            checkinDates,
+            checkinNotes
+          );
+        }
         vibrateWebStamp(true);
         setActiveStampModal({ stamp: nearbyStamp, date: today, isPreview: false });
       }
@@ -905,7 +1002,17 @@ export default function App() {
         }
       }
     },
-    [unlockedStamps]
+    [
+      unlockedStamps,
+      user,
+      pushCloudState,
+      checkedIds,
+      favoriteIds,
+      customImages,
+      profile,
+      checkinDates,
+      checkinNotes
+    ]
   );
 
   // Silent one-shot GPS check on mobile mount (ONLY when geolocation permission is already granted)

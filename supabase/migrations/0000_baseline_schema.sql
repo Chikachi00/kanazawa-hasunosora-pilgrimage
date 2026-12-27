@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS public.pilgrimage_user_state (
   checked_ids text[] NOT NULL DEFAULT '{}'::text[],
   favorite_ids text[] NOT NULL DEFAULT '{}'::text[],
   custom_images jsonb NOT NULL DEFAULT '{}'::jsonb,
+  landmark_stamps jsonb NOT NULL DEFAULT '{}'::jsonb,
+  checkin_dates jsonb NOT NULL DEFAULT '{}'::jsonb,
+  checkin_notes jsonb NOT NULL DEFAULT '{}'::jsonb,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
