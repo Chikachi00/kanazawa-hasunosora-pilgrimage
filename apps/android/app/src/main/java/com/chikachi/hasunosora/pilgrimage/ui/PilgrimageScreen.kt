@@ -444,6 +444,31 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var pickedPoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var userLocation by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var locatingUser by remember { mutableStateOf(false) }
+    var showKanazawaWelcome by remember { mutableStateOf(false) }
+    var kanazawaWelcomeIsTest by remember { mutableStateOf(false) }
+    var kanazawaWelcomeCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+
+    // Kanazawa Station geofence (1.5 km around Kanazawa Sta. / Tsuzumi-mon):
+    // triggers once per account per 7-day trip when first arriving at Kanazawa Station.
+    suspend fun maybeTriggerKanazawaWelcome(lat: Double, lng: Double) {
+        val distToKanazawaSta = haversineMeters(lat, lng, 36.578081, 136.648176)
+        if (distToKanazawaSta <= 1500.0 && repository.shouldShowKanazawaWelcome(authSession?.userId)) {
+            repository.markKanazawaWelcomeShown(authSession?.userId)
+            kanazawaWelcomeCoords = lat to lng
+            kanazawaWelcomeIsTest = false
+            showKanazawaWelcome = true
+        }
+    }
+
+    // Condition 1: Silent one-shot location check on app launch (no map camera jump!)
+    LaunchedEffect(Unit) {
+        if (UserLocationHelper.hasLocationPermission(context)) {
+            UserLocationHelper.fetchCurrentLocation(context).onSuccess { (lat, lng) ->
+                userLocation = lat to lng
+                maybeTriggerKanazawaWelcome(lat, lng)
+            }
+        }
+    }
     var currentRegionName by remember { mutableStateOf(defaultRegion.name) }
     var selectedWeekday by remember { mutableStateOf<String?>(null) }
     var basemapType by remember { mutableStateOf(BasemapType.LIBERTY) }
@@ -1031,6 +1056,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     "已定位到当前位置"
                                 }
                                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                // Condition 2: Trigger Kanazawa Station arrival ticket if within 1.5 km & not in cooldown
+                                maybeTriggerKanazawaWelcome(lat, lng)
                             }.onFailure { err ->
                                 Toast.makeText(context, err.message ?: "定位失败", Toast.LENGTH_SHORT).show()
                             }
@@ -1837,6 +1864,11 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 },
                 onOpenAdminFeedback = {
                     showAdminFeedbackSheet = true
+                },
+                onPreviewKanazawaWelcome = {
+                    kanazawaWelcomeCoords = 36.578081 to 136.648176
+                    kanazawaWelcomeIsTest = true
+                    showKanazawaWelcome = true
                 },
                 onJumpToSpotId = { spotId ->
                     val target = allSpots.find { it.id == spotId }
@@ -3740,6 +3772,56 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
             }
+        }
+
+        // Kanazawa Station GPS Arrival Easter Egg Ticket (1:1 Finger-Tracking Tear Animation)
+        if (showKanazawaWelcome) {
+            val refCoords = kanazawaWelcomeCoords ?: userLocation ?: (36.578081 to 136.648176)
+            val kanazawaSpots = remember(allSpots) { allSpots.filter { it.regionId == "kanazawa" } }
+            val nearestEntry = remember(allSpots, refCoords) {
+                allSpots
+                    .map { it to haversineMeters(refCoords.first, refCoords.second, it.lat, it.lng) }
+                    .minByOrNull { it.second }
+            }
+            val todayDayCode = remember {
+                when (java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)) {
+                    java.util.Calendar.MONDAY -> "Mon"
+                    java.util.Calendar.TUESDAY -> "Tue"
+                    java.util.Calendar.WEDNESDAY -> "Wed"
+                    java.util.Calendar.THURSDAY -> "Thu"
+                    java.util.Calendar.FRIDAY -> "Fri"
+                    java.util.Calendar.SATURDAY -> "Sat"
+                    else -> "Sun"
+                }
+            }
+            val todayClosedKzCount = remember(kanazawaSpots, todayDayCode) {
+                kanazawaSpots.count {
+                    it.status != "closed_permanently" && it.closedDays.contains(todayDayCode)
+                }
+            }
+            val kzCheckedCount = remember(kanazawaSpots, checkedIds) {
+                kanazawaSpots.count { checkedIds.contains(it.id) }
+            }
+
+            KanazawaWelcomeTicketDialog(
+                langCode = strings.code,
+                nearestSpot = nearestEntry?.first,
+                nearestDistanceLabel = nearestEntry?.second?.let { formatDistanceLabel(it) },
+                todayClosedKanazawaCount = todayClosedKzCount,
+                kanazawaCheckedCount = kzCheckedCount,
+                kanazawaTotalCount = kanazawaSpots.size,
+                isTestPreview = kanazawaWelcomeIsTest,
+                onGoNearestSpot = { spot ->
+                    showKanazawaWelcome = false
+                    currentTab = BottomTab.MAP
+                    selectedSpot = spot
+                    pickedPoint = null
+                    mapController.animateTo(spot.lat, spot.lng, 16.4)
+                },
+                onDismiss = {
+                    showKanazawaWelcome = false
+                }
+            )
         }
 
         // Non-forced Update Available Dialog with Real-Time In-App Download Progress Bar

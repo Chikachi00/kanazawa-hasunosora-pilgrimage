@@ -60,6 +60,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -168,6 +169,7 @@ fun ProfileTabScreen(
     onCheckUpdate: suspend () -> Result<AppVersionInfo>,
     onShowUpdateDialog: (AppVersionInfo) -> Unit,
     onOpenAdminFeedback: () -> Unit = {},
+    onPreviewKanazawaWelcome: () -> Unit = {},
     onJumpToSpotId: (String) -> Unit,
     onGoogleLogin: () -> Unit,
     onEmailMagicLink: (String) -> Unit,
@@ -2004,6 +2006,60 @@ fun ProfileTabScreen(
                                             updateCheckError != null -> Color(0xFFDC2626)
                                             else -> Color(0xFF94A3B8)
                                         }
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = Color(0xFFCBD5E1),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Developer / Admin Easter Egg Preview Row (no GPS spoofing needed!)
+                    if (adminRole != null) {
+                        Surface(
+                            onClick = {
+                                showSettingsSheet = false
+                                onPreviewKanazawaWelcome()
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.White,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0x0D0F172A)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(11.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = Color(0xFFE11D48),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "测试金泽抵达车票彩蛋",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF0F172A),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color(0xFFFFF1F2)
+                                ) {
+                                    Text(
+                                        text = "DEV",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color(0xFFE11D48),
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                     )
                                 }
                                 Icon(

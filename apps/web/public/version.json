@@ -1,10 +1,19 @@
 {
-  "versionName": "1.1.18",
-  "versionCode": 34,
-  "releaseNotes": "Android 新增按需本机 GPS 实时定位：仅点击地图右侧定位按钮时申请权限，支持无 Google 服务手机，定位后在地图绘制蓝色位置点并自动提示最近圣地距离",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.18/hasutabi-v1.1.18.apk",
+  "versionName": "1.1.19",
+  "versionCode": 35,
+  "releaseNotes": "Android 新增「金泽抵达纪念车票」GPS 彩蛋弹窗：初次到达金泽站周围 1.5km 自动弹出（支持启动静默判定与手动定位双触发、单账号 7 天防打扰冷却），支持 1:1 实时跟手向右撕开检票、触感震动、金箔樱花粒子与「済」印章动画；开发者账号设置页内置手动测试入口",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.19/hasutabi-v1.1.19.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.19",
+      "date": "2026-12-27",
+      "items": [
+        "Android 新增「金泽抵达纪念车票」彩蛋弹窗：9 位莲之空 Q 版头像 + 北陆新干线车票风，支持 1:1 实时跟手向右撕开虚线票根、震动反馈、金箔樱花爆发与「済 · KANAZAWA」印章盖落，展开最近圣地/今日定休/金泽进度",
+        "双触发 + 防打扰：启动 App 时若已有定位权限则静默判定（不跳转地图视野），手动点定位按钮也会判定；围栏锁定金泽站周围 1.5km，单账号 7 天内仅初次到达自动弹出 1 次",
+        "开发者/协作者账号在设置页新增「测试金泽抵达车票彩蛋」专属手动预览入口，无需修改定位即可随时体验"
+      ]
+    },
     {
       "version": "v1.1.18",
       "date": "2026-12-27",

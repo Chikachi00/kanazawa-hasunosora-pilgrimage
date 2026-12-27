@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -898,6 +899,24 @@ class PilgrimageRepository(private val context: Context) {
             res = supabase.updateSpotFeedbackStatus(session.accessToken, reportId, status, session.email)
         }
         return res
+    }
+
+    suspend fun shouldShowKanazawaWelcome(
+        accountId: String?,
+        cooldownMs: Long = 7L * 24 * 60 * 60 * 1000L
+    ): Boolean {
+        val safeKey = accountId?.takeIf { it.isNotBlank() }?.replace(Regex("[^a-zA-Z0-9_-]"), "_") ?: "guest"
+        val prefKey = longPreferencesKey("kanazawa_welcome_shown_$safeKey")
+        val lastShown = context.dataStore.data.first()[prefKey] ?: 0L
+        return (System.currentTimeMillis() - lastShown) >= cooldownMs
+    }
+
+    suspend fun markKanazawaWelcomeShown(accountId: String?) {
+        val safeKey = accountId?.takeIf { it.isNotBlank() }?.replace(Regex("[^a-zA-Z0-9_-]"), "_") ?: "guest"
+        val prefKey = longPreferencesKey("kanazawa_welcome_shown_$safeKey")
+        context.dataStore.edit { prefs ->
+            prefs[prefKey] = System.currentTimeMillis()
+        }
     }
 
     suspend fun signOut() {
