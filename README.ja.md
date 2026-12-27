@@ -5,7 +5,7 @@
 [简体中文](./README.md) | [English](./README.en.md) | **日本語**
 
 [![Web Live](https://img.shields.io/badge/Web%20Live-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://hasunosora.pages.dev/)
-[![Android Release](https://img.shields.io/badge/Android%20APK-v1.2.0-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
+[![Android Release](https://img.shields.io/badge/Android%20APK-v1.3.3-3DDC84?logo=android&logoColor=white)](https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest)
 [![Map Engine](https://img.shields.io/badge/Map-MapLibre%20GL-396CB2)](https://maplibre.org/)
 [![Backend](https://img.shields.io/badge/Auth%20%26%20Sync-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
@@ -36,9 +36,15 @@
 - **金沢 定休日クイック確認（7 曜日スライドカレンダー）**：月〜日を 1 画面に収め、曜日ごとの休業件数と「今日」バッジを一目で確認可能。そのまま地図上でハイライト表示できます。
 - **Hasutabi 巡礼足跡ポスター**：お気に入りタブの「足跡ポスター」から、訪問数・制覇率・9 カテゴリ進捗・訪問済みスポットをまとめた高解像度カード（`1080×1480`）をオフライン生成して端末に保存・SNS 共有できます。
 - **聖地巡礼 比較コラージュ & 5 種透かしテンプレート（Android & Web）**：アルバム読み込み・現地撮影に対応し、ピンチ拡大・ドラッグ位置合わせ、上下／左右／重ねのスムーズな変形切替、5 種類の透かし（ミニマル白枠 / 35mm フィルム / 和紙スタンプ / フルブリード / 透かしなし）で高画質保存が可能。
-- **金沢オフライン地図パック（Android）**：設定から約 20 MB の金沢エリア地図をキャッシュし、圏外でも快適に閲覧可能。
+- **金沢オフライン地図パック & クラウドスポットのローカルキャッシュ（Android）**：約 20 MB の金沢エリア地図と最新の追加スポット・補正データを端末に保存し、圏外でも快適に閲覧可能。
+- **オンデマンド GPS 測位・近い順ソート・行きたいリスト最適ルート計画（Android）**：Google サービス非依存のネイティブ測位（バックグラウンド消費ゼロ）、現在地からの距離表示・近い順ソートに加え、お気に入りリストでは **Held-Karp DP（N≤12 厳密最適）/ 2-Opt（N>12）** による巡礼ルート自動最適化、定休日アラート、Google マップ複数経由地徒歩ナビ出力に対応。
+- **金沢到着記念切符イースターエッグ・チェックイン消印・5 大名所スタンプ帳（Android）**：
+  - 金沢駅 1.5km 圏内到着で 9 人ちびキャラ付きの北陸新幹線風記念切符が出現（指追従 1:1 もぎり演出＋段階的バイブレーション）。
+  - チェックイン時のメンバーカラー花びら＋日付入り消印演出に加え、**卯辰山見晴らし台・金沢駅鼓門・兼六園・ひがし茶屋街・近江町市場** の 5 ヶ所で 200m 圏内スタンプを収集可能。
+- **独立「北陸交通」ガイドタブ & オフラインエリア図（Android 4 タブ：`マップ・交通・お気に入り・マイページ`）**：
+  - **金沢・加賀・能登** 間の北陸新幹線、JR 七尾線、西日本 JR バス、城下まち金沢周遊バス、北鉄路線バス、加賀キャンバス、能登バスを網羅。**北陸エリアパス（4 日間 ¥7,000）** / **金沢市内 1 日フリー乗車券（¥800）** でのワンタップ絞り込み、IR いしかわ鉄道の通過ルールや IC カード注意点、6 エリア別の「行き先別おすすめ乗車案内」、Google マップ乗換案内直結、およびピンチ拡大・長押し保存対応のオフライン高解像度エリア図を搭載。
 - **スワイプ対応ライトボックス・タッチ位置調整・スポット情報報告**：全画面原画ライトボックスの左右スワイプ切替、指ドラッグによる全体トリミング位置調整、ユーザーからの閉店・営業時間修正報告＆審査フローを搭載。
-- **全面表示・アプリ内アップデート**：Xiaomi HyperOS を含む各社 Android のジェスチャーバー透明化に対応。Android 版はアプリ内進捗バー付きアップデートとタイムライン形式の更新履歴を内蔵。
+- **全面表示・R8 軽量化・アプリ内アップデート**：各社 Android ジェスチャーバー透明化に対応し、Release APK に **R8 コード＆リソース圧縮** を導入（約 22.7 MB・31% 削減）。アプリ内更新とオフライン更新履歴を内蔵。
 
 ### 4. フルスクリーンライトボックス & Supabase クラウド同期
 - 複数枚のギャラリー閲覧と**無トリミング原画ライトボックス**に対応し、現地での聖地比較撮影用にワンタップでアルバム保存が可能。
@@ -57,8 +63,8 @@
 | :--- | :--- |
 | **Web フロントエンド** | React 19, TypeScript, Vite 6, Tailwind CSS 4, GSAP 3 (`@gsap/react`), MapLibre GL JS, Lucide Icons |
 | **Android ネイティブ** | Kotlin 2.0, Jetpack Compose, Material 3, MapLibre Native Android 11, DataStore, Kotlinx Serialization |
-| **バックエンド / 認証** | Supabase Auth (Google OAuth / Magic Link), Postgres (RLS), Edge Functions (`calibrate-place`), Supabase Storage |
-| **デプロイ・配布** | Cloudflare Pages (`hasunosora.pages.dev`), GitHub Releases (JDK 21 署名済み APK・アプリ内更新) |
+| **バックエンド / 認証** | Supabase Auth (Google OAuth PKCE / Magic Link / Keystore AES-256-GCM), Postgres (RLS), Edge Functions (`calibrate-place`), Supabase Storage |
+| **品質管理・配布** | Vitest + ESLint + Android JUnit + データ整合性チェック (`validate-data.mjs`), Cloudflare Pages (`hasunosora.pages.dev`), GitHub Releases (JDK 21 R8 署名済み APK) |
 
 ---
 
@@ -67,6 +73,9 @@
 ### Web
 ```bash
 npm --prefix apps/web install
+npm run validate:data # 207 スポット整合性・3 箇所データ一致チェック
+npm --prefix apps/web run test
+npm --prefix apps/web run lint
 npm run dev:web       # 共有データを同期してローカル開発サーバー起動 (http://localhost:5173)
 npm run build:web     # 本番ビルド（main へプッシュすると Cloudflare Pages が自動デプロイ）
 ```
@@ -75,6 +84,7 @@ npm run build:web     # 本番ビルド（main へプッシュすると Cloudfla
 ```bash
 # JDK 21 と Android SDK 35 が必要です（Gradle syncSharedData により data/*.json が自動同期されます）
 cd apps/android
+./gradlew testDebugUnitTest
 ./gradlew assembleRelease
 ```
 
