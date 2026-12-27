@@ -683,6 +683,7 @@ class SupabaseSyncClient {
         nameJa: String?,
         sourceTag: String? = null,
         regionId: String? = null,
+        placeType: String? = null,
         lat: Double? = null,
         lng: Double? = null,
         description: String,
@@ -691,7 +692,7 @@ class SupabaseSyncClient {
         status: String? = null
     ): Result<Unit> =
         SupabaseSpotsApi.updateCustomSpotMeta(
-            accessToken, spotId, nameZh, nameJa, sourceTag, regionId, lat, lng, description, hours, closedDays, status
+            accessToken, spotId, nameZh, nameJa, sourceTag, regionId, placeType, lat, lng, description, hours, closedDays, status
         )
 
     suspend fun deleteCustomSpot(
@@ -710,6 +711,7 @@ class SupabaseSyncClient {
         nameJa: String?,
         sourceTag: String?,
         regionId: String?,
+        placeType: String?,
         description: String,
         hours: String?,
         closedDays: List<String>?,
@@ -717,7 +719,7 @@ class SupabaseSyncClient {
         userId: String
     ): Result<Unit> =
         SupabaseSpotsApi.saveGlobalSpotMeta(
-            accessToken, spotId, nameZh, nameJa, sourceTag, regionId, description, hours, closedDays, status, userId
+            accessToken, spotId, nameZh, nameJa, sourceTag, regionId, placeType, description, hours, closedDays, status, userId
         )
 
     suspend fun saveGlobalSpotCoord(

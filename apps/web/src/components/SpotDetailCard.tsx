@@ -81,6 +81,7 @@ interface SpotDetailCardProps {
       nameJa?: string;
       sourceTag?: SourceTagId;
       regionId?: string;
+      placeType?: Spot['placeType'];
       description?: string;
       hours?: string;
       closedDays?: WeekdayCode[];
@@ -154,6 +155,7 @@ export function SpotDetailCard({
   const [metaNameJaDraft, setMetaNameJaDraft] = useState(spot.nameJa || '');
   const [metaSourceTagDraft, setMetaSourceTagDraft] = useState<SourceTagId>(spot.sourceTag);
   const [metaRegionIdDraft, setMetaRegionIdDraft] = useState(spot.regionId || 'kanazawa');
+  const [metaPlaceTypeDraft, setMetaPlaceTypeDraft] = useState<Spot['placeType']>(spot.placeType || 'spot');
   const [metaDescDraft, setMetaDescDraft] = useState(spot.description || '');
   const [metaHoursDraft, setMetaHoursDraft] = useState(spot.hours || '');
   const [metaClosedDaysDraft, setMetaClosedDaysDraft] = useState<WeekdayCode[]>(spot.closedDays || []);
@@ -277,6 +279,7 @@ export function SpotDetailCard({
     setMetaNameJaDraft(spot.nameJa || '');
     setMetaSourceTagDraft(spot.sourceTag);
     setMetaRegionIdDraft(spot.regionId || 'kanazawa');
+    setMetaPlaceTypeDraft(spot.placeType || 'spot');
     setMetaDescDraft(spot.description || '');
     setMetaHoursDraft(spot.hours || '');
     setMetaClosedDaysDraft(spot.closedDays || []);
@@ -938,6 +941,7 @@ export function SpotDetailCard({
                   setMetaNameJaDraft(spot.nameJa || '');
                   setMetaSourceTagDraft(spot.sourceTag);
                   setMetaRegionIdDraft(spot.regionId || 'kanazawa');
+                  setMetaPlaceTypeDraft(spot.placeType || 'spot');
                   setMetaDescDraft(spot.description || '');
                   setMetaHoursDraft(spot.hours || '');
                   setMetaClosedDaysDraft(spot.closedDays || []);
@@ -1282,8 +1286,8 @@ export function SpotDetailCard({
                 />
               </div>
 
-              {/* Category, Region & Status */}
-              <div className="grid grid-cols-3 gap-1.5">
+              {/* Category, Region, PlaceType & Status */}
+              <div className="grid grid-cols-2 gap-1.5">
                 <select
                   value={metaSourceTagDraft}
                   onChange={(e) => setMetaSourceTagDraft(e.target.value as SourceTagId)}
@@ -1303,6 +1307,17 @@ export function SpotDetailCard({
                   {regions.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={metaPlaceTypeDraft}
+                  onChange={(e) => setMetaPlaceTypeDraft(e.target.value as Spot['placeType'])}
+                  className="h-8 px-2 rounded-xl border border-slate-200 bg-slate-50/70 text-[11px] font-medium text-slate-800 outline-none focus:bg-white focus:border-rose-400"
+                >
+                  {(Object.keys(PLACE_TYPE_META) as Spot['placeType'][]).map((pt) => (
+                    <option key={pt} value={pt}>
+                      {PLACE_TYPE_META[pt].emoji} {PLACE_TYPE_META[pt].label}
                     </option>
                   ))}
                 </select>
@@ -1432,6 +1447,7 @@ export function SpotDetailCard({
                         nameJa: metaNameJaDraft.trim(),
                         sourceTag: metaSourceTagDraft,
                         regionId: metaRegionIdDraft,
+                        placeType: metaPlaceTypeDraft,
                         description: metaDescDraft.trim(),
                         hours: metaHoursDraft.trim(),
                         closedDays: metaClosedDaysDraft,

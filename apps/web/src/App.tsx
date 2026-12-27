@@ -723,6 +723,7 @@ export default function App() {
       nameJa?: string;
       sourceTag?: SourceTagId;
       regionId?: string;
+      placeType?: Spot['placeType'];
       description?: string;
       hours?: string;
       closedDays?: WeekdayCode[];
@@ -747,6 +748,7 @@ export default function App() {
         ...(cleanJa !== undefined ? { name_ja: cleanJa } : {}),
         ...(patch.sourceTag !== undefined ? { source_tag: patch.sourceTag } : {}),
         ...(patch.regionId !== undefined ? { region_id: patch.regionId } : {}),
+        ...(patch.placeType !== undefined ? { place_type: patch.placeType } : {}),
         ...(patch.description !== undefined ? { description: patch.description } : {}),
         ...(patch.hours !== undefined ? { hours: patch.hours || null } : {}),
         ...(patch.closedDays !== undefined ? { closed_days: patch.closedDays } : {}),
@@ -782,6 +784,7 @@ export default function App() {
       ...(cleanJa !== undefined ? { name_ja: cleanJa || null } : {}),
       ...(patch.sourceTag !== undefined ? { source_tag: patch.sourceTag } : {}),
       ...(patch.regionId !== undefined ? { region_id: patch.regionId } : {}),
+      ...(patch.placeType !== undefined ? { place_type: patch.placeType } : {}),
       ...(patch.description !== undefined ? { description: patch.description } : {}),
       ...(patch.hours !== undefined ? { hours: patch.hours } : {}),
       ...(patch.closedDays !== undefined ? { closed_days: patch.closedDays } : {}),

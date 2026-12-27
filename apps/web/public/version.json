@@ -1,10 +1,17 @@
 {
-  "versionName": "1.3.6",
-  "versionCode": 45,
-  "releaseNotes": "Hasutabi 1.3.6 动效微调（Android）：恢复底栏主 Tab 切换为更舒缓自然的 220ms 淡入 / 160ms 淡出过渡",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.3.6/hasutabi-v1.3.6.apk",
+  "versionName": "1.3.7",
+  "versionCode": 46,
+  "releaseNotes": "Hasutabi 1.3.7 双端资料编辑补全（Android & Web）：修复编辑点位资料时无法修改「场所类型」（车站/机场、景点、餐饮、路过/机位等 11 类）的问题，支持全站云端同步",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.3.7/hasutabi-v1.3.7.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.3.7",
+      "date": "2026-12-28",
+      "items": [
+        "修复双端「编辑点位资料」无法修改「场所类型」（车站/机场、景点、餐饮、路过/机位等 11 类）的问题，现内置点位与自定义点位均可随时编辑并云端全站同步"
+      ]
+    },
     {
       "version": "v1.3.6",
       "date": "2026-12-28",

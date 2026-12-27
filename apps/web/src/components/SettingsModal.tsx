@@ -62,6 +62,13 @@ const FEEDBACK_CAT_LABELS: Record<string, string> = {
 
 const CHANGELOG_ITEMS = [
   {
+    version: 'v1.3.7',
+    date: '2026.12.28',
+    notes: [
+      '修复双端「编辑点位资料」无法修改「场所类型」（车站/机场、景点、餐饮、路过/机位等 11 类）的问题，现支持全站云端同步'
+    ]
+  },
+  {
     version: 'v1.3.5',
     date: '2026.12.28',
     notes: [

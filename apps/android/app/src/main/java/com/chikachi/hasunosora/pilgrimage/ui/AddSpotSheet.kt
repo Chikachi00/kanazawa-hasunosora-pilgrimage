@@ -1045,11 +1045,26 @@ fun AddSpotSheet(
     }
 }
 
+private val ANDROID_PLACE_TYPE_OPTIONS: List<Pair<String, String>> = listOf(
+    "spot" to "📍 景点/地标",
+    "station" to "🚉 车站/机场",
+    "meal" to "🍜 餐饮",
+    "cafe" to "☕ 咖啡/茶屋",
+    "dessert" to "🍰 甜点",
+    "drink" to "🧋 饮品",
+    "snack" to "🍢 小吃",
+    "shop" to "🛍️ 商店",
+    "experience" to "🎨 体验",
+    "game" to "🎮 游戏",
+    "passby" to "📸 路过/机位"
+)
+
 data class EditedSpotPayload(
     val nameZh: String,
     val nameJa: String,
     val sourceTag: String,
     val regionId: String,
+    val placeType: String,
     val description: String,
     val hours: String,
     val closedDays: List<String>,
@@ -1080,6 +1095,7 @@ fun EditSpotSheet(
     var nameJaDraft by remember(spot.id) { mutableStateOf(cleanInitJa) }
     var sourceTagDraft by remember(spot.id) { mutableStateOf(spot.sourceTag) }
     var regionIdDraft by remember(spot.id) { mutableStateOf(spot.regionId.ifBlank { "kanazawa" }) }
+    var placeTypeDraft by remember(spot.id) { mutableStateOf(spot.placeType.ifBlank { "spot" }) }
     var descDraft by remember(spot.id) { mutableStateOf(spot.description) }
     var hoursDraft by remember(spot.id) { mutableStateOf(spot.hours.orEmpty()) }
     var closedDaysDraft by remember(spot.id) { mutableStateOf(normalizeClosedDaysForAndroid(spot.closedDays)) }
@@ -1542,6 +1558,38 @@ fun EditSpotSheet(
                         }
                     }
 
+                    // Place type chips (车站/机场、景点、餐饮等 11 类)
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            text = "场所类型",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF64748B)
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(ANDROID_PLACE_TYPE_OPTIONS, key = { it.first }) { (code, label) ->
+                                val active = placeTypeDraft == code
+                                Surface(
+                                    onClick = { placeTypeDraft = code },
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (active) Color(0xFF0F172A) else Color(0xFFF8FAFC),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (active) Color(0xFF0F172A) else Color(0xFFE2E8F0)
+                                    )
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (active) Color.White else Color(0xFF475569),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // Status chips
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(
@@ -1609,6 +1657,7 @@ fun EditSpotSheet(
                             nameJa = nameJaDraft.trim(),
                             sourceTag = sourceTagDraft,
                             regionId = regionIdDraft,
+                            placeType = placeTypeDraft,
                             description = descDraft.trim(),
                             hours = hoursDraft.trim(),
                             closedDays = closedDaysDraft,

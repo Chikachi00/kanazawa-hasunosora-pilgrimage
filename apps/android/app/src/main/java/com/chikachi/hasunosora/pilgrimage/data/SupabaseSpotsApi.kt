@@ -16,6 +16,7 @@ internal fun buildCustomSpotMetaPatchJson(
     nameJa: String?,
     sourceTag: String? = null,
     regionId: String? = null,
+    placeType: String? = null,
     lat: Double? = null,
     lng: Double? = null,
     description: String,
@@ -30,6 +31,7 @@ internal fun buildCustomSpotMetaPatchJson(
         if (cleanJa != null) put("name_ja", JsonPrimitive(cleanJa))
         sourceTag?.takeIf { it.isNotBlank() }?.let { put("source_tag", JsonPrimitive(it)) }
         regionId?.takeIf { it.isNotBlank() }?.let { put("region_id", JsonPrimitive(it)) }
+        placeType?.takeIf { it.isNotBlank() }?.let { put("place_type", JsonPrimitive(it)) }
         if (lat != null && lng != null) {
             put("lat", JsonPrimitive(lat))
             put("lng", JsonPrimitive(lng))
@@ -122,6 +124,7 @@ internal object SupabaseSpotsApi {
         nameJa: String?,
         sourceTag: String? = null,
         regionId: String? = null,
+        placeType: String? = null,
         lat: Double? = null,
         lng: Double? = null,
         description: String,
@@ -135,6 +138,7 @@ internal object SupabaseSpotsApi {
                 nameJa = nameJa,
                 sourceTag = sourceTag,
                 regionId = regionId,
+                placeType = placeType,
                 lat = lat,
                 lng = lng,
                 description = description,
@@ -193,6 +197,7 @@ internal object SupabaseSpotsApi {
         nameJa: String?,
         sourceTag: String?,
         regionId: String?,
+        placeType: String?,
         description: String,
         hours: String?,
         closedDays: List<String>?,
@@ -209,6 +214,7 @@ internal object SupabaseSpotsApi {
                     nameJa = cleanJa,
                     sourceTag = sourceTag?.takeIf { it.isNotBlank() },
                     regionId = regionId?.takeIf { it.isNotBlank() },
+                    placeType = placeType?.takeIf { it.isNotBlank() },
                     description = description.trim(),
                     hours = hours?.trim() ?: "",
                     closedDays = closedDays,

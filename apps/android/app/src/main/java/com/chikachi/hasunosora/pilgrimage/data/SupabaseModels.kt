@@ -245,6 +245,7 @@ internal data class SpotMetaUpsertPayload(
     @SerialName("name_ja") val nameJa: String? = null,
     @SerialName("source_tag") val sourceTag: String? = null,
     @SerialName("region_id") val regionId: String? = null,
+    @SerialName("place_type") val placeType: String? = null,
     val description: String? = null,
     val hours: String? = null,
     @SerialName("closed_days") val closedDays: List<String>? = null,
@@ -307,6 +308,13 @@ data class AppVersionInfo(
 )
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
+    ChangelogEntry(
+        version = "v1.3.7",
+        date = "2026-12-28",
+        items = listOf(
+            "修复双端「编辑点位资料」无法修改「场所类型」（车站/机场、景点、餐饮、路过/机位等 11 类）的问题，现内置点位与自定义点位均可随时编辑并云端全站同步"
+        )
+    ),
     ChangelogEntry(
         version = "v1.3.6",
         date = "2026-12-28",
