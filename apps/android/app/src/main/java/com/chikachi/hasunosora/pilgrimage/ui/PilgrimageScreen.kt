@@ -3287,7 +3287,17 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             }
         }
 
-        if (showTransitCoverageMap) {
+        AnimatedVisibility(
+            visible = showTransitCoverageMap,
+            enter = fadeIn(tween(220)) + scaleIn(
+                initialScale = 0.94f,
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)
+            ),
+            exit = fadeOut(tween(180)) + scaleOut(
+                targetScale = 0.96f,
+                animationSpec = tween(180)
+            )
+        ) {
             CoverageMapLightboxOverlay(
                 onSaveToGallery = {
                     scope.launch {

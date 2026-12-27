@@ -22,8 +22,8 @@ android {
         applicationId = "com.chikachi.hasunosora.pilgrimage"
         minSdk = 24
         targetSdk = 35
-        versionCode = 39
-        versionName = "1.3.0"
+        versionCode = 40
+        versionName = "1.3.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

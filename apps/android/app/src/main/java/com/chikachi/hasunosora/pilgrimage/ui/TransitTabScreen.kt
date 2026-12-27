@@ -12,15 +12,23 @@ import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -441,21 +449,6 @@ fun TransitTabScreen(
     var selectedDestIdx by remember { mutableIntStateOf(0) }
 
     val segmentLabels = remember { listOf("城际铁路", "金泽巴士", "加贺・能登") }
-    val rawRoutes = when (activeSegment) {
-        0 -> TRANSIT_RAIL_ROUTES
-        1 -> TRANSIT_KANAZAWA_BUS_ROUTES
-        else -> TRANSIT_KAGA_NOTO_ROUTES
-    }
-    val visibleRoutes = remember(rawRoutes, selectedPass, onlyCovered) {
-        if (selectedPass == TransitPassFilter.ALL || !onlyCovered) {
-            rawRoutes
-        } else {
-            rawRoutes.filter { item ->
-                val cov = if (selectedPass == TransitPassFilter.JR_HOKURIKU) item.jrCoverage else item.bus1dCoverage
-                cov != TransitCoverage.PAID
-            }
-        }
-    }
 
     Box(
         modifier = modifier
@@ -568,16 +561,31 @@ fun TransitTabScreen(
             ) {
                 TransitPassFilter.entries.forEach { pass ->
                     val selected = selectedPass == pass
+                    val chipBg by animateColorAsState(
+                        targetValue = if (selected) Color(0xFFFFF1F2) else Color.White,
+                        animationSpec = tween(200),
+                        label = "passChipBg_${pass.name}"
+                    )
+                    val chipBorder by animateColorAsState(
+                        targetValue = if (selected) Color(0xFFF4A5B2) else Color(0xFFEAE4DC),
+                        animationSpec = tween(200),
+                        label = "passChipBorder_${pass.name}"
+                    )
+                    val chipText by animateColorAsState(
+                        targetValue = if (selected) Color(0xFF9F1239) else Color(0xFF78716C),
+                        animationSpec = tween(200),
+                        label = "passChipText_${pass.name}"
+                    )
                     Surface(
                         onClick = {
                             selectedPass = pass
                             if (pass == TransitPassFilter.ALL) onlyCovered = false
                         },
                         shape = RoundedCornerShape(999.dp),
-                        color = if (selected) Color(0xFFFFF1F2) else Color.White,
+                        color = chipBg,
                         border = BorderStroke(
                             width = if (selected) 1.2.dp else 1.dp,
-                            color = if (selected) Color(0xFFF4A5B2) else Color(0xFFEAE4DC)
+                            color = chipBorder
                         ),
                         shadowElevation = if (selected) 2.dp else 0.dp
                     ) {
@@ -590,7 +598,7 @@ fun TransitTabScreen(
                                 Icon(
                                     imageVector = Icons.Default.ConfirmationNumber,
                                     contentDescription = null,
-                                    tint = if (selected) Color(0xFF9F1239) else Color(0xFF78716C),
+                                    tint = chipText,
                                     modifier = Modifier.size(12.dp)
                                 )
                             }
@@ -598,7 +606,7 @@ fun TransitTabScreen(
                                 text = pass.label,
                                 fontSize = 11.5.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) Color(0xFF9F1239) else Color(0xFF78716C)
+                                color = chipText
                             )
                         }
                     }
@@ -664,110 +672,151 @@ fun TransitTabScreen(
                 }
             }
 
-            // Main Scrollable Route Feed
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 112.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (selectedPass != TransitPassFilter.ALL) {
-                    item(key = "pass_overview_${selectedPass.name}") {
-                        PassOverviewCard(
-                            pass = selectedPass,
-                            onlyCovered = onlyCovered,
-                            onToggleOnlyCovered = { onlyCovered = it }
-                        )
+            // Main Scrollable Route Feed with Directional Slide Transition on Segment Switch
+            AnimatedContent(
+                targetState = activeSegment,
+                transitionSpec = {
+                    val dir = if (targetState >= initialState) 1 else -1
+                    (slideInHorizontally(tween(240)) { dir * (it / 8) } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(180)) { -dir * (it / 8) } + fadeOut(tween(160)))
+                },
+                label = "transitSegmentTransition",
+                modifier = Modifier.fillMaxSize()
+            ) { segIdx ->
+                val segRoutes = when (segIdx) {
+                    0 -> TRANSIT_RAIL_ROUTES
+                    1 -> TRANSIT_KANAZAWA_BUS_ROUTES
+                    else -> TRANSIT_KAGA_NOTO_ROUTES
+                }
+                val visibleRoutes = remember(segRoutes, selectedPass, onlyCovered) {
+                    if (selectedPass == TransitPassFilter.ALL || !onlyCovered) {
+                        segRoutes
+                    } else {
+                        segRoutes.filter { item ->
+                            val cov = if (selectedPass == TransitPassFilter.JR_HOKURIKU) item.jrCoverage else item.bus1dCoverage
+                            cov != TransitCoverage.PAID
+                        }
                     }
                 }
 
-                if (visibleRoutes.isEmpty()) {
-                    item(key = "empty_routes") {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFFFFBF7),
-                            border = BorderStroke(1.dp, Color(0xFFF1E3D5)),
-                            modifier = Modifier.fillMaxWidth()
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 112.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item(key = "pass_overview_holder") {
+                        AnimatedVisibility(
+                            visible = selectedPass != TransitPassFilter.ALL,
+                            enter = expandVertically(
+                                animationSpec = spring(dampingRatio = 0.84f, stiffness = Spring.StiffnessMediumLow)
+                            ) + fadeIn(tween(200)),
+                            exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = "当前分类下没有该周游券覆盖线路",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1C1917)
-                                )
-                                Text(
-                                    text = "可关闭上方「仅显示可用线路」查看自费接驳方式",
-                                    fontSize = 11.5.sp,
-                                    color = Color(0xFF78716C),
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    items(visibleRoutes, key = { it.id }) { route ->
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (!route.sectionTitle.isNullOrBlank()) {
-                                Text(
-                                    text = route.sectionTitle,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF8C7A6B),
-                                    modifier = Modifier.padding(start = 2.dp)
-                                )
-                            }
-                            TransitRouteCard(
-                                route = route,
-                                selectedPass = selectedPass,
-                                onOpenLiveTransit = {
-                                    val origin = if (route.preferUserOrigin && userLocation != null) {
-                                        "${userLocation.first},${userLocation.second}"
-                                    } else {
-                                        route.defaultOrigin
-                                    }
-                                    openGoogleMapsTransit(context, origin, route.destination)
-                                },
-                                onOpenOfficialTimetable = {
-                                    openExternalUrl(context, route.officialUrl)
+                            AnimatedContent(
+                                targetState = selectedPass,
+                                transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(140)) },
+                                label = "passOverviewCrossfade"
+                            ) { activePass ->
+                                if (activePass != TransitPassFilter.ALL) {
+                                    PassOverviewCard(
+                                        pass = activePass,
+                                        onlyCovered = onlyCovered,
+                                        onToggleOnlyCovered = { onlyCovered = it }
+                                    )
                                 }
-                            )
+                            }
                         }
                     }
-                }
 
-                if (activeSegment == 1 && selectedPass == TransitPassFilter.ALL) {
-                    item(key = "kanazawa_bus_tip") {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFFFFBF7),
-                            border = BorderStroke(1.dp, Color(0xFFF1E3D5)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.Top
+                    if (visibleRoutes.isEmpty()) {
+                        item(key = "empty_routes") {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color(0xFFFFFBF7),
+                                border = BorderStroke(1.dp, Color(0xFFF1E3D5)),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Info,
-                                    contentDescription = null,
-                                    tint = Color(0xFFC2410C),
+                                Column(
                                     modifier = Modifier
-                                        .padding(top = 2.dp)
-                                        .size(15.dp)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "当前分类下没有该周游券覆盖线路",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF1C1917)
+                                    )
+                                    Text(
+                                        text = "可关闭上方「仅显示可用线路」查看自费接驳方式",
+                                        fontSize = 11.5.sp,
+                                        color = Color(0xFF78716C),
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        items(visibleRoutes, key = { it.id }) { route ->
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (!route.sectionTitle.isNullOrBlank()) {
+                                    Text(
+                                        text = route.sectionTitle,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF8C7A6B),
+                                        modifier = Modifier.padding(start = 2.dp)
+                                    )
+                                }
+                                TransitRouteCard(
+                                    route = route,
+                                    selectedPass = selectedPass,
+                                    onOpenLiveTransit = {
+                                        val origin = if (route.preferUserOrigin && userLocation != null) {
+                                            "${userLocation.first},${userLocation.second}"
+                                        } else {
+                                            route.defaultOrigin
+                                        }
+                                        openGoogleMapsTransit(context, origin, route.destination)
+                                    },
+                                    onOpenOfficialTimetable = {
+                                        openExternalUrl(context, route.officialUrl)
+                                    }
                                 )
-                                Text(
-                                    text = "选车建议：持有 JR 北陆 4 日券时，金泽市内优先走东口 4・5 号站台（西日本 JR 巴士）免费乘车；若当天需高频跑茶屋街、石引或大野港，再补一张 ¥800 一日券。",
-                                    fontSize = 11.5.sp,
-                                    color = Color(0xFF57534E),
-                                    lineHeight = 18.sp
-                                )
+                            }
+                        }
+                    }
+
+                    if (segIdx == 1 && selectedPass == TransitPassFilter.ALL) {
+                        item(key = "kanazawa_bus_tip") {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color(0xFFFFFBF7),
+                                border = BorderStroke(1.dp, Color(0xFFF1E3D5)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Info,
+                                        contentDescription = null,
+                                        tint = Color(0xFFC2410C),
+                                        modifier = Modifier
+                                            .padding(top = 2.dp)
+                                            .size(15.dp)
+                                    )
+                                    Text(
+                                        text = "选车建议：持有 JR 北陆 4 日券时，金泽市内优先走东口 4・5 号站台（西日本 JR 巴士）免费乘车；若当天需高频跑茶屋街、石引或大野港，再补一张 ¥800 一日券。",
+                                        fontSize = 11.5.sp,
+                                        color = Color(0xFF57534E),
+                                        lineHeight = 18.sp
+                                    )
+                                }
                             }
                         }
                     }
@@ -1083,23 +1132,57 @@ private fun TransitRouteCard(
         TransitPassFilter.KANAZAWA_1DAY -> route.bus1dCoverage
     }
     val isCoveredForSelected = selectedPass == TransitPassFilter.ALL || activeCoverage != TransitCoverage.PAID
-    val cardAlpha = if (isCoveredForSelected) 1f else 0.46f
-    val cardBorder = if (selectedPass != TransitPassFilter.ALL && isCoveredForSelected) {
-        Color(0xFFA7F3D0)
-    } else {
-        Color(0xFFEAE4DC)
-    }
+    val cardAlpha by animateFloatAsState(
+        targetValue = if (isCoveredForSelected) 1f else 0.46f,
+        animationSpec = tween(220),
+        label = "transitCardAlpha"
+    )
+    val cardBorder by animateColorAsState(
+        targetValue = if (selectedPass != TransitPassFilter.ALL && isCoveredForSelected) {
+            Color(0xFFA7F3D0)
+        } else {
+            Color(0xFFEAE4DC)
+        },
+        animationSpec = tween(220),
+        label = "transitCardBorder"
+    )
 
-    val (pillBg, pillFg) = when (activeCoverage) {
-        TransitCoverage.FREE -> Color(0xFFECFDF5) to Color(0xFF047857)
-        TransitCoverage.WARN -> Color(0xFFFEF3C7) to Color(0xFFB45309)
-        TransitCoverage.PAID -> Color(0xFFF5F2EC) to Color(0xFF78716C)
-    }
-    val (tileBg, tileFg) = when (activeCoverage) {
-        TransitCoverage.FREE -> Color(0xFFECFDF5) to Color(0xFF047857)
-        TransitCoverage.WARN -> Color(0xFFFEF3C7) to Color(0xFFB45309)
-        TransitCoverage.PAID -> Color(0xFFF5F0E8) to Color(0xFF44403C)
-    }
+    val pillBg by animateColorAsState(
+        targetValue = when (activeCoverage) {
+            TransitCoverage.FREE -> Color(0xFFECFDF5)
+            TransitCoverage.WARN -> Color(0xFFFEF3C7)
+            TransitCoverage.PAID -> Color(0xFFF5F2EC)
+        },
+        animationSpec = tween(220),
+        label = "transitPillBg"
+    )
+    val pillFg by animateColorAsState(
+        targetValue = when (activeCoverage) {
+            TransitCoverage.FREE -> Color(0xFF047857)
+            TransitCoverage.WARN -> Color(0xFFB45309)
+            TransitCoverage.PAID -> Color(0xFF78716C)
+        },
+        animationSpec = tween(220),
+        label = "transitPillFg"
+    )
+    val tileBg by animateColorAsState(
+        targetValue = when (activeCoverage) {
+            TransitCoverage.FREE -> Color(0xFFECFDF5)
+            TransitCoverage.WARN -> Color(0xFFFEF3C7)
+            TransitCoverage.PAID -> Color(0xFFF5F0E8)
+        },
+        animationSpec = tween(220),
+        label = "transitTileBg"
+    )
+    val tileFg by animateColorAsState(
+        targetValue = when (activeCoverage) {
+            TransitCoverage.FREE -> Color(0xFF047857)
+            TransitCoverage.WARN -> Color(0xFFB45309)
+            TransitCoverage.PAID -> Color(0xFF44403C)
+        },
+        animationSpec = tween(220),
+        label = "transitTileFg"
+    )
     val badgeText = when (selectedPass) {
         TransitPassFilter.ALL -> route.tagAll
         TransitPassFilter.JR_HOKURIKU -> route.tagJr

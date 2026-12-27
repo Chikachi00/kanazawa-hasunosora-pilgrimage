@@ -1,10 +1,19 @@
 {
-  "versionName": "1.3.0",
-  "versionCode": 39,
-  "releaseNotes": "Hasutabi 1.3.0 新增独立「北陆交通」页（Android）：底栏升级 4-Tab（地图 · 交通 · 收藏 · 我的），覆盖金泽 / 加贺 / 能登城际铁路与市内/温泉接驳巴士；支持 JR 北陆 4 日券（¥7,000）与金泽巴士 1 日券（¥800）一键筛选、金泽 6 大片区「去哪怎么坐」选车抽屉、Google 地图实时公共交通直达，以及离线高清 JR 周游券覆盖图查看与长按保存",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.3.0/hasutabi-v1.3.0.apk",
+  "versionName": "1.3.1",
+  "versionCode": 40,
+  "releaseNotes": "Hasutabi 1.3.1 体验打磨（Android）：为「北陆交通」页补齐方向感知滑动切换动效、周游券胶囊与规则卡平滑过渡、路线卡状态渐变，以及离线「覆盖图」灯箱弹性缩放淡入淡出过渡；补全 App 内置更新日志至最新全版本",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.3.1/hasutabi-v1.3.1.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.3.1",
+      "date": "2026-12-27",
+      "items": [
+        "「北陆交通」页动效打磨：城际铁路 / 金泽巴士 / 加贺・能登 切换新增方向感知滑动淡入转场",
+        "顶部周游券胶囊切换、规则卡展开收起与路线卡高亮均升级为平滑过渡动画，离线「覆盖图」灯箱新增弹性缩放淡入/淡出过渡",
+        "补齐 App 内置离线更新日志至最新全版本"
+      ]
+    },
     {
       "version": "v1.3.0",
       "date": "2026-12-27",

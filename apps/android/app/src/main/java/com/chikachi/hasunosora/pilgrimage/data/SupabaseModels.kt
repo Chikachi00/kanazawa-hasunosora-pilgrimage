@@ -305,6 +305,76 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.3.1",
+        date = "2026-12-27",
+        items = listOf(
+            "「北陆交通」页动效打磨：城际铁路 / 金泽巴士 / 加贺・能登 切换新增方向感知滑动淡入转场",
+            "顶部周游券胶囊切换、规则卡展开收起与路线卡高亮均升级为平滑过渡动画，离线「覆盖图」灯箱新增弹性缩放淡入/淡出过渡",
+            "补齐 App 内置离线更新日志至最新全版本"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.3.0",
+        date = "2026-12-27",
+        items = listOf(
+            "Android 新增独立「北陆交通」页面（底栏升级为 地图 · 交通 · 收藏 · 我的 4-Tab 悬浮胶囊），覆盖金泽、加贺、能登之间的北陆新干线、JR 七尾线、西日本 JR 巴士、城下町金泽周游巴士、北铁普通线、加贺 CANBUS 与能登巴士",
+            "支持默认展示全部交通并按周游券一键筛选（JR 北陆 4 日券 ¥7,000 / 金泽巴士 1 日券 ¥800），自动高亮免费线路并展示规则与 IR 石川铁道/IC 卡避坑提示",
+            "顶部新增「去哪怎么坐」金泽 6 大片区选车抽屉与离线高清「覆盖图」灯箱（支持双指放大、双击重置与长按保存至系统相册）"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.2.1",
+        date = "2026-12-27",
+        items = listOf(
+            "Android 正式开启 R8 代码压缩与资源裁剪，Release APK 体积直降 31.3%（32.15 MB → 22.10 MB）",
+            "完成双端超大核心文件模块化拆分，补齐 JUnit / Vitest 核心单测、数据一致性校验、ESLint 与 Supabase 基线架构入库"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.2.0",
+        date = "2026-12-27",
+        items = listOf(
+            "打卡盖章仪式感与日期手账：点击「标记打卡」触发线性马达震动、对应成员代表色花瓣绽放与「打卡済」邮戳砸落，自动记录打卡日期",
+            "金泽 5 大名场面 200m 地标彩蛋与护照纪念章墙：涵盖卯辰山见晴台、金泽站·鼓门、兼六园、东茶屋街、近江町市场，实地定位或打卡自动解锁",
+            "地图探索抽屉新增「离我最近」排序与实时距离角标；「想去」收藏夹新增 Held-Karp / 2-Opt 顺路排程、定休避坑与一键导入 Google 地图多点导航"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.1.20",
+        date = "2026-12-27",
+        items = listOf(
+            "升级金泽抵达车票彩蛋的线性马达触感为渐进振幅（80→255）与非线性递增刻度，支持双向滑动反复触发与两段式撕票盖章震感"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.1.19",
+        date = "2026-12-27",
+        items = listOf(
+            "Android 新增「金泽抵达纪念车票」彩蛋弹窗：9 位莲之空 Q 版头像 + 北陆新干线车票风，支持 1:1 实时跟手撕票动画与金泽站 1.5km 双条件围栏触发"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.1.18",
+        date = "2026-12-27",
+        items = listOf(
+            "Android 地图右侧新增按需 GPS 实时定位（原生 LocationManager，不依赖 Google 服务、不后台耗电），定位后自动提示最近巡礼圣地距离"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.1.16",
+        date = "2026-12-26",
+        items = listOf(
+            "Android 新增云端点位本地离线缓存，彻底断网重开也能完整查看新增点位与编辑资料；启动 5 路云端拉取改为并发加载"
+        )
+    ),
+    ChangelogEntry(
+        version = "v1.1.14",
+        date = "2026-12-26",
+        items = listOf(
+            "安全与稳定性加固：Android 升级 Google OAuth PKCE、Keystore AES-256-GCM 加密存储 Token、字节上限图片缓存防 OOM；修复 Google 地图直达店铺主页与自定义点位编辑 23502 问题"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.1.12",
         date = "2026-12-26",
         items = listOf(
