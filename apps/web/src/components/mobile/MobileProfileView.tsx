@@ -7,7 +7,8 @@ import {
   Calendar,
   ChevronRight,
   ImagePlus,
-  Users
+  Users,
+  Ticket
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import type { CategoryConfig, SourceTagId, Spot } from '../../types';
@@ -15,12 +16,15 @@ import type { AdminRole, UserProfile } from '../../lib/supabase';
 import { useI18n } from '../../i18n/LocaleContext';
 import { getFeatureStrings } from '../../i18n/featureStrings';
 import { getMobileStrings, getTodayWeekdayCode } from './mobileStrings';
+import { KanazawaStampWallCard } from './MobileStampRituals';
+import type { KanazawaLandmarkStamp } from '../../utils/kanazawaRituals';
 
 interface MobileProfileViewProps {
   spots: Spot[];
   categories: CategoryConfig[];
   checkedIds: Set<string>;
   favoriteIds: Set<string>;
+  unlockedStamps: Record<string, string>;
   user: User | null;
   profile: UserProfile;
   adminRole: AdminRole;
@@ -30,6 +34,8 @@ interface MobileProfileViewProps {
   onOpenClosedDays: () => void;
   onOpenAdminMedia: () => void;
   onOpenTeamManager: () => void;
+  onOpenWelcomeTicketTest?: () => void;
+  onClickLandmarkStamp: (stamp: KanazawaLandmarkStamp, date: string | null, isPreview: boolean) => void;
   onGoToMap: () => void;
   onFilterCategoryOnMap: (categoryId: SourceTagId) => void;
 }
@@ -39,6 +45,7 @@ export function MobileProfileView({
   categories,
   checkedIds,
   favoriteIds,
+  unlockedStamps,
   user,
   profile,
   adminRole,
@@ -47,6 +54,8 @@ export function MobileProfileView({
   onOpenClosedDays,
   onOpenAdminMedia,
   onOpenTeamManager,
+  onOpenWelcomeTicketTest,
+  onClickLandmarkStamp,
   onGoToMap,
   onFilterCategoryOnMap
 }: MobileProfileViewProps) {
@@ -235,6 +244,37 @@ export function MobileProfileView({
             </div>
           </button>
         </div>
+
+        {/* Kanazawa 5-Landmark Passport Stamp Wall */}
+        <KanazawaStampWallCard
+          unlockedStamps={unlockedStamps}
+          isAdmin={isAdmin}
+          onClickStamp={onClickLandmarkStamp}
+        />
+
+        {/* Developer Manual Welcome Ticket Test Entry */}
+        {isAdmin && onOpenWelcomeTicketTest && (
+          <button
+            type="button"
+            onClick={onOpenWelcomeTicketTest}
+            className="w-full bg-white rounded-2xl px-4 py-3 border border-rose-200/70 shadow-xs flex items-center justify-between text-left active:scale-[0.99] transition cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <Ticket className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 truncate">
+                  预览金泽站欢迎车票彩蛋
+                </div>
+                <div className="text-[11px] text-slate-400 truncate">
+                  开发者测试入口 · 模拟抵达金泽站 1.5km 检票仪式
+                </div>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+          </button>
+        )}
 
         {/* Category Progress Card */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs">

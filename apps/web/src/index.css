@@ -185,6 +185,77 @@ body,
   animation: pillReveal 180ms var(--ease-continuity) both;
 }
 
+/* Transit segment directional slide transitions (GPU transform + opacity only) */
+@keyframes segSlideLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes segSlideRight {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-seg-slide-left {
+  animation: segSlideLeft 220ms var(--ease-continuity) both;
+  will-change: transform, opacity;
+}
+
+.animate-seg-slide-right {
+  animation: segSlideRight 220ms var(--ease-continuity) both;
+  will-change: transform, opacity;
+}
+
+/* Fullscreen coverage map lightbox scale+fade entrance */
+@keyframes lightboxIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-lightbox-in {
+  animation: lightboxIn 220ms var(--ease-continuity) both;
+  will-change: transform, opacity;
+}
+
+/* Celebratory postmark / landmark stamp slam impact */
+@keyframes stampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.05) rotate(-22deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.93) rotate(-11deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-14deg);
+  }
+}
+
+.animate-stamp-slam {
+  animation: stampSlam 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
 /* Developer avatar halo ring (GPU transform-only rotation) */
 @keyframes devHaloSpin {
   from {
@@ -250,7 +321,12 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .animate-panel-enter,
   .animate-menu-pop,
-  .animate-pill-reveal {
+  .animate-pill-reveal,
+  .animate-sheet-up,
+  .animate-seg-slide-left,
+  .animate-seg-slide-right,
+  .animate-lightbox-in,
+  .animate-stamp-slam {
     animation-duration: 150ms;
     animation-name: fadeOnly;
   }

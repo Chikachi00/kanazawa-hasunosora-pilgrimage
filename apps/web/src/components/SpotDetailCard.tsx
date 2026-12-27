@@ -40,6 +40,8 @@ import {
 import { SpotEditHistoryModal } from './spot/SpotEditHistoryModal';
 import { SpotFeedbackPanel } from './spot/SpotFeedbackPanel';
 import { SpotFocusEditorPanel } from './spot/SpotFocusEditorPanel';
+import { CheckinPetalBurstOverlay } from './mobile/MobileStampRituals';
+import { vibrateWebStamp } from '../utils/kanazawaRituals';
 import { parseCoordsInput } from '../utils/geo';
 import { buildGoogleMapsSpotUrl, buildGoogleMapsPlaceSearchUrl } from '../utils/googleMaps';
 import { useI18n } from '../i18n/LocaleContext';
@@ -56,6 +58,9 @@ interface SpotDetailCardProps {
   category?: CategoryConfig;
   isChecked: boolean;
   isFavorite: boolean;
+  checkinDate?: string;
+  checkinNote?: string;
+  onSaveCheckinNote?: (spotId: string, note: string) => void;
   isAdmin: boolean;
   hasCoordOverride: boolean;
   coordPickMode: boolean;
@@ -110,6 +115,9 @@ export function SpotDetailCard({
   category,
   isChecked,
   isFavorite,
+  checkinDate,
+  checkinNote,
+  onSaveCheckinNote,
   isAdmin,
   hasCoordOverride,
   coordPickMode,
@@ -174,6 +182,9 @@ export function SpotDetailCard({
   const [showEditHistory, setShowEditHistory] = useState(false);
   const [spotLogs, setSpotLogs] = useState<SpotEditLogRow[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+  const [petalBurstKey, setPetalBurstKey] = useState(0);
+  const [editingNote, setEditingNote] = useState(false);
+  const [noteDraft, setNoteDraft] = useState(checkinNote || '');
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const editorAnchorRef = useRef<HTMLDivElement | null>(null);
 
@@ -190,7 +201,9 @@ export function SpotDetailCard({
   useEffect(() => {
     setShowEditHistory(false);
     setSpotLogs([]);
-  }, [spot.id]);
+    setEditingNote(false);
+    setNoteDraft(checkinNote || '');
+  }, [spot.id, checkinNote]);
 
   useEffect(() => {
     if (!showEditHistory) return;
@@ -461,6 +474,10 @@ export function SpotDetailCard({
           : ''
       }`}
     >
+      <CheckinPetalBurstOverlay
+        triggerKey={petalBurstKey}
+        accentColor={category?.color || '#E11D48'}
+      />
       {showEditHistory && (
         <SpotEditHistoryModal
           spot={spot}
@@ -1767,11 +1784,74 @@ export function SpotDetailCard({
         )}
       </div>
 
+      {/* Checked-in Postmark Stamp & Dated Pilgrimage Journal Strip */}
+      {isChecked && (
+        <div className="px-3.5 py-2 bg-[#FCFBF9] border-t border-emerald-100/80 shrink-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                key={`stamp-${spot.id}-${petalBurstKey}`}
+                className="animate-stamp-slam inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300/80 text-[10px] font-extrabold text-emerald-700 shrink-0"
+              >
+                <span>済</span>
+                <span>{checkinDate || '已巡礼'}</span>
+              </span>
+              {!editingNote && (
+                <span className="text-[11px] text-slate-500 truncate">
+                  {checkinNote ? checkinNote : '留下一句巡礼足迹日记…'}
+                </span>
+              )}
+            </div>
+            {onSaveCheckinNote && !editingNote && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNoteDraft(checkinNote || '');
+                  setEditingNote(true);
+                }}
+                className="shrink-0 text-[11px] font-bold text-rose-600 cursor-pointer"
+              >
+                {checkinNote ? '编辑' : '写日记'}
+              </button>
+            )}
+          </div>
+
+          {editingNote && onSaveCheckinNote && (
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <input
+                type="text"
+                maxLength={120}
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                placeholder="记录这一刻的天气、心情或机位心得…"
+                className="flex-1 min-w-0 bg-white text-xs px-2.5 py-1.5 rounded-xl border border-slate-200 outline-none focus:border-rose-400"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveCheckinNote(spot.id, noteDraft.trim());
+                  setEditingNote(false);
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-bold cursor-pointer shrink-0"
+              >
+                保存
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Bottom Action Bar */}
       <div className="p-3.5 sm:p-3 bg-white sm:bg-slate-50/90 border-t border-slate-100 sm:border-slate-200/80 flex items-center gap-2.5 sm:gap-2 shrink-0">
         <button
           type="button"
-          onClick={() => onToggleChecked(spot.id)}
+          onClick={() => {
+            if (!isChecked) {
+              setPetalBurstKey((k) => k + 1);
+              vibrateWebStamp(false);
+            }
+            onToggleChecked(spot.id);
+          }}
           className={`flex-1 h-11 sm:h-9 rounded-full sm:rounded-xl text-xs font-bold sm:font-semibold inline-flex items-center justify-center gap-1.5 border active:scale-[0.98] transition-[background-color,border-color,transform] cursor-pointer ${
             isChecked
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'

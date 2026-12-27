@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Compass, Sparkles, ChevronRight, Download, X } from 'lucide-react';
+import { Compass, Sparkles, ChevronRight, Download, X, Route } from 'lucide-react';
 import type { CategoryConfig, Spot } from '../../types';
 import { PLACE_TYPE_META } from '../../constants/basemaps';
 import { useI18n } from '../../i18n/LocaleContext';
 import { getFeatureStrings } from '../../i18n/featureStrings';
 import { getSpotTitle } from '../../i18n/translations';
 import { getMobileStrings } from './mobileStrings';
+import { MobileRoutePlannerSheet } from './MobileRoutePlannerSheet';
 
 interface MobileFavoritesViewProps {
   nickname?: string;
@@ -13,6 +14,8 @@ interface MobileFavoritesViewProps {
   categories: CategoryConfig[];
   favoriteIds: Set<string>;
   checkedIds: Set<string>;
+  userLocation: { lat: number; lng: number } | null;
+  onRequestLocation: () => void;
   onToggleFavorite: (spotId: string) => void;
   onJumpToSpot: (spot: Spot) => void;
   onGoExplore: () => void;
@@ -260,6 +263,8 @@ export function MobileFavoritesView({
   categories,
   favoriteIds,
   checkedIds,
+  userLocation,
+  onRequestLocation,
   onJumpToSpot,
   onGoExplore
 }: MobileFavoritesViewProps) {
@@ -268,6 +273,7 @@ export function MobileFavoritesView({
   const ms = getMobileStrings(locale);
   const [subTab, setSubTab] = useState<'favorites' | 'checked'>('favorites');
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
+  const [routeSheetOpen, setRouteSheetOpen] = useState(false);
 
   const categoryMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c])),
@@ -350,14 +356,26 @@ export function MobileFavoritesView({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={openPoster}
-          className="px-3 py-1.5 rounded-full bg-white border border-slate-200/80 shadow-xs text-xs font-bold text-slate-700 active:scale-95 transition cursor-pointer inline-flex items-center gap-1"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-rose-600" />
-          <span>{fs.footprintPosterBtn}</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {subTab === 'favorites' && favoriteSpots.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => setRouteSheetOpen(true)}
+              className="px-2.5 py-1.5 rounded-full bg-[#FFF1F2] border border-[#F4A5B2] shadow-xs text-xs font-bold text-[#9F1239] active:scale-95 transition cursor-pointer inline-flex items-center gap-1"
+            >
+              <Route className="w-3.5 h-3.5 text-rose-600" />
+              <span>规划路线</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openPoster}
+            className="px-3 py-1.5 rounded-full bg-white border border-slate-200/80 shadow-xs text-xs font-bold text-slate-700 active:scale-95 transition cursor-pointer inline-flex items-center gap-1"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-rose-600" />
+            <span>{fs.footprintPosterBtn}</span>
+          </button>
+        </div>
       </div>
 
       {/* Content */}
@@ -469,6 +487,18 @@ export function MobileFavoritesView({
           </>
         )}
       </div>
+
+      {/* Wishlist Open-TSP Route Planner Sheet */}
+      {routeSheetOpen && (
+        <MobileRoutePlannerSheet
+          spots={favoriteSpots}
+          categories={categories}
+          userLocation={userLocation}
+          onRequestLocation={onRequestLocation}
+          onJumpToSpot={onJumpToSpot}
+          onClose={() => setRouteSheetOpen(false)}
+        />
+      )}
 
       {/* Pilgrimage Footprint Poster Modal */}
       {posterUrl && (

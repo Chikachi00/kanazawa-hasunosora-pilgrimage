@@ -24,6 +24,8 @@ import { CategoryBar } from '../CategoryBar';
 import { useI18n } from '../../i18n/LocaleContext';
 import { getSpotTitle } from '../../i18n/translations';
 import { useFastTap } from '../../utils/useFastTap';
+import { haversineMeters } from '../../utils/geo';
+import { formatDistanceShort } from '../../utils/routePlanner';
 import { getMobileStrings } from './mobileStrings';
 
 interface MobileMapChromeProps {
@@ -44,6 +46,7 @@ interface MobileMapChromeProps {
   checkedIds: Set<string>;
   favoriteIds: Set<string>;
   selectedWeekday: WeekdayCode | null;
+  userLocation: { lat: number; lng: number } | null;
   basemapId: BasemapId;
   onSelectBasemap: (id: BasemapId) => void;
   mapBearing: number;
@@ -69,6 +72,7 @@ interface DrawerSpotGridProps {
   selectedSpotId: string | null;
   checkedIds: Set<string>;
   selectedWeekday: WeekdayCode | null;
+  userLocation: { lat: number; lng: number } | null;
   locale: 'zh' | 'ja' | 'en' | 'ko';
   emptyText: string;
   onSelect: (spot: Spot) => void;
@@ -80,6 +84,7 @@ const DrawerSpotGrid = memo(function DrawerSpotGrid({
   selectedSpotId,
   checkedIds,
   selectedWeekday,
+  userLocation,
   locale,
   emptyText,
   onSelect
@@ -125,10 +130,17 @@ const DrawerSpotGrid = memo(function DrawerSpotGrid({
               </div>
             )}
 
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-1.5 pt-4 pb-1">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-1.5 pt-4 pb-1 flex items-end justify-between gap-1">
               <div className="text-[10px] font-semibold text-white truncate leading-tight">
                 {title}
               </div>
+              {userLocation && (
+                <span className="shrink-0 text-[8.5px] font-bold text-white/90 bg-black/45 px-1 py-[1px] rounded leading-none">
+                  {formatDistanceShort(
+                    haversineMeters(userLocation.lat, userLocation.lng, spot.lat, spot.lng)
+                  )}
+                </span>
+              )}
             </div>
 
             {cat && (
@@ -178,6 +190,7 @@ export function MobileMapChrome({
   checkedIds,
   favoriteIds,
   selectedWeekday,
+  userLocation,
   basemapId,
   onSelectBasemap,
   mapBearing,
@@ -197,6 +210,7 @@ export function MobileMapChrome({
   const [regionOpen, setRegionOpen] = useState(false);
   const [basemapOpen, setBasemapOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<0 | 1>(0); // 0 = Explore, 1 = Wishlist
+  const [sortNearest, setSortNearest] = useState(false);
   const [visibleLimit, setVisibleLimit] = useState(18);
 
   // Pure DOM refs for LITERAL 0-React-re-render 60/120fps GPU spring physics
@@ -397,7 +411,15 @@ export function MobileMapChrome({
     () => allSpots.filter((s) => favoriteIds.has(s.id)),
     [allSpots, favoriteIds]
   );
-  const sheetSpots = sheetMode === 0 ? visibleSpots : wishlistSpots;
+  const sheetSpots = useMemo(() => {
+    const base = sheetMode === 0 ? visibleSpots : wishlistSpots;
+    if (!sortNearest || !userLocation) return base;
+    return [...base].sort(
+      (a, b) =>
+        haversineMeters(userLocation.lat, userLocation.lng, a.lat, a.lng) -
+        haversineMeters(userLocation.lat, userLocation.lng, b.lat, b.lng)
+    );
+  }, [sheetMode, visibleSpots, wishlistSpots, sortNearest, userLocation]);
   const slicedSheetSpots = useMemo(
     () => sheetSpots.slice(0, visibleLimit),
     [sheetSpots, visibleLimit]
@@ -737,9 +759,9 @@ export function MobileMapChrome({
               />
             </div>
 
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-1.5">
               {/* GPU-Sliding Segmented Pill (探索 | 想去) */}
-              <div className="relative inline-grid grid-cols-2 p-[3px] rounded-full bg-slate-100 min-w-[178px]">
+              <div className="relative inline-grid grid-cols-2 p-[3px] rounded-full bg-slate-100 min-w-[148px]">
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-white shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform"
@@ -751,7 +773,7 @@ export function MobileMapChrome({
                     setSheetMode(0);
                     if (physRef.current.pos < halfOpenPx * 0.5) springTo(halfOpenPx);
                   })}
-                  className={`relative z-10 px-3 py-1 rounded-full text-[11.5px] cursor-pointer transition-colors ${
+                  className={`relative z-10 px-2.5 py-1 rounded-full text-[11px] cursor-pointer transition-colors whitespace-nowrap ${
                     sheetMode === 0 ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
                   }`}
                 >
@@ -763,7 +785,7 @@ export function MobileMapChrome({
                     setSheetMode(1);
                     if (physRef.current.pos < halfOpenPx * 0.5) springTo(halfOpenPx);
                   })}
-                  className={`relative z-10 px-3 py-1 rounded-full text-[11.5px] cursor-pointer transition-colors ${
+                  className={`relative z-10 px-2.5 py-1 rounded-full text-[11px] cursor-pointer transition-colors whitespace-nowrap ${
                     sheetMode === 1 ? 'font-bold text-slate-900' : 'font-medium text-slate-500'
                   }`}
                 >
@@ -771,19 +793,40 @@ export function MobileMapChrome({
                 </button>
               </div>
 
-              <button
-                type="button"
-                {...fastTap('sheet-toggle', () => springTo(physRef.current.wasOpen ? 0 : halfOpenPx))}
-                className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-xs font-semibold text-slate-500 active:bg-slate-100 cursor-pointer shrink-0"
-              >
-                <span ref={toggleTextRef}>{ms.pullUpHint}</span>
-                <span
-                  ref={chevRef}
-                  className="inline-flex transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  {...fastTap('sheet-nearest', () => {
+                    if (!userLocation) {
+                      onLocateUser();
+                      setSortNearest(true);
+                    } else {
+                      setSortNearest((v) => !v);
+                    }
+                    if (physRef.current.pos < halfOpenPx * 0.5) springTo(halfOpenPx);
+                  })}
+                  className={`px-2 py-1 rounded-full text-[10.5px] font-bold transition cursor-pointer ${
+                    sortNearest && userLocation
+                      ? 'bg-[#FFF1F2] text-[#9F1239] border border-[#F4A5B2]'
+                      : 'bg-slate-100 text-slate-500 active:bg-slate-200'
+                  }`}
                 >
-                  <ChevronUp className="w-4 h-4" />
-                </span>
-              </button>
+                  最近
+                </button>
+                <button
+                  type="button"
+                  {...fastTap('sheet-toggle', () => springTo(physRef.current.wasOpen ? 0 : halfOpenPx))}
+                  className="inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-xs font-semibold text-slate-500 active:bg-slate-100 cursor-pointer shrink-0"
+                >
+                  <span ref={toggleTextRef}>{ms.pullUpHint}</span>
+                  <span
+                    ref={chevRef}
+                    className="inline-flex transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                  >
+                    <ChevronUp className="w-4 h-4" />
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -817,6 +860,7 @@ export function MobileMapChrome({
               selectedSpotId={selectedSpotId}
               checkedIds={checkedIds}
               selectedWeekday={selectedWeekday}
+              userLocation={userLocation}
               locale={locale}
               emptyText={sheetMode === 0 ? t.noSpotsInView : '还没有收藏想去的地标'}
               onSelect={handleSelectGridSpot}

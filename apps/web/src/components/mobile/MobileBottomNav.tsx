@@ -1,9 +1,9 @@
-import { Map as MapIcon, Heart, User } from 'lucide-react';
+import { Map as MapIcon, TrainFront, Heart, User } from 'lucide-react';
 import { useI18n } from '../../i18n/LocaleContext';
 import { getMobileStrings } from './mobileStrings';
 import { useFastTap } from '../../utils/useFastTap';
 
-export type MobileTabId = 'map' | 'favorites' | 'profile';
+export type MobileTabId = 'map' | 'transit' | 'favorites' | 'profile';
 
 interface MobileBottomNavProps {
   activeTab: MobileTabId;
@@ -13,6 +13,7 @@ interface MobileBottomNavProps {
 
 const TABS: Array<{ id: MobileTabId; icon: typeof MapIcon }> = [
   { id: 'map', icon: MapIcon },
+  { id: 'transit', icon: TrainFront },
   { id: 'favorites', icon: Heart },
   { id: 'profile', icon: User }
 ];
@@ -33,6 +34,7 @@ export function MobileBottomNav({
 
   const labels: Record<MobileTabId, string> = {
     map: ms.tabMap,
+    transit: ms.tabTransit,
     favorites: ms.tabFavorites,
     profile: ms.tabProfile
   };
@@ -40,14 +42,14 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="主导航"
-      className="fixed left-4 right-4 z-30 mx-auto max-w-[380px] pointer-events-auto"
+      className="fixed left-4 right-4 z-30 mx-auto max-w-[396px] pointer-events-auto"
       style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
     >
-      <div className="hud-surface relative grid grid-cols-3 p-1.5 rounded-full shadow-[0_12px_32px_rgba(15,23,42,0.14)]">
-        {/* Continuous GPU-translated sliding white capsule (StageLog / Kotlin replica) */}
+      <div className="hud-surface relative grid grid-cols-4 p-1.5 rounded-full shadow-[0_12px_32px_rgba(15,23,42,0.14)]">
+        {/* Continuous GPU-translated sliding white capsule (4-Tab Kotlin replica) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-12px)/3)] rounded-full bg-white shadow-[0_2px_10px_rgba(15,23,42,0.09)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+          className="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-12px)/4)] rounded-full bg-white shadow-[0_2px_10px_rgba(15,23,42,0.09)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
           style={{
             transform: `translate3d(${activeIndex * 100}%, 0, 0)`
           }}

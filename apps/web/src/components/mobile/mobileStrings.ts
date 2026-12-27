@@ -3,6 +3,7 @@ import type { WeekdayCode } from '../../types';
 
 export interface MobileStrings {
   tabMap: string;
+  tabTransit: string;
   tabFavorites: string;
   tabProfile: string;
   wantToGo: string;
@@ -44,6 +45,7 @@ export interface MobileStrings {
 const STRINGS: Record<Locale, MobileStrings> = {
   zh: {
     tabMap: '地图',
+    tabTransit: '交通',
     tabFavorites: '收藏',
     tabProfile: '我的',
     wantToGo: '想去',
@@ -99,6 +101,7 @@ const STRINGS: Record<Locale, MobileStrings> = {
   },
   ja: {
     tabMap: 'マップ',
+    tabTransit: '交通',
     tabFavorites: 'お気に入り',
     tabProfile: 'マイページ',
     wantToGo: '行きたい',
@@ -154,6 +157,7 @@ const STRINGS: Record<Locale, MobileStrings> = {
   },
   en: {
     tabMap: 'Map',
+    tabTransit: 'Transit',
     tabFavorites: 'Saved',
     tabProfile: 'Profile',
     wantToGo: 'Want to Go',
@@ -209,6 +213,7 @@ const STRINGS: Record<Locale, MobileStrings> = {
   },
   ko: {
     tabMap: '지도',
+    tabTransit: '교통',
     tabFavorites: '즐겨찾기',
     tabProfile: '내 정보',
     wantToGo: '가고 싶은 곳',

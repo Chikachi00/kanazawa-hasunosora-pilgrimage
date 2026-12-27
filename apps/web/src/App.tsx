@@ -25,9 +25,21 @@ import { SettingsModal } from './components/SettingsModal';
 import { PilgrimageCompareModal } from './components/PilgrimageCompareModal';
 import { MobileBottomNav, type MobileTabId } from './components/mobile/MobileBottomNav';
 import { MobileMapChrome } from './components/mobile/MobileMapChrome';
+import { MobileTransitView, CoverageMapLightbox } from './components/mobile/MobileTransitView';
 import { MobileFavoritesView } from './components/mobile/MobileFavoritesView';
 import { MobileProfileView } from './components/mobile/MobileProfileView';
 import { MobileClosedDaysSheet } from './components/mobile/MobileClosedDaysSheet';
+import { MobileKanazawaTicketModal } from './components/mobile/MobileKanazawaTicketModal';
+import { LandmarkStampUnlockDialog } from './components/mobile/MobileStampRituals';
+import { getTodayWeekdayCode } from './components/mobile/mobileStrings';
+import {
+  findNearbyUnlockableStamp,
+  formatTodayStampDate,
+  isNearKanazawaStation,
+  vibrateWebStamp,
+  type KanazawaLandmarkStamp
+} from './utils/kanazawaRituals';
+import { formatDistanceShort } from './utils/routePlanner';
 import { useI18n } from './i18n/LocaleContext';
 import {
   createCustomSpot,
@@ -61,6 +73,10 @@ const FAVORITES_KEY = 'hasunosora_pilgrimage_favorites_v1';
 const CUSTOM_IMAGES_KEY = 'hasunosora_pilgrimage_custom_images_v1';
 const PROFILE_KEY = 'hasunosora_pilgrimage_profile_v1';
 const LAST_USER_ID_KEY = 'hasunosora_pilgrimage_last_uid_v1';
+const STAMPS_KEY = 'hasunosora_pilgrimage_stamps_v1';
+const CHECKIN_DATES_KEY = 'hasunosora_pilgrimage_checkin_dates_v1';
+const CHECKIN_NOTES_KEY = 'hasunosora_pilgrimage_checkin_notes_v1';
+const KANAZAWA_WELCOME_SEEN_KEY = 'hasunosora_kanazawa_welcome_seen_v1';
 
 export default function App() {
   const { locale, t, switching } = useI18n();
@@ -96,6 +112,44 @@ export default function App() {
   );
   const [mobileTab, setMobileTab] = useState<MobileTabId>('map');
   const [mobileClosedDaysOpen, setMobileClosedDaysOpen] = useState(false);
+  const [coverageMapOpen, setCoverageMapOpen] = useState(false);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [welcomeTicketState, setWelcomeTicketState] = useState<{ open: boolean; isTest: boolean }>({
+    open: false,
+    isTest: false
+  });
+  const [activeStampModal, setActiveStampModal] = useState<{
+    stamp: KanazawaLandmarkStamp;
+    date: string;
+    isPreview: boolean;
+  } | null>(null);
+  const [unlockedStamps, setUnlockedStamps] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem(STAMPS_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return {};
+  });
+  const [checkinDates, setCheckinDates] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem(CHECKIN_DATES_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return {};
+  });
+  const [checkinNotes, setCheckinNotes] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem(CHECKIN_NOTES_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return {};
+  });
   const [compareSpot, setCompareSpot] = useState<Spot | null>(null);
   const [mapBearing, setMapBearing] = useState(0);
 
@@ -781,16 +835,123 @@ export default function App() {
 
   const toggleChecked = (spotId: string) => {
     const next = new Set(checkedIds);
-    if (next.has(spotId)) next.delete(spotId);
-    else next.add(spotId);
+    const adding = !next.has(spotId);
+    if (adding) next.add(spotId);
+    else next.delete(spotId);
     setCheckedIds(next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]));
     } catch {
       // ignore
     }
+    if (adding) {
+      const today = formatTodayStampDate();
+      setCheckinDates((prev) => {
+        const updated = { ...prev, [spotId]: today };
+        try {
+          localStorage.setItem(CHECKIN_DATES_KEY, JSON.stringify(updated));
+        } catch {
+          // ignore
+        }
+        return updated;
+      });
+    }
     if (user) pushCloudState(user, next, favoriteIds, customImages, profile);
   };
+
+  const handleSaveCheckinNote = useCallback((spotId: string, note: string) => {
+    setCheckinNotes((prev) => {
+      const updated = { ...prev };
+      if (note) updated[spotId] = note;
+      else delete updated[spotId];
+      try {
+        localStorage.setItem(CHECKIN_NOTES_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
+  }, []);
+
+  const handleLocationAcquired = useCallback(
+    (loc: { lat: number; lng: number }) => {
+      setUserLocation(loc);
+      // 1) Check 5 Kanazawa Landmark Proximity Stamps (200m-250m)
+      const nearbyStamp = findNearbyUnlockableStamp(loc.lat, loc.lng, unlockedStamps);
+      if (nearbyStamp) {
+        const today = formatTodayStampDate();
+        setUnlockedStamps((prev) => {
+          const updated = { ...prev, [nearbyStamp.id]: today };
+          try {
+            localStorage.setItem(STAMPS_KEY, JSON.stringify(updated));
+          } catch {
+            // ignore
+          }
+          return updated;
+        });
+        vibrateWebStamp(true);
+        setActiveStampModal({ stamp: nearbyStamp, date: today, isPreview: false });
+      }
+      // 2) Check Kanazawa Station 1.5km first-arrival Welcome Ticket Easter Egg
+      if (isNearKanazawaStation(loc.lat, loc.lng)) {
+        try {
+          const seen = localStorage.getItem(KANAZAWA_WELCOME_SEEN_KEY);
+          if (!seen) {
+            localStorage.setItem(KANAZAWA_WELCOME_SEEN_KEY, '1');
+            setWelcomeTicketState({ open: true, isTest: false });
+          }
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [unlockedStamps]
+  );
+
+  // Silent one-shot GPS check on mobile mount (ONLY when geolocation permission is already granted)
+  const silentGeoCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!isMobile || silentGeoCheckedRef.current || !navigator.geolocation) return;
+    silentGeoCheckedRef.current = true;
+    const runSilentFix = () => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          handleLocationAcquired({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude
+          });
+        },
+        () => {
+          // ignore silently
+        },
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
+      );
+    };
+    if (navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: 'geolocation' })
+        .then((res) => {
+          if (res.state === 'granted') runSilentFix();
+        })
+        .catch(() => {});
+    }
+  }, [isMobile, handleLocationAcquired]);
+
+  const requestFreshUserLocation = useCallback(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        handleLocationAcquired({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude
+        });
+      },
+      () => {
+        // ignore if denied
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }, [handleLocationAcquired]);
 
   const toggleFavorite = (spotId: string) => {
     const next = new Set(favoriteIds);
@@ -1055,6 +1216,7 @@ export default function App() {
         onPreviewSpotImage={handlePreviewSpotImage}
         onBoundsChange={setBounds}
         onBearingChange={setMapBearing}
+        onUserLocationChange={handleLocationAcquired}
       />
 
       {/* Desktop Top Floating HUD (Anitabi 1:1 layout, hidden on mobile) */}
@@ -1238,6 +1400,7 @@ export default function App() {
           checkedIds={checkedIds}
           favoriteIds={favoriteIds}
           selectedWeekday={selectedWeekday}
+          userLocation={userLocation}
           basemapId={basemapId}
           onSelectBasemap={setBasemapId}
           mapBearing={mapBearing}
@@ -1255,6 +1418,13 @@ export default function App() {
         />
       )}
 
+      {isMobile && mobileTab === 'transit' && (
+        <MobileTransitView
+          userLocation={userLocation}
+          onOpenCoverageMap={() => setCoverageMapOpen(true)}
+        />
+      )}
+
       {isMobile && mobileTab === 'favorites' && (
         <MobileFavoritesView
           nickname={profile.nickname}
@@ -1262,6 +1432,8 @@ export default function App() {
           categories={categories}
           favoriteIds={favoriteIds}
           checkedIds={checkedIds}
+          userLocation={userLocation}
+          onRequestLocation={requestFreshUserLocation}
           onToggleFavorite={toggleFavorite}
           onJumpToSpot={(spot) => {
             setMobileTab('map');
@@ -1277,6 +1449,7 @@ export default function App() {
           categories={categories}
           checkedIds={checkedIds}
           favoriteIds={favoriteIds}
+          unlockedStamps={unlockedStamps}
           user={user}
           profile={profile}
           adminRole={adminRole}
@@ -1292,6 +1465,16 @@ export default function App() {
             setAdminModalTab('team');
             setAdminMediaOpen(true);
           }}
+          onOpenWelcomeTicketTest={() =>
+            setWelcomeTicketState({ open: true, isTest: true })
+          }
+          onClickLandmarkStamp={(stamp, date, isPreview) =>
+            setActiveStampModal({
+              stamp,
+              date: date || formatTodayStampDate(),
+              isPreview
+            })
+          }
           onGoToMap={() => setMobileTab('map')}
           onFilterCategoryOnMap={(catId) => {
             setActiveCategories(new Set([catId]));
@@ -1300,7 +1483,7 @@ export default function App() {
         />
       )}
 
-      {isMobile && !selectedSpot && !lightboxState && (
+      {isMobile && !selectedSpot && !lightboxState && !coverageMapOpen && (
         <MobileBottomNav
           activeTab={mobileTab}
           favoriteCount={favoriteIds.size}
@@ -1310,6 +1493,54 @@ export default function App() {
               setPickedPoint(null);
             }
           }}
+        />
+      )}
+
+      {isMobile && coverageMapOpen && (
+        <CoverageMapLightbox onClose={() => setCoverageMapOpen(false)} />
+      )}
+
+      {welcomeTicketState.open && (() => {
+        const refLat = userLocation?.lat ?? 36.578081;
+        const refLng = userLocation?.lng ?? 136.648176;
+        const kanazawaSpots = hydratedSpots.filter((s) => s.regionId === 'kanazawa');
+        const sortedByDist = [...kanazawaSpots]
+          .filter((s) => s.status !== 'closed_permanently')
+          .map((s) => ({
+            spot: s,
+            dist: haversineMeters(refLat, refLng, s.lat, s.lng)
+          }))
+          .sort((a, b) => a.dist - b.dist);
+        const nearest = sortedByDist[0] ?? null;
+        const todayCode = getTodayWeekdayCode();
+        const todayClosedKanazawaCount = kanazawaSpots.filter(
+          (s) => s.status !== 'closed_permanently' && s.closedDays?.includes(todayCode)
+        ).length;
+        const kanazawaCheckedCount = kanazawaSpots.filter((s) => checkedIds.has(s.id)).length;
+        return (
+          <MobileKanazawaTicketModal
+            nearestSpot={nearest?.spot ?? null}
+            nearestDistanceLabel={nearest ? formatDistanceShort(nearest.dist) : null}
+            todayClosedKanazawaCount={todayClosedKanazawaCount}
+            kanazawaCheckedCount={kanazawaCheckedCount}
+            kanazawaTotalCount={kanazawaSpots.length}
+            isTestPreview={welcomeTicketState.isTest}
+            onGoNearestSpot={(spot) => {
+              setWelcomeTicketState({ open: false, isTest: false });
+              setMobileTab('map');
+              handleSelectSpot(spot);
+            }}
+            onDismiss={() => setWelcomeTicketState({ open: false, isTest: false })}
+          />
+        );
+      })()}
+
+      {activeStampModal && (
+        <LandmarkStampUnlockDialog
+          stamp={activeStampModal.stamp}
+          unlockedDate={activeStampModal.date}
+          isPreview={activeStampModal.isPreview}
+          onDismiss={() => setActiveStampModal(null)}
         />
       )}
 
@@ -1364,6 +1595,9 @@ export default function App() {
           category={categories.find((c) => c.id === selectedSpot.sourceTag)}
           isChecked={checkedIds.has(selectedSpot.id)}
           isFavorite={favoriteIds.has(selectedSpot.id)}
+          checkinDate={checkinDates[selectedSpot.id]}
+          checkinNote={checkinNotes[selectedSpot.id]}
+          onSaveCheckinNote={handleSaveCheckinNote}
           isAdmin={isAdmin}
           hasCoordOverride={Boolean(globalSpotCoords[selectedSpot.id])}
           coordPickMode={coordPickMode}

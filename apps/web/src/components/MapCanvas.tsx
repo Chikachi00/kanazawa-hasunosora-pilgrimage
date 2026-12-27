@@ -33,6 +33,7 @@ interface MapCanvasProps {
   onPreviewSpotImage: (spot: Spot) => void;
   onBoundsChange: (bounds: MapBounds) => void;
   onBearingChange?: (bearing: number) => void;
+  onUserLocationChange?: (loc: { lat: number; lng: number }) => void;
 }
 
 export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas(
@@ -54,7 +55,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     onHoverSpot,
     onPreviewSpotImage,
     onBoundsChange,
-    onBearingChange
+    onBearingChange,
+    onUserLocationChange
   },
   ref
 ) {
@@ -260,6 +262,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
             userMarkerRef.current.setLngLat([longitude, latitude]);
           }
 
+          onUserLocationChange?.({ lat: latitude, lng: longitude });
           map.flyTo({ center: [longitude, latitude], zoom: 15.5, duration: 750 });
         },
         () => {
