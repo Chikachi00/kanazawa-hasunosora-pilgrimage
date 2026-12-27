@@ -79,7 +79,7 @@ export function MobileRoutePlannerSheet({
       role="dialog"
       aria-label="巡礼路线智能规划"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-900/45 flex items-end justify-center"
+      className="fixed inset-0 z-[70] bg-slate-900/45 flex items-end justify-center"
     >
       <div
         onClick={(e) => e.stopPropagation()}

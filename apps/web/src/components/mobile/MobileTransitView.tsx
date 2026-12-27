@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Map as MapIcon,
   Compass,
@@ -721,119 +722,121 @@ export function MobileTransitView({
         </div>
       </div>
 
-      {/* 「去哪怎么坐」Kanazawa Quick Destination Recommendation Bottom Sheet */}
-      {showDestSheet && (
-        <div
-          role="dialog"
-          aria-label="从金泽站出发 · 去哪怎么坐"
-          onClick={() => setShowDestSheet(false)}
-          className="fixed inset-0 z-50 bg-slate-900/45 flex items-end justify-center"
-        >
+      {/* 「去哪怎么坐」Kanazawa Quick Destination Recommendation Bottom Sheet (Portaled above MobileBottomNav) */}
+      {showDestSheet &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="animate-sheet-up w-full max-w-lg bg-[#F7F4EF] rounded-t-[26px] shadow-2xl px-4 pt-2.5 space-y-3"
-            style={{ paddingBottom: 'calc(22px + env(safe-area-inset-bottom, 0px))' }}
+            role="dialog"
+            aria-label="从金泽站出发 · 去哪怎么坐"
+            onClick={() => setShowDestSheet(false)}
+            className="fixed inset-0 z-[70] bg-slate-900/45 flex items-end justify-center"
           >
-            <div className="flex justify-center">
-              <div className="w-10 h-1 rounded-full bg-slate-300" />
-            </div>
-
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-[17px] font-extrabold text-[#1C1917]">
-                  从金泽站出发 · 去哪怎么坐
-                </h2>
-                <p className="text-[11.5px] text-[#78716C] mt-0.5">
-                  {selectedPass === 'JR_HOKURIKU'
-                    ? '当前已选 JR 北陆 4 日券：优先推荐免费站台'
-                    : selectedPass === 'KANAZAWA_1DAY'
-                      ? '当前已选金泽巴士 1 日券：全市内巴士直乘'
-                      : '点选金泽核心片区，立刻看站台与省钱建议'}
-                </p>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="animate-sheet-up w-full max-w-lg bg-[#F7F4EF] rounded-t-[26px] shadow-2xl px-4 pt-2.5 space-y-3"
+              style={{ paddingBottom: 'calc(22px + env(safe-area-inset-bottom, 0px))' }}
+            >
+              <div className="flex justify-center">
+                <div className="w-10 h-1 rounded-full bg-slate-300" />
               </div>
-              <button
-                type="button"
-                onClick={() => setShowDestSheet(false)}
-                className="w-8 h-8 rounded-full bg-white border border-[#EAE4DC] text-[#78716C] flex items-center justify-center cursor-pointer"
-                aria-label="关闭"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            {/* 2-Column District Grid */}
-            <div className="grid grid-cols-2 gap-2">
-              {KANAZAWA_QUICK_DESTS.map((dest, idx) => {
-                const selected = idx === selectedDestIdx;
-                return (
-                  <button
-                    key={dest.name}
-                    type="button"
-                    onClick={() => setSelectedDestIdx(idx)}
-                    className={`text-left px-3 py-2.5 rounded-[14px] transition-all duration-150 cursor-pointer ${
-                      selected
-                        ? 'bg-[#FFF1F2] border border-[#F4A5B2]'
-                        : 'bg-white border border-[#EAE4DC] active:bg-[#FAF7F2]'
-                    }`}
-                  >
-                    <div
-                      className={`text-[12.5px] font-extrabold truncate ${
-                        selected ? 'text-[#9F1239]' : 'text-[#1C1917]'
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-[17px] font-extrabold text-[#1C1917]">
+                    从金泽站出发 · 去哪怎么坐
+                  </h2>
+                  <p className="text-[11.5px] text-[#78716C] mt-0.5">
+                    {selectedPass === 'JR_HOKURIKU'
+                      ? '当前已选 JR 北陆 4 日券：优先推荐免费站台'
+                      : selectedPass === 'KANAZAWA_1DAY'
+                        ? '当前已选金泽巴士 1 日券：全市内巴士直乘'
+                        : '点选金泽核心片区，立刻看站台与省钱建议'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDestSheet(false)}
+                  className="w-8 h-8 rounded-full bg-white border border-[#EAE4DC] text-[#78716C] flex items-center justify-center cursor-pointer"
+                  aria-label="关闭"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* 2-Column District Grid */}
+              <div className="grid grid-cols-2 gap-2">
+                {KANAZAWA_QUICK_DESTS.map((dest, idx) => {
+                  const selected = idx === selectedDestIdx;
+                  return (
+                    <button
+                      key={dest.name}
+                      type="button"
+                      onClick={() => setSelectedDestIdx(idx)}
+                      className={`text-left px-3 py-2.5 rounded-[14px] transition-all duration-150 cursor-pointer ${
+                        selected
+                          ? 'bg-[#FFF1F2] border border-[#F4A5B2]'
+                          : 'bg-white border border-[#EAE4DC] active:bg-[#FAF7F2]'
                       }`}
                     >
-                      {dest.name}
-                    </div>
-                    <div className="text-[10.5px] text-[#78716C] truncate mt-0.5">
-                      {dest.stopHint}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Recommendation Result Card */}
-            <div className="rounded-2xl bg-white border border-[#EAE4DC] p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[13.5px] font-extrabold text-[#1C1917]">推荐乘车方案</span>
-                <span
-                  className="px-2 py-0.5 rounded-full text-[10.5px] font-bold"
-                  style={{
-                    backgroundColor: activeDest.jrFree ? '#ECFDF5' : '#F5F2EC',
-                    color: activeDest.jrFree ? '#047857' : '#78716C'
-                  }}
-                >
-                  {useJrInSheet
-                    ? activeDest.jrFree
-                      ? 'JR 券可免费坐'
-                      : 'JR 券不含 · 需坐北铁'
-                    : activeDest.jrFree
-                      ? '支持 JR 券 / 1日券'
-                      : '北铁线路'}
-                </span>
+                      <div
+                        className={`text-[12.5px] font-extrabold truncate ${
+                          selected ? 'text-[#9F1239]' : 'text-[#1C1917]'
+                        }`}
+                      >
+                        {dest.name}
+                      </div>
+                      <div className="text-[10.5px] text-[#78716C] truncate mt-0.5">
+                        {dest.stopHint}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
-              <p className="text-[12px] text-[#57534E] leading-[1.55]">
-                {useJrInSheet ? activeDest.jrRec : activeDest.normalRec}
-              </p>
+              {/* Recommendation Result Card */}
+              <div className="rounded-2xl bg-white border border-[#EAE4DC] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13.5px] font-extrabold text-[#1C1917]">推荐乘车方案</span>
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[10.5px] font-bold"
+                    style={{
+                      backgroundColor: activeDest.jrFree ? '#ECFDF5' : '#F5F2EC',
+                      color: activeDest.jrFree ? '#047857' : '#78716C'
+                    }}
+                  >
+                    {useJrInSheet
+                      ? activeDest.jrFree
+                        ? 'JR 券可免费坐'
+                        : 'JR 券不含 · 需坐北铁'
+                      : activeDest.jrFree
+                        ? '支持 JR 券 / 1日券'
+                        : '北铁线路'}
+                  </span>
+                </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowDestSheet(false);
-                  const origin = userLocation
-                    ? `${userLocation.lat},${userLocation.lng}`
-                    : 'Kanazawa Station, Ishikawa, Japan';
-                  openGoogleMapsTransit(origin, activeDest.mapDestination);
-                }}
-                className="w-full py-2.5 rounded-[11px] bg-[#FCF8F2] border border-[#EAE4DC] text-[12.5px] font-bold text-[#1C1917] inline-flex items-center justify-center gap-1.5 active:scale-[0.99] transition cursor-pointer"
-              >
-                <Navigation className="w-3.5 h-3.5" />
-                <span>打开 Google 地图查下一班</span>
-              </button>
+                <p className="text-[12px] text-[#57534E] leading-[1.55]">
+                  {useJrInSheet ? activeDest.jrRec : activeDest.normalRec}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDestSheet(false);
+                    const origin = userLocation
+                      ? `${userLocation.lat},${userLocation.lng}`
+                      : 'Kanazawa Station, Ishikawa, Japan';
+                    openGoogleMapsTransit(origin, activeDest.mapDestination);
+                  }}
+                  className="w-full py-2.5 rounded-[11px] bg-[#FCF8F2] border border-[#EAE4DC] text-[12.5px] font-bold text-[#1C1917] inline-flex items-center justify-center gap-1.5 active:scale-[0.99] transition cursor-pointer"
+                >
+                  <Navigation className="w-3.5 h-3.5" />
+                  <span>打开 Google 地图查下一班</span>
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

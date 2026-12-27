@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Compass, Sparkles, ChevronRight, Download, X, Route } from 'lucide-react';
 import type { CategoryConfig, Spot } from '../../types';
 import { PLACE_TYPE_META } from '../../constants/basemaps';
@@ -488,57 +489,61 @@ export function MobileFavoritesView({
         )}
       </div>
 
-      {/* Wishlist Open-TSP Route Planner Sheet */}
-      {routeSheetOpen && (
-        <MobileRoutePlannerSheet
-          spots={favoriteSpots}
-          categories={categories}
-          userLocation={userLocation}
-          onRequestLocation={onRequestLocation}
-          onJumpToSpot={onJumpToSpot}
-          onClose={() => setRouteSheetOpen(false)}
-        />
-      )}
+      {/* Wishlist Open-TSP Route Planner Sheet (Portaled above MobileBottomNav) */}
+      {routeSheetOpen &&
+        createPortal(
+          <MobileRoutePlannerSheet
+            spots={favoriteSpots}
+            categories={categories}
+            userLocation={userLocation}
+            onRequestLocation={onRequestLocation}
+            onJumpToSpot={onJumpToSpot}
+            onClose={() => setRouteSheetOpen(false)}
+          />,
+          document.body
+        )}
 
-      {/* Pilgrimage Footprint Poster Modal */}
-      {posterUrl && (
-        <div
-          role="dialog"
-          aria-label="Hasutabi 金泽巡礼足迹海报"
-          onClick={() => setPosterUrl(null)}
-          className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-3"
-        >
+      {/* Pilgrimage Footprint Poster Modal (Portaled above MobileBottomNav) */}
+      {posterUrl &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="animate-sheet-up w-full max-w-sm bg-[#18181B] rounded-3xl p-4 flex flex-col items-center gap-3"
-            style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))' }}
+            role="dialog"
+            aria-label="Hasutabi 金泽巡礼足迹海报"
+            onClick={() => setPosterUrl(null)}
+            className="fixed inset-0 z-[70] bg-black/75 flex items-end sm:items-center justify-center p-3"
           >
-            <div className="w-full flex items-center justify-between">
-              <span className="text-sm font-bold text-white">Hasutabi 金泽巡礼足迹海报</span>
-              <button
-                type="button"
-                onClick={() => setPosterUrl(null)}
-                className="w-7 h-7 rounded-full bg-white/10 text-white/80 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <img
-              src={posterUrl}
-              alt="Hasutabi 巡礼足迹海报"
-              className="w-[82%] max-h-[60dvh] object-contain rounded-2xl shadow-2xl"
-            />
-            <a
-              href={posterUrl}
-              download={`Hasutabi_Footprint_${Date.now()}.png`}
-              className="w-full py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.99] transition"
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="animate-sheet-up w-full max-w-sm bg-[#18181B] rounded-3xl p-4 flex flex-col items-center gap-3"
+              style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))' }}
             >
-              <Download className="w-4 h-4" />
-              <span>保存海报图片 · 分享足迹</span>
-            </a>
-          </div>
-        </div>
-      )}
+              <div className="w-full flex items-center justify-between">
+                <span className="text-sm font-bold text-white">Hasutabi 金泽巡礼足迹海报</span>
+                <button
+                  type="button"
+                  onClick={() => setPosterUrl(null)}
+                  className="w-7 h-7 rounded-full bg-white/10 text-white/80 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <img
+                src={posterUrl}
+                alt="Hasutabi 巡礼足迹海报"
+                className="w-[82%] max-h-[60dvh] object-contain rounded-2xl shadow-2xl"
+              />
+              <a
+                href={posterUrl}
+                download={`Hasutabi_Footprint_${Date.now()}.png`}
+                className="w-full py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.99] transition"
+              >
+                <Download className="w-4 h-4" />
+                <span>保存海报图片 · 分享足迹</span>
+              </a>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
