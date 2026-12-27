@@ -1,10 +1,18 @@
 {
-  "versionName": "1.1.17",
-  "versionCode": 33,
-  "releaseNotes": "统一 Android 新增点位默认场所类型为标准 spot；补齐退出登录 PKCE 校验残留清理与离线缓存清空边界；清理冗余死代码并同步线上点位地区数据",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.17/hasutabi-v1.1.17.apk",
+  "versionName": "1.1.18",
+  "versionCode": 34,
+  "releaseNotes": "Android 新增按需本机 GPS 实时定位：仅点击地图右侧定位按钮时申请权限，支持无 Google 服务手机，定位后在地图绘制蓝色位置点并自动提示最近圣地距离",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.18/hasutabi-v1.1.18.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.18",
+      "date": "2026-12-27",
+      "items": [
+        "Android 地图右侧新增按需 GPS 实时定位（原生 LocationManager 实现，不依赖 Google 服务、不后台耗电），定位后显示蓝色位置圆点并飞跃至当前位置",
+        "定位成功后自动计算并提示距离最近的巡礼圣地与直线距离"
+      ]
+    },
     {
       "version": "v1.1.17",
       "date": "2026-12-26",

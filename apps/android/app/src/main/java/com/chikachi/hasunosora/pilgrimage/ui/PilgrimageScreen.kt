@@ -1,5 +1,6 @@
 package com.chikachi.hasunosora.pilgrimage.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -176,6 +177,7 @@ import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import com.chikachi.hasunosora.pilgrimage.util.UserLocationHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -440,6 +442,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var viewportBounds by remember { mutableStateOf<MapViewportBounds?>(null) }
     var selectedSpot by remember { mutableStateOf<Spot?>(null) }
     var pickedPoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var userLocation by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var locatingUser by remember { mutableStateOf(false) }
     var currentRegionName by remember { mutableStateOf(defaultRegion.name) }
     var selectedWeekday by remember { mutableStateOf<String?>(null) }
     var basemapType by remember { mutableStateOf(BasemapType.LIBERTY) }
@@ -586,6 +590,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             categories = categories,
             selectedSpotId = selectedSpot?.id,
             pickedPoint = pickedPoint,
+            userLocation = userLocation,
             checkedIds = checkedIds,
             selectedWeekday = selectedWeekday,
             basemapType = basemapType,
@@ -1007,24 +1012,76 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
 
-                // Reset to Kanazawa center button
+                // On-demand GPS Locate Me button (matching Web HUD circle style; zero background tracking)
+                val triggerLocateUser: () -> Unit = {
+                    if (!locatingUser) {
+                        locatingUser = true
+                        scope.launch {
+                            val res = UserLocationHelper.fetchCurrentLocation(context)
+                            locatingUser = false
+                            res.onSuccess { (lat, lng) ->
+                                userLocation = lat to lng
+                                mapController.animateTo(lat, lng, 15.8)
+                                val nearest = allSpots
+                                    .map { it to haversineMeters(lat, lng, it.lat, it.lng) }
+                                    .minByOrNull { it.second }
+                                val msg = if (nearest != null) {
+                                    "已定位 · 距最近圣地「${nearest.first.localizedTitle(strings.code)}」${formatDistanceLabel(nearest.second)}"
+                                } else {
+                                    "已定位到当前位置"
+                                }
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }.onFailure { err ->
+                                Toast.makeText(context, err.message ?: "定位失败", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                }
+                val locationPermissionLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestMultiplePermissions()
+                ) { grants ->
+                    val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                        grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+                    if (granted) {
+                        triggerLocateUser()
+                    } else {
+                        Toast.makeText(context, "未授予位置权限，无法定位当前位置", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
                 Surface(
                     onClick = {
-                        currentRegionName = defaultRegion.name
-                        mapController.animateTo(defaultRegion.lat, defaultRegion.lng, defaultRegion.zoom)
+                        if (UserLocationHelper.hasLocationPermission(context)) {
+                            triggerLocateUser()
+                        } else {
+                            locationPermissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        }
                     },
                     modifier = Modifier.size(42.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CircleShape,
                     color = Color.White.copy(alpha = 0.96f),
                     shadowElevation = 5.dp
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.MyLocation,
-                            contentDescription = "回到金泽",
-                            tint = Color(0xFF0F172A),
-                            modifier = Modifier.size(20.dp)
-                        )
+                        if (locatingUser) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = Color(0xFF0284C7)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.MyLocation,
+                                contentDescription = "定位到我的位置",
+                                tint = if (userLocation != null) Color(0xFF0284C7) else Color(0xFF0F172A),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
 

@@ -80,6 +80,9 @@ private const val CIRCLE_LAYER_ID = "hasunosora-spots-circles"
 private const val PICKED_SOURCE_ID = "hasunosora-picked-source"
 private const val PICKED_HALO_LAYER_ID = "hasunosora-picked-halo"
 private const val PICKED_DOT_LAYER_ID = "hasunosora-picked-dot"
+private const val USER_LOC_SOURCE_ID = "hasunosora-user-loc-source"
+private const val USER_LOC_HALO_LAYER_ID = "hasunosora-user-loc-halo"
+private const val USER_LOC_DOT_LAYER_ID = "hasunosora-user-loc-dot"
 
 private fun buildFeatureCollection(
     spots: List<Spot>,
@@ -200,6 +203,44 @@ private fun ensurePickedPointLayer(style: Style, pickedPoint: Pair<Double, Doubl
     }
 }
 
+private fun ensureUserLocationLayer(style: Style, userLocation: Pair<Double, Double>?) {
+    val fc = if (userLocation != null) {
+        FeatureCollection.fromFeature(
+            Feature.fromGeometry(Point.fromLngLat(userLocation.second, userLocation.first))
+        )
+    } else {
+        FeatureCollection.fromFeatures(emptyList())
+    }
+
+    val existing = style.getSourceAs<GeoJsonSource>(USER_LOC_SOURCE_ID)
+    if (existing != null) {
+        existing.setGeoJson(fc)
+    } else {
+        style.addSource(GeoJsonSource(USER_LOC_SOURCE_ID, fc))
+    }
+
+    if (style.getLayer(USER_LOC_HALO_LAYER_ID) == null) {
+        style.addLayer(
+            CircleLayer(USER_LOC_HALO_LAYER_ID, USER_LOC_SOURCE_ID).withProperties(
+                PropertyFactory.circleRadius(16f),
+                PropertyFactory.circleColor("#0284C7"),
+                PropertyFactory.circleOpacity(0.22f)
+            )
+        )
+    }
+
+    if (style.getLayer(USER_LOC_DOT_LAYER_ID) == null) {
+        style.addLayer(
+            CircleLayer(USER_LOC_DOT_LAYER_ID, USER_LOC_SOURCE_ID).withProperties(
+                PropertyFactory.circleRadius(6.5f),
+                PropertyFactory.circleColor("#0284C7"),
+                PropertyFactory.circleStrokeWidth(2.5f),
+                PropertyFactory.circleStrokeColor("#FFFFFF")
+            )
+        )
+    }
+}
+
 private fun styleBuilderFor(basemapType: BasemapType): Style.Builder = when (basemapType) {
     BasemapType.LIBERTY -> Style.Builder().fromUri(BasemapStyles.LIBERTY_URL)
     BasemapType.PASTEL -> Style.Builder().fromUri(BasemapStyles.PASTEL_URL)
@@ -215,6 +256,7 @@ fun MapViewContainer(
     categories: List<CategoryConfig>,
     selectedSpotId: String?,
     pickedPoint: Pair<Double, Double>?,
+    userLocation: Pair<Double, Double>? = null,
     checkedIds: Set<String>,
     selectedWeekday: String?,
     basemapType: BasemapType,
@@ -265,16 +307,18 @@ fun MapViewContainer(
         map.setStyle(styleBuilderFor(basemapType)) { style ->
             ensureSpotLayers(style, fc)
             ensurePickedPointLayer(style, pickedPoint)
+            ensureUserLocationLayer(style, userLocation)
         }
     }
 
-    // Update GeoJSON data when filters / selection / checkins / weekday / picked point change
-    LaunchedEffect(spots, categories, selectedSpotId, pickedPoint, checkedIds, selectedWeekday) {
+    // Update GeoJSON data when filters / selection / checkins / weekday / picked point / user location change
+    LaunchedEffect(spots, categories, selectedSpotId, pickedPoint, userLocation, checkedIds, selectedWeekday) {
         val map = controller.map ?: return@LaunchedEffect
         map.getStyle { style ->
             val fc = buildFeatureCollection(spots, categories, selectedSpotId, checkedIds, selectedWeekday)
             ensureSpotLayers(style, fc)
             ensurePickedPointLayer(style, pickedPoint)
+            ensureUserLocationLayer(style, userLocation)
         }
     }
 
@@ -303,6 +347,7 @@ fun MapViewContainer(
                 map.setStyle(styleBuilderFor(basemapType)) { style ->
                     ensureSpotLayers(style, fc)
                     ensurePickedPointLayer(style, pickedPoint)
+                    ensureUserLocationLayer(style, userLocation)
                     val region = map.projection.visibleRegion.latLngBounds
                     onBoundsChanged(
                         MapViewportBounds(
