@@ -443,6 +443,7 @@ fun TransitTabScreen(
     val density = LocalDensity.current
 
     var selectedPass by remember { mutableStateOf(TransitPassFilter.ALL) }
+    var lastActivePass by remember { mutableStateOf(TransitPassFilter.JR_HOKURIKU) }
     var onlyCovered by remember { mutableStateOf(false) }
     var activeSegment by remember { mutableIntStateOf(0) } // 0=城际铁路, 1=金泽巴士, 2=加贺・能登
     var showDestSheet by remember { mutableStateOf(false) }
@@ -579,7 +580,11 @@ fun TransitTabScreen(
                     Surface(
                         onClick = {
                             selectedPass = pass
-                            if (pass == TransitPassFilter.ALL) onlyCovered = false
+                            if (pass == TransitPassFilter.ALL) {
+                                onlyCovered = false
+                            } else {
+                                lastActivePass = pass
+                            }
                         },
                         shape = RoundedCornerShape(999.dp),
                         color = chipBg,
@@ -708,23 +713,20 @@ fun TransitTabScreen(
                         AnimatedVisibility(
                             visible = selectedPass != TransitPassFilter.ALL,
                             enter = expandVertically(
-                                animationSpec = spring(dampingRatio = 0.84f, stiffness = Spring.StiffnessMediumLow)
-                            ) + fadeIn(tween(200)),
-                            exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
+                                expandFrom = Alignment.Top,
+                                animationSpec = tween(170)
+                            ) + fadeIn(tween(150)),
+                            exit = shrinkVertically(
+                                shrinkTowards = Alignment.Top,
+                                animationSpec = tween(150)
+                            ) + fadeOut(tween(110)),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            AnimatedContent(
-                                targetState = selectedPass,
-                                transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(140)) },
-                                label = "passOverviewCrossfade"
-                            ) { activePass ->
-                                if (activePass != TransitPassFilter.ALL) {
-                                    PassOverviewCard(
-                                        pass = activePass,
-                                        onlyCovered = onlyCovered,
-                                        onToggleOnlyCovered = { onlyCovered = it }
-                                    )
-                                }
-                            }
+                            PassOverviewCard(
+                                pass = lastActivePass,
+                                onlyCovered = onlyCovered,
+                                onToggleOnlyCovered = { onlyCovered = it }
+                            )
                         }
                     }
 
@@ -734,7 +736,16 @@ fun TransitTabScreen(
                                 shape = RoundedCornerShape(16.dp),
                                 color = Color(0xFFFFFBF7),
                                 border = BorderStroke(1.dp, Color(0xFFF1E3D5)),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .animateItem(
+                                        fadeInSpec = tween(220),
+                                        fadeOutSpec = tween(160),
+                                        placementSpec = spring(
+                                            dampingRatio = 0.86f,
+                                            stiffness = Spring.StiffnessMedium
+                                        )
+                                    )
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -760,7 +771,19 @@ fun TransitTabScreen(
                         }
                     } else {
                         items(visibleRoutes, key = { it.id }) { route ->
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .animateItem(
+                                        fadeInSpec = tween(200),
+                                        fadeOutSpec = tween(160),
+                                        placementSpec = spring(
+                                            dampingRatio = 0.86f,
+                                            stiffness = Spring.StiffnessMedium
+                                        )
+                                    )
+                            ) {
                                 if (!route.sectionTitle.isNullOrBlank()) {
                                     Text(
                                         text = route.sectionTitle,

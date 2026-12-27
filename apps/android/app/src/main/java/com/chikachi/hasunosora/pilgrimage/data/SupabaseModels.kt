@@ -305,6 +305,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.3.2",
+        date = "2026-12-27",
+        items = listOf(
+            "修复「全部交通」切换至周游券时规则卡从左上角撑开的异样动效，改为满宽利落纵向展开（170ms）",
+            "开启/关闭「仅显示当前周游券可用线路」时，列表路线卡与空态提示新增平滑淡入淡出与位移动画"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.3.1",
         date = "2026-12-27",
         items = listOf(
