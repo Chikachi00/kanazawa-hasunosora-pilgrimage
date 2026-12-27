@@ -1,10 +1,20 @@
 {
-  "versionName": "1.2.1",
-  "versionCode": 38,
-  "releaseNotes": "Hasutabi 1.2.1 工程可维护性与体积瘦身更新：Android 正式开启 R8 代码压缩与资源裁剪，APK 体积直降 31%（32.15 MB → 22.10 MB）；重构拆解双端超大核心文件，补齐 Vitest / JUnit 核心单测、共享数据一致性校验、ESLint 与 Supabase 基线架构入库",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.2.1/hasutabi-v1.2.1.apk",
+  "versionName": "1.3.0",
+  "versionCode": 39,
+  "releaseNotes": "Hasutabi 1.3.0 新增独立「北陆交通」页（Android）：底栏升级 4-Tab（地图 · 交通 · 收藏 · 我的），覆盖金泽 / 加贺 / 能登城际铁路与市内/温泉接驳巴士；支持 JR 北陆 4 日券（¥7,000）与金泽巴士 1 日券（¥800）一键筛选、金泽 6 大片区「去哪怎么坐」选车抽屉、Google 地图实时公共交通直达，以及离线高清 JR 周游券覆盖图查看与长按保存",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.3.0/hasutabi-v1.3.0.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.3.0",
+      "date": "2026-12-27",
+      "items": [
+        "Android 新增独立「北陆交通」页面（底栏升级为 地图 · 交通 · 收藏 · 我的 4-Tab 悬浮胶囊），全面覆盖金泽、加贺、能登之间的北陆新干线、JR 七尾线、西日本 JR 巴士、城下町金泽周游巴士、北铁普通线、加贺 CANBUS 与能登巴士",
+        "支持默认展示全部交通并按周游券一键筛选（JR 北陆 4 日 Pass ¥7,000 / 金泽巴士 1 日券 ¥800），自动高亮免费线路并展示规则与 IR 石川铁道/IC 卡避坑提示",
+        "顶部新增「去哪怎么坐」金泽 6 大巡礼片区选车抽屉，结合当前周游券推荐最优站台与省钱方案并一键唤起 Google 地图公共交通实时班次与官方时刻表",
+        "顶部新增「覆盖图」入口，内置超分去噪版 JR 北陆 4 日券适用区域覆盖图（100% 离线可用），支持双指捏合放大拖动、双击重置以及长按/右上角保存至系统相册"
+      ]
+    },
     {
       "version": "v1.2.1",
       "date": "2026-12-27",

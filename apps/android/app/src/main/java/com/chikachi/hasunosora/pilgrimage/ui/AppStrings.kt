@@ -5,6 +5,7 @@ import java.util.Locale
 data class AppStrings(
     val code: String,
     val tabMap: String,
+    val tabTransit: String,
     val tabFavorites: String,
     val tabProfile: String,
     val searchPlaceholder: String,
@@ -89,6 +90,7 @@ fun resolveAppStrings(pref: String): AppStrings {
         "ja" -> AppStrings(
             code = "ja",
             tabMap = "マップ",
+            tabTransit = "交通",
             tabFavorites = "お気に入り",
             tabProfile = "マイページ",
             searchPlaceholder = "スポット名・カード名で検索…",
@@ -168,6 +170,7 @@ fun resolveAppStrings(pref: String): AppStrings {
         "en" -> AppStrings(
             code = "en",
             tabMap = "Map",
+            tabTransit = "Transit",
             tabFavorites = "Saved",
             tabProfile = "Me",
             searchPlaceholder = "Search spots, Japanese name, cards…",
@@ -247,6 +250,7 @@ fun resolveAppStrings(pref: String): AppStrings {
         "ko" -> AppStrings(
             code = "ko",
             tabMap = "지도",
+            tabTransit = "교통",
             tabFavorites = "찜",
             tabProfile = "내 정보",
             searchPlaceholder = "장소, 일본어명, 카드 검색…",
@@ -326,6 +330,7 @@ fun resolveAppStrings(pref: String): AppStrings {
         else -> AppStrings(
             code = "zh",
             tabMap = "地图",
+            tabTransit = "交通",
             tabFavorites = "收藏",
             tabProfile = "我的",
             searchPlaceholder = "搜索莲之空地标、日语名、卡面…",

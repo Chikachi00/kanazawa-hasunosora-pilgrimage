@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DirectionsTransit
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
@@ -75,6 +76,7 @@ internal fun openGoogleMapsCoords(context: Context, lat: Double, lng: Double) {
 
 internal enum class BottomTab(val label: String, val icon: ImageVector) {
     MAP("地图", Icons.Default.Map),
+    TRANSIT("交通", Icons.Default.DirectionsTransit),
     FAVORITES("收藏", Icons.Default.FavoriteBorder),
     PROFILE("我的", Icons.Default.Person)
 }

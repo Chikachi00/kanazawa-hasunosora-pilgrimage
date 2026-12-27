@@ -354,6 +354,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     }
 
     var currentTab by remember { mutableStateOf(BottomTab.MAP) }
+    var showTransitCoverageMap by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var activeCategories by remember { mutableStateOf<Set<String>>(emptySet()) }
     var viewportBounds by remember { mutableStateOf<MapViewportBounds?>(null) }
@@ -1753,7 +1754,19 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             }
         }
 
-        // Tab 2: Favorites / Wishlist + Visited
+        // Tab 2: Hokuriku Transit Guide (Kanazawa / Kaga / Noto Rail & Bus + JR Pass Filter)
+        AnimatedVisibility(
+            visible = currentTab == BottomTab.TRANSIT,
+            enter = fadeIn(animationSpec = tween(220)),
+            exit = fadeOut(animationSpec = tween(160))
+        ) {
+            TransitTabScreen(
+                userLocation = userLocation,
+                onOpenCoverageMap = { showTransitCoverageMap = true }
+            )
+        }
+
+        // Tab 3: Favorites / Wishlist + Visited
         AnimatedVisibility(
             visible = currentTab == BottomTab.FAVORITES,
             enter = fadeIn(animationSpec = tween(220)),
@@ -2052,6 +2065,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 Text(
                                     text = when (tab) {
                                         BottomTab.MAP -> strings.tabMap
+                                        BottomTab.TRANSIT -> strings.tabTransit
                                         BottomTab.FAVORITES -> strings.tabFavorites
                                         BottomTab.PROFILE -> strings.tabProfile
                                     },
@@ -3271,6 +3285,22 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 )
             }
+        }
+
+        if (showTransitCoverageMap) {
+            CoverageMapLightboxOverlay(
+                onSaveToGallery = {
+                    scope.launch {
+                        val ok = saveCoverageDrawableToGallery(context)
+                        Toast.makeText(
+                            context,
+                            if (ok) "已保存北陆周游券覆盖图至相册" else "保存失败，请检查存储权限",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
+                onDismiss = { showTransitCoverageMap = false }
+            )
         }
 
         if (lightboxImages.isNotEmpty()) {
