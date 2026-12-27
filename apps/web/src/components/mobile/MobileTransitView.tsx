@@ -431,7 +431,7 @@ export function MobileTransitView({
                   setLastActivePass(pass.id);
                 }
               }}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-[11.5px] inline-flex items-center gap-1 transition-all duration-200 cursor-pointer ${
+              className={`shrink-0 px-3 py-1.5 rounded-full text-[11.5px] inline-flex items-center gap-1 transition-[background-color,border-color,color,box-shadow] duration-200 cursor-pointer ${
                 selected
                   ? 'bg-[#FFF1F2] border border-[#F4A5B2] text-[#9F1239] font-bold shadow-xs'
                   : 'bg-white border border-[#EAE4DC] text-[#78716C] font-medium active:bg-[#FAF7F2]'
@@ -772,7 +772,7 @@ export function MobileTransitView({
                       key={dest.name}
                       type="button"
                       onClick={() => setSelectedDestIdx(idx)}
-                      className={`text-left px-3 py-2.5 rounded-[14px] transition-all duration-150 cursor-pointer ${
+                      className={`text-left px-3 py-2.5 rounded-[14px] transition-[background-color,border-color] duration-150 cursor-pointer ${
                         selected
                           ? 'bg-[#FFF1F2] border border-[#F4A5B2]'
                           : 'bg-white border border-[#EAE4DC] active:bg-[#FAF7F2]'

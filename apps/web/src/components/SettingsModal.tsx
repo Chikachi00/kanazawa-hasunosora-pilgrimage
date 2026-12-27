@@ -62,6 +62,13 @@ const FEEDBACK_CAT_LABELS: Record<string, string> = {
 
 const CHANGELOG_ITEMS = [
   {
+    version: 'v1.3.5',
+    date: '2026.12.28',
+    notes: [
+      '交互手感与动效节奏精修：Android 新增核心按钮按压微缩反馈与轻触级马达滴答，手机端 Web 修复禁用缩放、16px 输入框防 iOS 放大与控件防长按误选'
+    ]
+  },
+  {
     version: 'v1.3.4',
     date: '2026.12.28',
     notes: [

@@ -1757,8 +1757,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         // Tab 2: Hokuriku Transit Guide (Kanazawa / Kaga / Noto Rail & Bus + JR Pass Filter)
         AnimatedVisibility(
             visible = currentTab == BottomTab.TRANSIT,
-            enter = fadeIn(animationSpec = tween(220)),
-            exit = fadeOut(animationSpec = tween(160))
+            enter = fadeIn(animationSpec = tween(150)),
+            exit = fadeOut(animationSpec = tween(110))
         ) {
             TransitTabScreen(
                 userLocation = userLocation,
@@ -1769,8 +1769,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         // Tab 3: Favorites / Wishlist + Visited
         AnimatedVisibility(
             visible = currentTab == BottomTab.FAVORITES,
-            enter = fadeIn(animationSpec = tween(220)),
-            exit = fadeOut(animationSpec = tween(160))
+            enter = fadeIn(animationSpec = tween(150)),
+            exit = fadeOut(animationSpec = tween(110))
         ) {
             FavoritesTabScreen(
                 profile = profile,
@@ -1803,8 +1803,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         // Tab 3: Profile / Hasunosora Kanazawa Footprints Passport
         AnimatedVisibility(
             visible = currentTab == BottomTab.PROFILE,
-            enter = fadeIn(animationSpec = tween(220)),
-            exit = fadeOut(animationSpec = tween(160))
+            enter = fadeIn(animationSpec = tween(150)),
+            exit = fadeOut(animationSpec = tween(110))
         ) {
             ProfileTabScreen(
                 profile = profile,
@@ -2038,16 +2038,23 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                             label = "tabScale_${tab.name}"
                         )
                         val interactionSource = remember { MutableInteractionSource() }
+                        val navHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxSize()
+                                .pressScale(0.94f)
                                 .clip(RoundedCornerShape(999.dp))
                                 .clickable(
                                     interactionSource = interactionSource,
                                     indication = null
-                                ) { currentTab = tab },
+                                ) {
+                                    if (currentTab != tab) {
+                                        navHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                        currentTab = tab
+                                    }
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -2986,7 +2993,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     }
                                 }
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .pressScale(0.965f),
                             shape = RoundedCornerShape(12.dp),
                             colors = if (isChecked) {
                                 ButtonDefaults.outlinedButtonColors(
@@ -3015,7 +3024,9 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                     ignoreLegacyQuery = globalCoordOverrides.containsKey(detailSpot.id) || detailSpot.id.startsWith("custom-")
                                 )
                             },
-                            modifier = Modifier.weight(1.35f),
+                            modifier = Modifier
+                                .weight(1.35f)
+                                .pressScale(0.965f),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
                         ) {
@@ -3289,13 +3300,13 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
 
         AnimatedVisibility(
             visible = showTransitCoverageMap,
-            enter = fadeIn(tween(220)) + scaleIn(
+            enter = fadeIn(tween(200)) + scaleIn(
                 initialScale = 0.94f,
                 animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)
             ),
-            exit = fadeOut(tween(180)) + scaleOut(
-                targetScale = 0.96f,
-                animationSpec = tween(180)
+            exit = fadeOut(tween(150)) + scaleOut(
+                targetScale = 0.95f,
+                animationSpec = tween(150)
             )
         ) {
             CoverageMapLightboxOverlay(

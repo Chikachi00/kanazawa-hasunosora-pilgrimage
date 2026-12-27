@@ -308,6 +308,14 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.3.5",
+        date = "2026-12-28",
+        items = listOf(
+            "交互手感精修：新增零重组 GPU 按压微缩反馈（pressScale）并覆盖核心按钮、周游券胶囊与底部导航，补齐轻触级线性马达滴答触感（切换 Tab / 交通分段 / 筛选开关），形成三档触感梯度",
+            "动效节奏优化：主 Tab 切换收紧至 150ms/110ms 非对称淡入淡出，覆盖图灯箱退场加速至 150ms；手机端 Web 同步去除禁用缩放、补齐 16px 输入框防 iOS 放大与控件防误选"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.3.4",
         date = "2026-12-28",
         items = listOf(

@@ -312,7 +312,7 @@ export function MobileFavoritesView({
             className="cursor-pointer text-left inline-flex items-baseline gap-1"
           >
             <span
-              className={`transition-all duration-200 leading-none ${
+              className={`transition-[font-size,color] duration-200 leading-none ${
                 subTab === 'favorites'
                   ? 'text-[24px] font-extrabold text-slate-900'
                   : 'text-[17px] font-bold text-slate-400'
@@ -337,7 +337,7 @@ export function MobileFavoritesView({
             className="cursor-pointer text-left inline-flex items-baseline gap-1"
           >
             <span
-              className={`transition-all duration-200 leading-none ${
+              className={`transition-[font-size,color] duration-200 leading-none ${
                 subTab === 'checked'
                   ? 'text-[24px] font-extrabold text-slate-900'
                   : 'text-[17px] font-bold text-slate-400'

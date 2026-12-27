@@ -446,6 +446,7 @@ fun TransitTabScreen(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
 
     var selectedPass by remember { mutableStateOf(TransitPassFilter.ALL) }
     var lastActivePass by remember { mutableStateOf(TransitPassFilter.JR_HOKURIKU) }
@@ -504,7 +505,8 @@ fun TransitTabScreen(
                         shape = RoundedCornerShape(999.dp),
                         color = Color.White,
                         border = BorderStroke(1.dp, Color(0xFFEAE4DC)),
-                        shadowElevation = 1.dp
+                        shadowElevation = 1.dp,
+                        modifier = Modifier.pressScale(0.96f)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -531,7 +533,8 @@ fun TransitTabScreen(
                         shape = RoundedCornerShape(999.dp),
                         color = Color.White,
                         border = BorderStroke(1.dp, Color(0xFFEAE4DC)),
-                        shadowElevation = 1.dp
+                        shadowElevation = 1.dp,
+                        modifier = Modifier.pressScale(0.96f)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -584,6 +587,9 @@ fun TransitTabScreen(
                     )
                     Surface(
                         onClick = {
+                            if (selectedPass != pass) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
                             selectedPass = pass
                             if (pass == TransitPassFilter.ALL) {
                                 onlyCovered = false
@@ -597,7 +603,8 @@ fun TransitTabScreen(
                             width = if (selected) 1.2.dp else 1.dp,
                             color = chipBorder
                         ),
-                        shadowElevation = if (selected) 2.dp else 0.dp
+                        shadowElevation = if (selected) 2.dp else 0.dp,
+                        modifier = Modifier.pressScale(0.96f)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -667,7 +674,12 @@ fun TransitTabScreen(
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null
-                                    ) { activeSegment = idx },
+                                    ) {
+                                        if (activeSegment != idx) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            activeSegment = idx
+                                        }
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -722,7 +734,10 @@ fun TransitTabScreen(
                         PassOverviewCard(
                             pass = lastActivePass,
                             onlyCovered = onlyCovered,
-                            onToggleOnlyCovered = { onlyCovered = it }
+                            onToggleOnlyCovered = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onlyCovered = it
+                            }
                         )
                     }
 
