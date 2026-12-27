@@ -1,5 +1,10 @@
 package com.chikachi.hasunosora.pilgrimage.ui
 
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -64,6 +69,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -84,9 +90,56 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+
+@Suppress("DEPRECATION")
+private fun resolveVibrator(context: Context): Vibrator? {
+    return runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            vm?.defaultVibrator
+        } else {
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    }.getOrNull()
+}
+
+@Suppress("DEPRECATION")
+private fun vibrateProgressiveTick(vibrator: Vibrator?, progress: Float) {
+    if (vibrator == null || !vibrator.hasVibrator()) return
+    val p = progress.coerceIn(0f, 1f)
+    val durationMs = (10L + (p * 14f).toLong()).coerceIn(10L, 24L)
+    val amplitude = (80 + (p * p * 175f)).toInt().coerceIn(80, 255)
+    runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createOneShot(durationMs, amplitude))
+        } else {
+            vibrator.vibrate(durationMs)
+        }
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun vibrateTearSnap(vibrator: Vibrator?) {
+    if (vibrator == null || !vibrator.hasVibrator()) return
+    runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Crisp two-stage haptic: paper rip + Kanazawa arrival stamp slam
+            vibrator.vibrate(
+                VibrationEffect.createWaveform(
+                    longArrayOf(0L, 30L, 26L, 54L),
+                    intArrayOf(0, 235, 0, 255),
+                    -1
+                )
+            )
+        } else {
+            vibrator.vibrate(longArrayOf(0L, 30L, 26L, 54L), -1)
+        }
+    }
+}
 
 private data class TicketCopy(
     val stamp: String,
@@ -196,6 +249,8 @@ fun KanazawaWelcomeTicketDialog(
     val todayDateStr = remember {
         SimpleDateFormat("yyyy.MM.dd", Locale.US).format(Date())
     }
+    val context = LocalContext.current
+    val vibrator = remember(context) { resolveVibrator(context) }
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -205,7 +260,7 @@ fun KanazawaWelcomeTicketDialog(
     var isTorn by remember { mutableStateOf(false) }
     var showRevealedPanel by remember { mutableStateOf(false) }
     var railWidthPx by remember { mutableFloatStateOf(0f) }
-    var lastHapticBucket by remember { mutableIntStateOf(0) }
+    var lastHapticTick by remember { mutableIntStateOf(0) }
 
     // Gold-leaf & sakura petal burst state
     var burstActive by remember { mutableStateOf(false) }
@@ -274,6 +329,7 @@ fun KanazawaWelcomeTicketDialog(
     fun triggerCompleteTear() {
         if (isTorn) return
         isTorn = true
+        vibrateTearSnap(vibrator)
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         burstActive = true
         scope.launch {
@@ -797,6 +853,7 @@ fun KanazawaWelcomeTicketDialog(
                                                     if (progressAnim.value >= 0.72f) {
                                                         triggerCompleteTear()
                                                     } else {
+                                                        lastHapticTick = 0
                                                         scope.launch {
                                                             progressAnim.animateTo(
                                                                 0f,
@@ -809,6 +866,7 @@ fun KanazawaWelcomeTicketDialog(
                                                     }
                                                 },
                                                 onDragCancel = {
+                                                    lastHapticTick = 0
                                                     scope.launch {
                                                         progressAnim.animateTo(
                                                             0f,
@@ -821,10 +879,14 @@ fun KanazawaWelcomeTicketDialog(
                                                     if (isTorn || railWidthPx <= 1f) return@detectHorizontalDragGestures
                                                     val next = (progressAnim.value + dragAmount / railWidthPx).coerceIn(0f, 1f)
                                                     scope.launch { progressAnim.snapTo(next) }
-                                                    val bucket = (next * 8f).toInt()
-                                                    if (bucket > lastHapticBucket) {
-                                                        lastHapticBucket = bucket
-                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    // Nonlinear progressive tick curve: denser & stronger as finger nears the end,
+                                                    // and fires cleanly in BOTH directions so sliding back & forth always feels alive!
+                                                    val tickIndex = (next.pow(1.65f) * 20f).toInt()
+                                                    if (tickIndex != lastHapticTick) {
+                                                        lastHapticTick = tickIndex
+                                                        if (next > 0.03f) {
+                                                            vibrateProgressiveTick(vibrator, next)
+                                                        }
                                                     }
                                                     if (next >= 0.96f) {
                                                         triggerCompleteTear()

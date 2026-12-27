@@ -1,10 +1,18 @@
 {
-  "versionName": "1.1.19",
-  "versionCode": 35,
-  "releaseNotes": "Android 新增「金泽抵达纪念车票」GPS 彩蛋弹窗：初次到达金泽站周围 1.5km 自动弹出（支持启动静默判定与手动定位双触发、单账号 7 天防打扰冷却），支持 1:1 实时跟手向右撕开检票、触感震动、金箔樱花粒子与「済」印章动画；开发者账号设置页内置手动测试入口",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.19/hasutabi-v1.1.19.apk",
+  "versionName": "1.1.20",
+  "versionCode": 36,
+  "releaseNotes": "升级金泽抵达车票撕票马达触感：接入原生 Vibrator 渐进振幅与非线性密度曲线（越靠近终点震动越密集越强劲），往回滑动再重划全程实时触发，撕开瞬间追加双段清脆震感",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.20/hasutabi-v1.1.20.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.1.20",
+      "date": "2026-12-27",
+      "items": [
+        "升级金泽抵达车票彩蛋的线性马达触感：改为原生 VibrationEffect 渐进振幅（80→255）与非线性递增刻度（越接近终点震动越密集、越有劲）",
+        "支持双向实时触发：往回滑动再重新右划依然全程触发马达反馈；拉过 72% 撕开瞬间升级为两段式“撕票+盖章”清脆震感"
+      ]
+    },
     {
       "version": "v1.1.19",
       "date": "2026-12-27",
