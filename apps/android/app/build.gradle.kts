@@ -22,8 +22,8 @@ android {
         applicationId = "com.chikachi.hasunosora.pilgrimage"
         minSdk = 24
         targetSdk = 35
-        versionCode = 37
-        versionName = "1.2.0"
+        versionCode = 38
+        versionName = "1.2.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -58,7 +58,8 @@ android {
             if (ksFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -109,4 +110,7 @@ dependencies {
     // JSON parsing & DataStore for local check-in persistence
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+
+    // Unit testing
+    testImplementation("junit:junit:4.13.2")
 }

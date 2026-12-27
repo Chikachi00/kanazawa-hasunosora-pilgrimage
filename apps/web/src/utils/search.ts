@@ -124,7 +124,7 @@ export function normalizeSearchText(input: string): string {
     out += mapped !== undefined ? mapped : ch;
   }
   return out
-    .replace(/[・･\-_/\\|()（）「」『』【】\[\].,、。:：!！?？~～]/g, ' ')
+    .replace(/[・･\-_/\\|()（）「」『』【】[\].,、。:：!！?？~～]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }

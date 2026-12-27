@@ -34,10 +34,12 @@ import { PLACE_TYPE_META, WEEKDAYS } from '../constants/basemaps';
 import {
   calibratePlaceWithGoogle,
   fetchSpotEditLogs,
-  submitSpotFeedback,
   type GoogleCalibratedPlace,
   type SpotEditLogRow
 } from '../lib/supabase';
+import { SpotEditHistoryModal } from './spot/SpotEditHistoryModal';
+import { SpotFeedbackPanel } from './spot/SpotFeedbackPanel';
+import { SpotFocusEditorPanel } from './spot/SpotFocusEditorPanel';
 import { parseCoordsInput } from '../utils/geo';
 import { buildGoogleMapsSpotUrl, buildGoogleMapsPlaceSearchUrl } from '../utils/googleMaps';
 import { useI18n } from '../i18n/LocaleContext';
@@ -140,9 +142,6 @@ export function SpotDetailCard({
   const [editingCoord, setEditingCoord] = useState(false);
   const [editingCustomMeta, setEditingCustomMeta] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [feedbackCat, setFeedbackCat] = useState('hours_changed');
-  const [feedbackText, setFeedbackText] = useState('');
-  const [submittingFeedback, setSubmittingFeedback] = useState(false);
   const [metaNameZhDraft, setMetaNameZhDraft] = useState(spot.nameZh || '');
   const [metaNameJaDraft, setMetaNameJaDraft] = useState(spot.nameJa || '');
   const [metaSourceTagDraft, setMetaSourceTagDraft] = useState<SourceTagId>(spot.sourceTag);
@@ -462,61 +461,17 @@ export function SpotDetailCard({
           : ''
       }`}
     >
-      {/* Drag-and-drop & Uploading overlay for Admin */}
       {showEditHistory && (
-        <div
-          className="absolute inset-0 z-40 bg-white flex flex-col"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 shrink-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <History className="w-4 h-4 text-rose-600 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-900 truncate">{t.spotEditHistoryTitle}</div>
-                <div className="text-[10.5px] text-slate-500 truncate">{getSpotTitle(spot, locale)}</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowEditHistory(false)}
-              className="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-2">
-            {loadingLogs ? (
-              <div className="py-10 text-center text-xs text-slate-400">{t.loadingLogs}</div>
-            ) : spotLogs.length === 0 ? (
-              <div className="py-10 text-center text-xs text-slate-400">
-                {t.emptySpotLogs}
-              </div>
-            ) : (
-              spotLogs.map((log) => (
-                <div
-                  key={log.id}
-                  className="rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2.5 space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900 truncate">
-                      {log.actor_name || log.actor_email || '协作者'}
-                    </span>
-                    <span className="text-[10px] text-slate-400 shrink-0 tabular-nums">
-                      {new Date(log.created_at).toLocaleString('zh-CN', {
-                        month: '2-digit',
-                        day: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </span>
-                  </div>
-                  <div className="text-[11.5px] text-slate-600">{log.summary}</div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <SpotEditHistoryModal
+          spot={spot}
+          locale={locale}
+          title={t.spotEditHistoryTitle}
+          loadingLabel={t.loadingLogs}
+          emptyLabel={t.emptySpotLogs}
+          loading={loadingLogs}
+          logs={spotLogs}
+          onClose={() => setShowEditHistory(false)}
+        />
       )}
       {(isDragOver || uploading) && isAdmin && (
         <div className="pointer-events-none absolute inset-0 z-40 bg-rose-50/92 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-rose-700 p-4 text-center">
@@ -1083,74 +1038,12 @@ export function SpotDetailCard({
 
         <div ref={editorAnchorRef} />
 
-        {/* Public Spot Feedback / Closure Report Form */}
         {feedbackOpen && (
-          <div className="space-y-2 bg-amber-50/75 p-3 rounded-xl border border-amber-200/80">
-            <div className="text-[11px] font-bold text-amber-900">点位勘误 / 闭店反馈</div>
-            <div className="flex flex-wrap gap-1">
-              {[
-                ['closed_permanently', '已停业/闭店'],
-                ['hours_changed', '营业时间/定休变动'],
-                ['moved_or_coord', '位置偏移/搬迁'],
-                ['standee_changed', '立牌变动'],
-                ['other', '其他']
-              ].map(([code, label]) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setFeedbackCat(code)}
-                  className={`px-2 py-0.5 rounded-full text-[10.5px] border cursor-pointer ${
-                    feedbackCat === code
-                      ? 'bg-rose-600 text-white border-rose-600 font-bold'
-                      : 'bg-white text-slate-600 border-amber-200'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <textarea
-              rows={2}
-              value={feedbackText}
-              onChange={(e) => setFeedbackText(e.target.value)}
-              placeholder="补充说明（如新营业时间、停业情况、搬迁位置…）"
-              className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs outline-none focus:border-rose-400 resize-none"
-            />
-            <div className="flex justify-end gap-1.5">
-              <button
-                type="button"
-                onClick={() => setFeedbackOpen(false)}
-                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 text-[11px] font-semibold cursor-pointer"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                disabled={submittingFeedback}
-                onClick={async () => {
-                  setSubmittingFeedback(true);
-                  try {
-                    await submitSpotFeedback({
-                      spotId: spot.id,
-                      spotName: spot.nameZh || spot.nameJa,
-                      category: feedbackCat,
-                      detail: feedbackText.trim() || feedbackCat
-                    });
-                    setFeedbackText('');
-                    setFeedbackOpen(false);
-                    flashMsg('感谢反馈！管理员审核后会及时更新');
-                  } catch (err) {
-                    flashMsg(err instanceof Error ? err.message : '提交失败');
-                  } finally {
-                    setSubmittingFeedback(false);
-                  }
-                }}
-                className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-60"
-              >
-                {submittingFeedback ? '提交中…' : '提交反馈'}
-              </button>
-            </div>
-          </div>
+          <SpotFeedbackPanel
+            spot={spot}
+            onClose={() => setFeedbackOpen(false)}
+            onFlashMsg={flashMsg}
+          />
         )}
 
         {/* Admin / Collaborator Full Spot Metadata & Google Re-Match Editor (Hasutabi A1/A2 unified style) */}
@@ -1779,92 +1672,27 @@ export function SpotDetailCard({
           </div>
         )}
 
-        {/* Interactive Thumbnail Crop/Focus Adjuster (live preview in card header!) */}
         {editingFocus && isAdmin && activeMedia && (
-          <div className="space-y-2.5 bg-rose-50/70 p-3 rounded-xl border border-rose-200/80">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-rose-800">
-                调整第 {safeIdx + 1} 张图的截取位置（实时预览上方）
-              </span>
-              <span className="text-[10px] font-mono text-rose-600">{focusX}% {focusY}%</span>
-            </div>
-
-            {/* Quick framing presets */}
-            <div className="flex items-center gap-1.5">
-              {[
-                { label: '偏上 (人像)', x: 50, y: 18 },
-                { label: '居中', x: 50, y: 50 },
-                { label: '偏下', x: 50, y: 82 }
-              ].map((preset) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => {
-                    setFocusX(preset.x);
-                    setFocusY(preset.y);
-                  }}
-                  className="px-2 py-0.5 rounded-md bg-white hover:bg-rose-100 border border-rose-200 text-[10px] font-semibold text-rose-700 cursor-pointer"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="flex items-center gap-2 text-[11px] text-slate-700">
-                <span className="w-8 shrink-0">上下</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={focusY}
-                  onChange={(e) => setFocusY(Number(e.target.value))}
-                  className="flex-1 accent-rose-600 cursor-pointer"
-                />
-                <span className="w-8 text-right font-mono text-[10px]">{focusY}%</span>
-              </label>
-              <label className="flex items-center gap-2 text-[11px] text-slate-700">
-                <span className="w-8 shrink-0">左右</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={focusX}
-                  onChange={(e) => setFocusX(Number(e.target.value))}
-                  className="flex-1 accent-rose-600 cursor-pointer"
-                />
-                <span className="w-8 text-right font-mono text-[10px]">{focusX}%</span>
-              </label>
-            </div>
-
-            <div className="flex items-center justify-end gap-1.5">
-              <button
-                type="button"
-                onClick={() => setEditingFocus(false)}
-                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-600 cursor-pointer"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                disabled={savingFocus}
-                onClick={async () => {
-                  if (!activeMedia) return;
-                  setSavingFocus(true);
-                  try {
-                    await onAdminSaveFocus(spot.id, safeIdx, `${focusX}% ${focusY}%`);
-                    setEditingFocus(false);
-                    flashMsg('缩略图取景位置已全站保存！');
-                  } finally {
-                    setSavingFocus(false);
-                  }
-                }}
-                className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
-              >
-                {savingFocus ? '保存中…' : '保存取景（全站生效）'}
-              </button>
-            </div>
-          </div>
+          <SpotFocusEditorPanel
+            photoIndex={safeIdx}
+            focusX={focusX}
+            focusY={focusY}
+            saving={savingFocus}
+            onChangeX={setFocusX}
+            onChangeY={setFocusY}
+            onCancel={() => setEditingFocus(false)}
+            onSave={async () => {
+              if (!activeMedia) return;
+              setSavingFocus(true);
+              try {
+                await onAdminSaveFocus(spot.id, safeIdx, `${focusX}% ${focusY}%`);
+                setEditingFocus(false);
+                flashMsg('缩略图取景位置已全站保存！');
+              } finally {
+                setSavingFocus(false);
+              }
+            }}
+          />
         )}
 
         {uploadMsg && (

@@ -53,6 +53,7 @@ import {
   type UserProfile
 } from './lib/supabase';
 import { haversineMeters } from './utils/geo';
+import { hydrateSpotsCatalog } from './utils/spotCatalog';
 import { searchSpotsGlobally } from './utils/search';
 
 const STORAGE_KEY = 'hasunosora_pilgrimage_checkins_v1';
@@ -813,73 +814,18 @@ export default function App() {
     });
   };
 
-  const hydratedSpots = useMemo(() => {
-    const combined = customSpots.length > 0 ? [...customSpots, ...spots] : spots;
-    const hasGlobal = Object.keys(globalSpotMedia).length > 0;
-    const hasCoords = Object.keys(globalSpotCoords).length > 0;
-    const hasMeta = Object.keys(globalSpotMeta).length > 0;
-    const hasLocal = Object.keys(customImages).length > 0;
-    if (!hasGlobal && !hasCoords && !hasMeta && !hasLocal) return combined;
-    return combined.map((s) => {
-      const globalItem = globalSpotMedia[s.id];
-      const coordItem = globalSpotCoords[s.id];
-      const metaItem = globalSpotMeta[s.id];
-      const img = customImages[s.id] || globalItem?.url || s.image;
-      const focus = globalItem?.focus || s.imageFocus;
-      const gallery = globalItem?.gallery;
-      const lat = coordItem ? coordItem.lat : s.lat;
-      const lng = coordItem ? coordItem.lng : s.lng;
-      const nameZh = metaItem?.name_zh ? metaItem.name_zh : s.nameZh;
-      const nameJa = metaItem?.name_ja ? metaItem.name_ja : s.nameJa;
-      const sourceTag = (metaItem?.source_tag as SourceTagId) || s.sourceTag;
-      const regionId = metaItem?.region_id || s.regionId;
-      const placeType = (metaItem?.place_type as Spot['placeType']) || s.placeType;
-      const description =
-        metaItem?.description !== undefined && metaItem?.description !== null
-          ? metaItem.description
-          : s.description;
-      const hours =
-        metaItem?.hours !== undefined && metaItem?.hours !== null
-          ? metaItem.hours || undefined
-          : s.hours;
-      const closedDays =
-        metaItem?.closed_days !== undefined && metaItem?.closed_days !== null
-          ? (metaItem.closed_days as WeekdayCode[])
-          : s.closedDays;
-      const status =
-        metaItem?.status !== undefined && metaItem?.status !== null
-          ? (metaItem.status as Spot['status'])
-          : s.status;
-
-      if (
-        !metaItem &&
-        img === s.image &&
-        focus === s.imageFocus &&
-        !gallery &&
-        lat === s.lat &&
-        lng === s.lng
-      ) {
-        return s;
-      }
-      return {
-        ...s,
-        nameZh,
-        nameJa,
-        sourceTag,
-        regionId,
-        placeType,
-        description,
-        hours,
-        closedDays,
-        status,
-        lat,
-        lng,
-        image: img,
-        imageFocus: focus,
-        gallery
-      };
-    });
-  }, [spots, customSpots, globalSpotMedia, globalSpotCoords, globalSpotMeta, customImages]);
+  const hydratedSpots = useMemo(
+    () =>
+      hydrateSpotsCatalog({
+        builtInSpots: spots,
+        customSpots,
+        globalSpotMedia,
+        globalSpotCoords,
+        globalSpotMeta,
+        customImages
+      }),
+    [spots, customSpots, globalSpotMedia, globalSpotCoords, globalSpotMeta, customImages]
+  );
 
   // Smart global search across all spots (CJK/Shinjitai/Kana/Romaji/aliases/subsequence)
   const searchMatchedSpots = useMemo(() => {

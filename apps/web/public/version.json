@@ -1,10 +1,19 @@
 {
-  "versionName": "1.2.0",
-  "versionCode": 37,
-  "releaseNotes": "Hasutabi 1.2.0 里程碑更新（Android）：新增打卡盖章仪式感（对应成员代表色花瓣 + 打卡済邮戳 + 打卡日期手账 + 线性马达震动）；新增卯辰山见晴台等 5 大金泽名场面 200m 地标彩蛋与护照纪念章墙；探索抽屉新增「离我最近」排序与实时距离角标；「想去」清单新增 Held-Karp / 2-Opt 顺路排程、定休避坑与一键导入 Google 地图多点导航",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.2.0/hasutabi-v1.2.0.apk",
+  "versionName": "1.2.1",
+  "versionCode": 38,
+  "releaseNotes": "Hasutabi 1.2.1 工程可维护性与体积瘦身更新：Android 正式开启 R8 代码压缩与资源裁剪，APK 体积直降 31%（32.15 MB → 22.10 MB）；重构拆解双端超大核心文件，补齐 Vitest / JUnit 核心单测、共享数据一致性校验、ESLint 与 Supabase 基线架构入库",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.2.1/hasutabi-v1.2.1.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.2.1",
+      "date": "2026-12-27",
+      "items": [
+        "Android 开启 R8 代码压缩与资源裁剪（新增 proguard-rules.pro），Release APK 体积从 32.15 MB 降至 22.10 MB（减少 31.3%）",
+        "双端模块化重构：拆分 Android SupabaseSyncClient（抽取共享 HTTP 层与领域 API）、PilgrimageScreen 与 ProfileTabScreen，拆分 Web SpotDetailCard 与点位聚合逻辑",
+        "补齐工程质量门禁：新增数据一致性校验脚本（scripts/validate-data.mjs）、Android JUnit 单测、Web Vitest 单测、ESLint React Hooks 规则与 Supabase 基线 DDL / Edge Function 入库，并接入 GitHub Actions"
+      ]
+    },
     {
       "version": "v1.2.0",
       "date": "2026-12-27",
