@@ -421,6 +421,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     val categories = remember { repository.loadCategories() }
     val regionsFile = remember { repository.loadRegions() }
     val checkedIds by repository.checkedIdsFlow.collectAsState(initial = emptySet())
+    val checkedDates by repository.checkedDatesFlow.collectAsState(initial = emptyMap())
+    val unlockedStamps by repository.unlockedStampsFlow.collectAsState(initial = emptyMap())
     val favoriteIds by repository.favoriteIdsFlow.collectAsState(initial = emptySet())
     val profile by repository.profileFlow.collectAsState(initial = LocalProfile())
     val localePref by repository.localePrefFlow.collectAsState(initial = "auto")
@@ -447,6 +449,24 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
     var showKanazawaWelcome by remember { mutableStateOf(false) }
     var kanazawaWelcomeIsTest by remember { mutableStateOf(false) }
     var kanazawaWelcomeCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var sortByNearest by remember { mutableStateOf(false) }
+    var checkinBurstTick by remember { mutableStateOf(0) }
+    var checkinBurstColor by remember { mutableStateOf(Color(0xFFE11D48)) }
+    var unlockedLandmarkDialog by remember { mutableStateOf<Triple<KanazawaLandmarkStamp, String, Boolean>?>(null) }
+
+    // 5 Kanazawa landmark 200m–250m easter egg stamps (including Utatsuyama Miharashidai)
+    suspend fun maybeUnlockLandmarkStamps(lat: Double, lng: Double) {
+        val todayStr = java.text.SimpleDateFormat("yyyy.MM.dd", java.util.Locale.US).format(java.util.Date())
+        for (lm in KANAZAWA_LANDMARK_STAMPS) {
+            if (haversineMeters(lat, lng, lm.lat, lm.lng) <= lm.radiusMeters) {
+                if (repository.unlockLandmarkStamp(lm.id)) {
+                    vibrateStampFeedback(context, doublePulse = true)
+                    unlockedLandmarkDialog = Triple(lm, todayStr, false)
+                    break
+                }
+            }
+        }
+    }
 
     // Kanazawa Station geofence (1.5 km around Kanazawa Sta. / Tsuzumi-mon):
     // triggers once per account per 7-day trip when first arriving at Kanazawa Station.
@@ -458,6 +478,7 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
             kanazawaWelcomeIsTest = false
             showKanazawaWelcome = true
         }
+        maybeUnlockLandmarkStamps(lat, lng)
     }
 
     // Condition 1: Silent one-shot location check on app launch (no map camera jump!)
@@ -583,9 +604,14 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         }
     }
 
-    val sheetSpots = remember(visibleSpots, allSpots, favoriteIds, sheetMode) {
-        if (sheetMode == 0) visibleSpots
-        else allSpots.filter { favoriteIds.contains(it.id) }
+    val sheetSpots = remember(visibleSpots, allSpots, favoriteIds, sheetMode, sortByNearest, userLocation) {
+        val base = if (sheetMode == 0) visibleSpots else allSpots.filter { favoriteIds.contains(it.id) }
+        val uLoc = userLocation
+        if (sortByNearest && uLoc != null) {
+            base.sortedBy { haversineMeters(uLoc.first, uLoc.second, it.lat, it.lng) }
+        } else {
+            base
+        }
     }
 
     val viewportCounts = remember(searchMatchedSpots, viewportBounds, isSearching) {
@@ -1358,33 +1384,76 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 }
 
                                 Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .clickable {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            scope.launch {
-                                                sheetOpenAnim.animateTo(
-                                                    if (isSheetOpen) 0f else 235f,
-                                                    animationSpec = sheetSpringSpec
-                                                )
-                                            }
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text(
-                                        text = if (isSheetOpen) strings.collapseDownLabel else strings.expandUpLabel,
-                                        fontSize = 12.sp,
-                                        color = Color(0xFF64748B)
-                                    )
-                                    Icon(
-                                        imageVector = Icons.Default.KeyboardArrowUp,
-                                        contentDescription = null,
-                                        tint = Color(0xFF64748B),
+                                    // Nearest-distance sort pill (Item 3)
+                                    Surface(
+                                        onClick = {
+                                            if (sortByNearest) {
+                                                sortByNearest = false
+                                            } else if (userLocation != null) {
+                                                sortByNearest = true
+                                                if (sheetOpenAnim.value < 120f) {
+                                                    scope.launch {
+                                                        sheetOpenAnim.animateTo(235f, animationSpec = sheetSpringSpec)
+                                                    }
+                                                }
+                                            } else if (UserLocationHelper.hasLocationPermission(context)) {
+                                                sortByNearest = true
+                                                scope.launch {
+                                                    UserLocationHelper.fetchCurrentLocation(context).onSuccess { (lat, lng) ->
+                                                        userLocation = lat to lng
+                                                    }.onFailure { err ->
+                                                        sortByNearest = false
+                                                        Toast.makeText(context, err.message ?: "定位失败", Toast.LENGTH_SHORT).show()
+                                                    }
+                                                }
+                                            } else {
+                                                Toast.makeText(context, "请先点击右侧定位按钮授予位置权限", Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = if (sortByNearest && userLocation != null) Color(0xFF0F172A) else Color(0xFFF1F5F9)
+                                    ) {
+                                        Text(
+                                            text = if (sortByNearest && userLocation != null) "最近 ✓" else "离我最近",
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (sortByNearest && userLocation != null) Color.White else Color(0xFF475569),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                        )
+                                    }
+
+                                    Row(
                                         modifier = Modifier
-                                            .size(18.dp)
-                                            .graphicsLayer { rotationZ = chevronRotation }
-                                    )
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .clickable {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                scope.launch {
+                                                    sheetOpenAnim.animateTo(
+                                                        if (isSheetOpen) 0f else 235f,
+                                                        animationSpec = sheetSpringSpec
+                                                    )
+                                                }
+                                            }
+                                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = if (isSheetOpen) strings.collapseDownLabel else strings.expandUpLabel,
+                                            fontSize = 11.5.sp,
+                                            color = Color(0xFF64748B)
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Default.KeyboardArrowUp,
+                                            contentDescription = null,
+                                            tint = Color(0xFF64748B),
+                                            modifier = Modifier
+                                                .size(17.dp)
+                                                .graphicsLayer { rotationZ = chevronRotation }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1461,6 +1530,27 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                                     fontWeight = FontWeight.Bold,
                                                     color = Color.White
                                                 )
+                                            }
+
+                                            // Live distance badge when GPS userLocation is active (Item 3)
+                                            val uLoc = userLocation
+                                            if (uLoc != null) {
+                                                val distMeters = haversineMeters(uLoc.first, uLoc.second, spot.lat, spot.lng)
+                                                Box(
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomEnd)
+                                                        .padding(end = 4.dp, bottom = 21.dp)
+                                                        .clip(RoundedCornerShape(999.dp))
+                                                        .background(Color(0xB80F172A))
+                                                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                                                ) {
+                                                    Text(
+                                                        text = formatDistanceLabel(distMeters),
+                                                        fontSize = 8.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White
+                                                    )
+                                                }
                                             }
 
                                             if (spot.status == "closed_permanently") {
@@ -1759,8 +1849,11 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 allSpots = allSpots,
                 categories = categories,
                 categoryMap = categoryMap,
+                regions = regionsFile.regions,
                 favoriteIds = favoriteIds,
                 checkedIds = checkedIds,
+                checkedDates = checkedDates,
+                userLocation = userLocation,
                 onJumpToSpotOnMap = { spot ->
                     currentTab = BottomTab.MAP
                     selectedSpot = spot
@@ -1869,6 +1962,13 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     kanazawaWelcomeCoords = 36.578081 to 136.648176
                     kanazawaWelcomeIsTest = true
                     showKanazawaWelcome = true
+                },
+                unlockedStamps = unlockedStamps,
+                onClickLandmarkStamp = { stamp, date, isPreview ->
+                    val displayDate = date
+                        ?: java.text.SimpleDateFormat("yyyy.MM.dd", java.util.Locale.US).format(java.util.Date())
+                    vibrateStampFeedback(context, doublePulse = true)
+                    unlockedLandmarkDialog = Triple(stamp, displayDate, isPreview)
                 },
                 onJumpToSpotId = { spotId ->
                     val target = allSpots.find { it.id == spotId }
@@ -2178,6 +2278,61 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                                 .height(4.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(Color.White.copy(alpha = 0.85f))
+                        )
+
+                        // Check-in Postmark Stamp on Photo Top-Left (Item 1)
+                        val detailStampScale by animateFloatAsState(
+                            targetValue = if (isChecked) 1f else 1.9f,
+                            animationSpec = spring(dampingRatio = 0.52f, stiffness = 420f),
+                            label = "detailCheckinStampScale"
+                        )
+                        val detailStampAlpha by animateFloatAsState(
+                            targetValue = if (isChecked) 1f else 0f,
+                            animationSpec = tween(220),
+                            label = "detailCheckinStampAlpha"
+                        )
+                        if (detailStampAlpha > 0.02f) {
+                            val stampBg = parseHexColor(cat?.color ?: "#E11D48")
+                            val dateStr = checkedDates[detailSpot.id] ?: "已打卡"
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(top = 14.dp, start = 14.dp)
+                                    .size(64.dp)
+                                    .graphicsLayer {
+                                        alpha = detailStampAlpha
+                                        scaleX = detailStampScale
+                                        scaleY = detailStampScale
+                                        rotationZ = -12f
+                                    }
+                                    .clip(CircleShape)
+                                    .background(stampBg.copy(alpha = 0.88f))
+                                    .border(2.dp, Color.White.copy(alpha = 0.92f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = "打卡済",
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = Color.White,
+                                        lineHeight = 13.sp
+                                    )
+                                    Text(
+                                        text = dateStr,
+                                        fontSize = 7.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White.copy(alpha = 0.94f)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Category-colored Check-in Petal Burst Overlay (Item 1)
+                        CheckinPetalBurstOverlay(
+                            triggerKey = checkinBurstTick,
+                            accentColor = checkinBurstColor,
+                            modifier = Modifier.matchParentSize()
                         )
 
                         // Floating Top-Right Dark-Glass Circular Actions (History / Share / Favorite)
@@ -2869,14 +3024,49 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         }
                     }
 
+                    val checkedDateText = checkedDates[detailSpot.id]
+                    if (isChecked && !checkedDateText.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color(0xFFECFDF5),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFA7F3D0))
+                        ) {
+                            Text(
+                                text = "✓ $checkedDateText 已留下巡礼足迹",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF047857),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         OutlinedButton(
-                            onClick = { scope.launch { repository.toggleChecked(detailSpot.id) } },
+                            onClick = {
+                                scope.launch {
+                                    val nowChecked = repository.toggleChecked(detailSpot.id)
+                                    if (nowChecked) {
+                                        vibrateStampFeedback(context, doublePulse = false)
+                                        checkinBurstColor = parseHexColor(cat?.color ?: "#E11D48")
+                                        checkinBurstTick++
+                                        maybeUnlockLandmarkStamps(detailSpot.lat, detailSpot.lng)
+                                    }
+                                }
+                            },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            colors = if (isChecked) {
+                                ButtonDefaults.outlinedButtonColors(
+                                    containerColor = Color(0xFFECFDF5),
+                                    contentColor = Color(0xFF047857)
+                                )
+                            } else {
+                                ButtonDefaults.outlinedButtonColors()
+                            }
                         ) {
                             Icon(
                                 imageVector = if (isChecked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
@@ -3772,6 +3962,18 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                     }
                 }
             }
+        }
+
+        // Landmark 200m Stamp Unlock Dialog (Utatsuyama / Tsuzumi-mon / Kenrokuen / Higashi / Omicho)
+        val activeLandmark = unlockedLandmarkDialog
+        if (activeLandmark != null) {
+            LandmarkStampUnlockDialog(
+                stamp = activeLandmark.first,
+                unlockedDate = activeLandmark.second,
+                langCode = strings.code,
+                isPreview = activeLandmark.third,
+                onDismiss = { unlockedLandmarkDialog = null }
+            )
         }
 
         // Kanazawa Station GPS Arrival Easter Egg Ticket (1:1 Finger-Tracking Tear Animation)

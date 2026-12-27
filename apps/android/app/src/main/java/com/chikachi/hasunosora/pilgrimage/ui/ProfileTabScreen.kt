@@ -170,6 +170,8 @@ fun ProfileTabScreen(
     onShowUpdateDialog: (AppVersionInfo) -> Unit,
     onOpenAdminFeedback: () -> Unit = {},
     onPreviewKanazawaWelcome: () -> Unit = {},
+    unlockedStamps: Map<String, String> = emptyMap(),
+    onClickLandmarkStamp: (KanazawaLandmarkStamp, String?, Boolean) -> Unit = { _, _, _ -> },
     onJumpToSpotId: (String) -> Unit,
     onGoogleLogin: () -> Unit,
     onEmailMagicLink: (String) -> Unit,
@@ -642,6 +644,13 @@ fun ProfileTabScreen(
                 }
             }
         }
+
+        // Kanazawa 5 Landmark Stamps Wall (Utatsuyama / Tsuzumi-mon / Kenrokuen / Higashi / Omicho)
+        KanazawaStampWallCard(
+            unlockedStamps = unlockedStamps,
+            isAdmin = adminRole != null,
+            onClickStamp = onClickLandmarkStamp
+        )
 
         // Main Card: Check-in Progress by Source Category (Replaces Japan Footprint Unlock)
         Surface(

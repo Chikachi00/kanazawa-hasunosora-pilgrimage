@@ -64,6 +64,8 @@ class PilgrimageRepository(private val context: Context) {
     val supabase = SupabaseSyncClient()
 
     private val checkedIdsKey = stringSetPreferencesKey("checked_spot_ids")
+    private val checkedDatesKey = stringPreferencesKey("checked_spot_dates_json")
+    private val unlockedStampsKey = stringPreferencesKey("kanazawa_landmark_stamps_json")
     private val favoriteIdsKey = stringSetPreferencesKey("favorite_spot_ids")
     private val nicknameKey = stringPreferencesKey("traveler_nickname")
     private val handleKey = stringPreferencesKey("traveler_handle")
@@ -134,6 +136,33 @@ class PilgrimageRepository(private val context: Context) {
         prefs[checkedIdsKey] ?: emptySet()
     }
 
+    val checkedDatesFlow: Flow<Map<String, String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[checkedDatesKey] ?: return@map emptyMap()
+        runCatching { json.decodeFromString<Map<String, String>>(raw) }.getOrDefault(emptyMap())
+    }
+
+    val unlockedStampsFlow: Flow<Map<String, String>> = context.dataStore.data.map { prefs ->
+        val raw = prefs[unlockedStampsKey] ?: return@map emptyMap()
+        runCatching { json.decodeFromString<Map<String, String>>(raw) }.getOrDefault(emptyMap())
+    }
+
+    suspend fun unlockLandmarkStamp(landmarkId: String): Boolean {
+        var newlyUnlocked = false
+        val today = java.text.SimpleDateFormat("yyyy.MM.dd", java.util.Locale.US).format(java.util.Date())
+        context.dataStore.edit { prefs ->
+            val current = prefs[unlockedStampsKey]
+                ?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }
+                ?.toMutableMap()
+                ?: mutableMapOf()
+            if (!current.containsKey(landmarkId)) {
+                current[landmarkId] = today
+                prefs[unlockedStampsKey] = json.encodeToString(current)
+                newlyUnlocked = true
+            }
+        }
+        return newlyUnlocked
+    }
+
     val favoriteIdsFlow: Flow<Set<String>> = context.dataStore.data.map { prefs ->
         prefs[favoriteIdsKey] ?: emptySet()
     }
@@ -197,13 +226,29 @@ class PilgrimageRepository(private val context: Context) {
         return supabase.googleLoginUrl(codeChallenge = challenge)
     }
 
-    suspend fun toggleChecked(spotId: String) {
+    suspend fun toggleChecked(spotId: String): Boolean {
+        var nowChecked = false
+        val today = java.text.SimpleDateFormat("yyyy.MM.dd", java.util.Locale.US).format(java.util.Date())
         context.dataStore.edit { prefs ->
             val current = prefs[checkedIdsKey]?.toMutableSet() ?: mutableSetOf()
-            if (current.contains(spotId)) current.remove(spotId) else current.add(spotId)
+            val dates = prefs[checkedDatesKey]
+                ?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }
+                ?.toMutableMap()
+                ?: mutableMapOf()
+            if (current.contains(spotId)) {
+                current.remove(spotId)
+                dates.remove(spotId)
+                nowChecked = false
+            } else {
+                current.add(spotId)
+                dates[spotId] = today
+                nowChecked = true
+            }
             prefs[checkedIdsKey] = current
+            prefs[checkedDatesKey] = json.encodeToString(dates)
         }
         pushIfSignedIn()
+        return nowChecked
     }
 
     suspend fun toggleFavorite(spotId: String) {

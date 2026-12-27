@@ -1,6 +1,8 @@
 package com.chikachi.hasunosora.pilgrimage.ui
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -27,18 +29,22 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,8 +79,10 @@ import androidx.compose.ui.unit.sp
 import com.chikachi.hasunosora.pilgrimage.R
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
+import com.chikachi.hasunosora.pilgrimage.model.RegionConfig
 import com.chikachi.hasunosora.pilgrimage.model.Spot
 import com.chikachi.hasunosora.pilgrimage.util.PilgrimagePosterGenerator
+import com.chikachi.hasunosora.pilgrimage.util.RoutePlanner
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,8 +92,11 @@ fun FavoritesTabScreen(
     allSpots: List<Spot>,
     categories: List<CategoryConfig>,
     categoryMap: Map<String, CategoryConfig>,
+    regions: List<RegionConfig> = emptyList(),
     favoriteIds: Set<String>,
     checkedIds: Set<String>,
+    checkedDates: Map<String, String> = emptyMap(),
+    userLocation: Pair<Double, Double>? = null,
     onJumpToSpotOnMap: (Spot) -> Unit,
     onNavigateSpot: (Spot) -> Unit,
     onGoExploreMap: () -> Unit,
@@ -99,6 +110,7 @@ fun FavoritesTabScreen(
     var mode by remember { mutableIntStateOf(0) } // 0 = 想去, 1 = 已打卡
     var posterBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var savingPoster by remember { mutableStateOf(false) }
+    var showRoutePlanner by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -179,15 +191,50 @@ fun FavoritesTabScreen(
                 }
             }
 
-            Surface(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    posterBitmap = PilgrimagePosterGenerator.renderPosterBitmap(
-                        profile = profile,
-                        allSpots = allSpots,
-                        categories = categories,
-                        checkedIds = checkedIds
-                    )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (mode == 0 && favoriteIds.isNotEmpty()) {
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showRoutePlanner = true
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xFFFFF1F2),
+                        border = BorderStroke(1.dp, Color(0xFFFECDD3))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Navigation,
+                                contentDescription = null,
+                                tint = Color(0xFFE11D48),
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "顺路排程",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFBE123C)
+                            )
+                        }
+                    }
+                }
+
+                Surface(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        posterBitmap = PilgrimagePosterGenerator.renderPosterBitmap(
+                            profile = profile,
+                            allSpots = allSpots,
+                            categories = categories,
+                            checkedIds = checkedIds
+                        )
                 },
                 shape = RoundedCornerShape(999.dp),
                 color = Color.White,
@@ -212,6 +259,7 @@ fun FavoritesTabScreen(
                         color = Color(0xFF334155)
                     )
                 }
+            }
             }
         }
 
@@ -406,8 +454,9 @@ fun FavoritesTabScreen(
                                                         shape = RoundedCornerShape(999.dp),
                                                         color = Color(0xFFECFDF5)
                                                     ) {
+                                                        val checkedDate = checkedDates[spot.id]
                                                         Text(
-                                                            text = "已打卡",
+                                                            text = if (!checkedDate.isNullOrBlank()) "$checkedDate 打卡" else "已打卡",
                                                             fontSize = 10.sp,
                                                             fontWeight = FontWeight.Bold,
                                                             color = Color(0xFF059669),
@@ -447,6 +496,320 @@ fun FavoritesTabScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 12.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // Wishlist Route Planner Sheet (Held-Karp exact for N<=12, Nearest-Neighbor + 2-Opt for N>12)
+    if (showRoutePlanner) {
+        val wishlistSpots = remember(allSpots, favoriteIds) {
+            allSpots.filter { favoriteIds.contains(it.id) }
+        }
+        val availableRegionIds = remember(wishlistSpots) {
+            wishlistSpots.map { it.regionId }.distinct().sortedBy { if (it == "kanazawa") 0 else 1 }
+        }
+        var selectedRegionId by remember(availableRegionIds) {
+            mutableStateOf(
+                if (availableRegionIds.contains("kanazawa")) "kanazawa"
+                else availableRegionIds.firstOrNull() ?: "kanazawa"
+            )
+        }
+        val todayCode = remember {
+            when (java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)) {
+                java.util.Calendar.MONDAY -> "Mon"
+                java.util.Calendar.TUESDAY -> "Tue"
+                java.util.Calendar.WEDNESDAY -> "Wed"
+                java.util.Calendar.THURSDAY -> "Thu"
+                java.util.Calendar.FRIDAY -> "Fri"
+                java.util.Calendar.SATURDAY -> "Sat"
+                else -> "Sun"
+            }
+        }
+        var planWeekday by remember { mutableStateOf(todayCode) }
+
+        val regionSpots = remember(wishlistSpots, selectedRegionId) {
+            wishlistSpots.filter { it.regionId == selectedRegionId }
+        }
+        val regionCenter = remember(regions, selectedRegionId) {
+            val r = regions.find { it.id == selectedRegionId }
+            if (selectedRegionId == "kanazawa") (36.578081 to 136.648176)
+            else if (r != null) (r.lat to r.lng)
+            else (36.578081 to 136.648176)
+        }
+        val useUserStart = remember(userLocation, regionCenter) {
+            userLocation != null &&
+                RoutePlanner.distanceMeters(userLocation.first, userLocation.second, regionCenter.first, regionCenter.second) <= 25_000.0
+        }
+        val startLat = if (useUserStart) userLocation!!.first else regionCenter.first
+        val startLng = if (useUserStart) userLocation!!.second else regionCenter.second
+        val startLabel = if (useUserStart) "当前位置" else if (selectedRegionId == "kanazawa") "金泽站 鼓门" else (regions.find { it.id == selectedRegionId }?.name ?: "区域中心")
+
+        val planned = remember(regionSpots, startLat, startLng, planWeekday) {
+            RoutePlanner.optimizeRoute(regionSpots, startLat, startLng, planWeekday)
+        }
+        val closedConflicts = planned.stops.count { it.isClosedOnDay }
+        val plannerSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+        ModalBottomSheet(
+            onDismissRequest = { showRoutePlanner = false },
+            sheetState = plannerSheetState,
+            containerColor = Color(0xFFF6F5F2),
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .navigationBarsPadding()
+                    .padding(bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "想去顺路排程",
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF0F172A)
+                        )
+                        Text(
+                            text = "起点：$startLabel · ${planned.algorithmLabel}",
+                            fontSize = 11.5.sp,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0x140F172A))
+                    ) {
+                        val km = String.format(java.util.Locale.US, "%.1f km", planned.totalDistanceMeters / 1000.0)
+                        Text(
+                            text = "${planned.stops.size} 站 · $km",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFE11D48),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+
+                if (availableRegionIds.size > 1) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        availableRegionIds.forEach { rid ->
+                            val rName = regions.find { it.id == rid }?.name ?: rid
+                            val selected = rid == selectedRegionId
+                            Surface(
+                                onClick = { selectedRegionId = rid },
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (selected) Color(0xFF0F172A) else Color.White,
+                                border = BorderStroke(1.dp, Color(0x140F172A))
+                            ) {
+                                Text(
+                                    text = rName,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) Color.White else Color(0xFF475569),
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    listOf(
+                        "Mon" to "一", "Tue" to "二", "Wed" to "三",
+                        "Thu" to "四", "Fri" to "五", "Sat" to "六", "Sun" to "日"
+                    ).forEach { (code, shortLabel) ->
+                        val active = planWeekday == code
+                        Surface(
+                            onClick = { planWeekday = code },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (active) Color(0xFFE11D48) else Color.White,
+                            border = BorderStroke(1.dp, if (active) Color(0xFFE11D48) else Color(0x140F172A)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "周$shortLabel",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (active) Color.White else Color(0xFF475569)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (closedConflicts > 0) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFFFFBEB),
+                        border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "⚠️ 该出发日有 $closedConflicts 处收藏点位定休，已在下方标黄提醒",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFB45309),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(planned.stops.size) { idx ->
+                        val item = planned.stops[idx]
+                        val legLabel = if (item.legDistanceMeters < 1000.0) {
+                            "${item.legDistanceMeters.toInt()}m · 步行约 ${item.estimatedWalkMinutes} 分钟"
+                        } else if (item.legDistanceMeters <= 1500.0) {
+                            "${String.format(java.util.Locale.US, "%.1fkm", item.legDistanceMeters / 1000.0)} · 步行约 ${item.estimatedWalkMinutes} 分钟"
+                        } else {
+                            "${String.format(java.util.Locale.US, "%.1fkm", item.legDistanceMeters / 1000.0)} · 建议巴士/电车"
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "↓ 距上一站 $legLabel",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF94A3B8),
+                                modifier = Modifier.padding(start = 12.dp)
+                            )
+                            Surface(
+                                onClick = {
+                                    showRoutePlanner = false
+                                    onJumpToSpotOnMap(item.spot)
+                                },
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, if (item.isClosedOnDay) Color(0xFFF59E0B) else Color(0x0D0F172A)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (item.isPermanentlyClosed) Color(0xFF94A3B8)
+                                                else Color(0xFF0F172A)
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = item.order.toString(),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White
+                                        )
+                                    }
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.spot.localizedTitle(strings.code),
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (item.isPermanentlyClosed) Color(0xFF94A3B8) else Color(0xFF0F172A),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (!item.spot.hours.isNullOrBlank()) {
+                                            Text(
+                                                text = item.spot.hours,
+                                                fontSize = 11.sp,
+                                                color = Color(0xFF64748B),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+
+                                    if (item.isPermanentlyClosed) {
+                                        Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFEF2F2)) {
+                                            Text(
+                                                text = "已停业",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFFDC2626),
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    } else if (item.isClosedOnDay) {
+                                        Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFFFBEB)) {
+                                            Text(
+                                                text = "今日定休",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFFD97706),
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                val gmapsMultiUrl = remember(planned, startLat, startLng) {
+                    RoutePlanner.buildGoogleMapsMultiStopUrl(
+                        startLat,
+                        startLng,
+                        planned.stops.map { it.spot }
+                    )
+                }
+                if (gmapsMultiUrl != null) {
+                    Button(
+                        onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(gmapsMultiUrl)))
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFE11D48),
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Navigation,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "一键导入 Google 地图多点导航（前 ${minOf(9, planned.stops.count { !it.isPermanentlyClosed })} 站）",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }

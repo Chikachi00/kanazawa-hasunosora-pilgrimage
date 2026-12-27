@@ -1,10 +1,20 @@
 {
-  "versionName": "1.1.20",
-  "versionCode": 36,
-  "releaseNotes": "升级金泽抵达车票撕票马达触感：接入原生 Vibrator 渐进振幅与非线性密度曲线（越靠近终点震动越密集越强劲），往回滑动再重划全程实时触发，撕开瞬间追加双段清脆震感",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.1.20/hasutabi-v1.1.20.apk",
+  "versionName": "1.2.0",
+  "versionCode": 37,
+  "releaseNotes": "Hasutabi 1.2.0 里程碑更新（Android）：新增打卡盖章仪式感（对应成员代表色花瓣 + 打卡済邮戳 + 打卡日期手账 + 线性马达震动）；新增卯辰山见晴台等 5 大金泽名场面 200m 地标彩蛋与护照纪念章墙；探索抽屉新增「离我最近」排序与实时距离角标；「想去」清单新增 Held-Karp / 2-Opt 顺路排程、定休避坑与一键导入 Google 地图多点导航",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.2.0/hasutabi-v1.2.0.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.2.0",
+      "date": "2026-12-27",
+      "items": [
+        "打卡盖章仪式感与日期手账：点击「标记打卡」触发线性马达清脆盖章震动、对应分类/成员代表色花瓣绽放与「打卡済」邮戳砸落，自动记录打卡日期并在详情卡与已打卡列表中展示",
+        "金泽 5 大名场面 200m 地标彩蛋与护照纪念章墙：涵盖卯辰山见晴台、金泽站·鼓门、兼六园、东茶屋街、近江町市场，实地定位或打卡自动解锁专属纪念章并收进「我的」印章墙（开发者账号可随时点击预览）",
+        "地图探索抽屉新增「离我最近」实时排序开关，定位后每张圣地卡片自动显示直线距离角标",
+        "「想去」收藏夹新增「顺路排程」：按地区自动隔离，N≤12 采用精确最优 Held-Karp 算法、N>12 采用最近邻 + 2-Opt 消除绕路，联动星期定休避坑提醒，支持一键导入 Google 地图多点步行导航"
+      ]
+    },
     {
       "version": "v1.1.20",
       "date": "2026-12-27",
