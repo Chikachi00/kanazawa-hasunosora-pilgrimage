@@ -305,6 +305,13 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.3.3",
+        date = "2026-12-27",
+        items = listOf(
+            "「北陆交通」页升级零重组 120Hz 展开收起引擎（SmoothCollapsibleBox）：彻底消除「全部交通 ↔ 周游券」展开与收起起止瞬间的掉帧顿挫，并让筛选切换丝滑满帧"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.3.2",
         date = "2026-12-27",
         items = listOf(

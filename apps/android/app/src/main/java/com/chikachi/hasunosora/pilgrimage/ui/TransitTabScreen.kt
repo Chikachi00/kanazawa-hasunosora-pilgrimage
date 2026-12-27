@@ -15,6 +15,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -61,6 +62,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccessTime
@@ -99,6 +101,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -106,6 +109,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -682,8 +687,8 @@ fun TransitTabScreen(
                 targetState = activeSegment,
                 transitionSpec = {
                     val dir = if (targetState >= initialState) 1 else -1
-                    (slideInHorizontally(tween(240)) { dir * (it / 8) } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(180)) { -dir * (it / 8) } + fadeOut(tween(160)))
+                    (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { dir * (it / 8) } + fadeIn(tween(200))) togetherWith
+                        (slideOutHorizontally(tween(170, easing = FastOutSlowInEasing)) { -dir * (it / 8) } + fadeOut(tween(150)))
                 },
                 label = "transitSegmentTransition",
                 modifier = Modifier.fillMaxSize()
@@ -693,96 +698,79 @@ fun TransitTabScreen(
                     1 -> TRANSIT_KANAZAWA_BUS_ROUTES
                     else -> TRANSIT_KAGA_NOTO_ROUTES
                 }
-                val visibleRoutes = remember(segRoutes, selectedPass, onlyCovered) {
+                val hasVisibleRoute = remember(segRoutes, selectedPass, onlyCovered) {
                     if (selectedPass == TransitPassFilter.ALL || !onlyCovered) {
-                        segRoutes
+                        segRoutes.isNotEmpty()
                     } else {
-                        segRoutes.filter { item ->
+                        segRoutes.any { item ->
                             val cov = if (selectedPass == TransitPassFilter.JR_HOKURIKU) item.jrCoverage else item.bus1dCoverage
                             cov != TransitCoverage.PAID
                         }
                     }
                 }
 
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 112.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 112.dp)
                 ) {
-                    item(key = "pass_overview_holder") {
-                        AnimatedVisibility(
-                            visible = selectedPass != TransitPassFilter.ALL,
-                            enter = expandVertically(
-                                expandFrom = Alignment.Top,
-                                animationSpec = tween(170)
-                            ) + fadeIn(tween(150)),
-                            exit = shrinkVertically(
-                                shrinkTowards = Alignment.Top,
-                                animationSpec = tween(150)
-                            ) + fadeOut(tween(110)),
+                    SmoothCollapsibleBox(
+                        visible = selectedPass != TransitPassFilter.ALL,
+                        bottomGapDp = 12.dp
+                    ) {
+                        PassOverviewCard(
+                            pass = lastActivePass,
+                            onlyCovered = onlyCovered,
+                            onToggleOnlyCovered = { onlyCovered = it }
+                        )
+                    }
+
+                    SmoothCollapsibleBox(
+                        visible = !hasVisibleRoute,
+                        bottomGapDp = 12.dp
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFFFFFBF7),
+                            border = BorderStroke(1.dp, Color(0xFFF1E3D5)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            PassOverviewCard(
-                                pass = lastActivePass,
-                                onlyCovered = onlyCovered,
-                                onToggleOnlyCovered = { onlyCovered = it }
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "当前分类下没有该周游券覆盖线路",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF1C1917)
+                                )
+                                Text(
+                                    text = "可关闭上方「仅显示可用线路」查看自费接驳方式",
+                                    fontSize = 11.5.sp,
+                                    color = Color(0xFF78716C),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
 
-                    if (visibleRoutes.isEmpty()) {
-                        item(key = "empty_routes") {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color(0xFFFFFBF7),
-                                border = BorderStroke(1.dp, Color(0xFFF1E3D5)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .animateItem(
-                                        fadeInSpec = tween(220),
-                                        fadeOutSpec = tween(160),
-                                        placementSpec = spring(
-                                            dampingRatio = 0.86f,
-                                            stiffness = Spring.StiffnessMedium
-                                        )
-                                    )
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 24.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = "当前分类下没有该周游券覆盖线路",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF1C1917)
-                                    )
-                                    Text(
-                                        text = "可关闭上方「仅显示可用线路」查看自费接驳方式",
-                                        fontSize = 11.5.sp,
-                                        color = Color(0xFF78716C),
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
+                    segRoutes.forEach { route ->
+                        val isRouteVisible = selectedPass == TransitPassFilter.ALL || !onlyCovered || run {
+                            val cov = if (selectedPass == TransitPassFilter.JR_HOKURIKU) route.jrCoverage else route.bus1dCoverage
+                            cov != TransitCoverage.PAID
                         }
-                    } else {
-                        items(visibleRoutes, key = { it.id }) { route ->
+                        SmoothCollapsibleBox(
+                            visible = isRouteVisible,
+                            bottomGapDp = 12.dp
+                        ) {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .animateItem(
-                                        fadeInSpec = tween(200),
-                                        fadeOutSpec = tween(160),
-                                        placementSpec = spring(
-                                            dampingRatio = 0.86f,
-                                            stiffness = Spring.StiffnessMedium
-                                        )
-                                    )
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 if (!route.sectionTitle.isNullOrBlank()) {
                                     Text(
@@ -812,8 +800,11 @@ fun TransitTabScreen(
                         }
                     }
 
-                    if (segIdx == 1 && selectedPass == TransitPassFilter.ALL) {
-                        item(key = "kanazawa_bus_tip") {
+                    if (segIdx == 1) {
+                        SmoothCollapsibleBox(
+                            visible = selectedPass == TransitPassFilter.ALL,
+                            bottomGapDp = 12.dp
+                        ) {
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
                                 color = Color(0xFFFFFBF7),
@@ -1015,6 +1006,45 @@ fun TransitTabScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Zero-recomposition 120Hz collapsible container:
+ * Keeps content composed (no first-frame cold composition or last-frame disposal hitch)
+ * and reads animated progress strictly in layout + GPU layer phases.
+ */
+@Composable
+private fun SmoothCollapsibleBox(
+    visible: Boolean,
+    bottomGapDp: androidx.compose.ui.unit.Dp = 0.dp,
+    content: @Composable () -> Unit
+) {
+    val progress by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        label = "smoothCollapseProgress"
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clipToBounds()
+            .layout { measurable, constraints ->
+                val p = progress
+                val placeable = measurable.measure(constraints)
+                val height = (placeable.height * p).roundToInt().coerceAtLeast(0)
+                layout(placeable.width, height) {
+                    if (height > 0) {
+                        placeable.placeWithLayer(0, height - placeable.height) {
+                            alpha = p
+                        }
+                    }
+                }
+            }
+    ) {
+        Box(modifier = Modifier.padding(bottom = bottomGapDp)) {
+            content()
         }
     }
 }
