@@ -40,6 +40,7 @@ import {
   type KanazawaLandmarkStamp
 } from './utils/kanazawaRituals';
 import { formatDistanceShort } from './utils/routePlanner';
+import { mergeCloudUserState } from './utils/cloudSyncMerge';
 import { useI18n } from './i18n/LocaleContext';
 import {
   createCustomSpot,
@@ -333,50 +334,29 @@ export default function App() {
       const defaultHandle = targetUser.email?.split('@')[0] || '';
 
       // Strictly isolate profile per user: cloud row -> targetUser's Google metadata (never leak previous user's localStorage)
-      const mergedProfile: UserProfile = {
-        nickname:
-          data?.nickname && data.nickname !== '莲之空旅人'
-            ? data.nickname
-            : googleName,
-        handle: data?.handle || defaultHandle,
-        avatarUrl: data?.avatar_url || googleAvatar
-      };
-
-      const remoteChecked = Array.isArray(data?.checked_ids) ? data.checked_ids : [];
-      const remoteFavorites = Array.isArray(data?.favorite_ids) ? data.favorite_ids : [];
-      const remoteImages =
-        data?.custom_images && typeof data.custom_images === 'object' ? data.custom_images : {};
-      const remoteStamps: Record<string, string> =
-        data?.landmark_stamps && typeof data.landmark_stamps === 'object'
-          ? (data.landmark_stamps as Record<string, string>)
-          : {};
-      const remoteDates: Record<string, string> =
-        data?.checkin_dates && typeof data.checkin_dates === 'object'
-          ? (data.checkin_dates as Record<string, string>)
-          : {};
-      const remoteNotes: Record<string, string> =
-        data?.checkin_notes && typeof data.checkin_notes === 'object'
-          ? (data.checkin_notes as Record<string, string>)
-          : {};
-
-      const mergedChecked = isSwitchedAccount
-        ? new Set<string>(remoteChecked)
-        : new Set<string>([...checkedIds, ...remoteChecked]);
-      const mergedFavorites = isSwitchedAccount
-        ? new Set<string>(remoteFavorites)
-        : new Set<string>([...favoriteIds, ...remoteFavorites]);
-      const mergedImages: Record<string, string> = isSwitchedAccount
-        ? { ...remoteImages }
-        : { ...remoteImages, ...customImages };
-      const mergedStamps: Record<string, string> = isSwitchedAccount
-        ? { ...remoteStamps }
-        : { ...remoteStamps, ...unlockedStamps };
-      const mergedDates: Record<string, string> = isSwitchedAccount
-        ? { ...remoteDates }
-        : { ...remoteDates, ...checkinDates };
-      const mergedNotes: Record<string, string> = isSwitchedAccount
-        ? { ...remoteNotes }
-        : { ...remoteNotes, ...checkinNotes };
+      const {
+        profile: mergedProfile,
+        checkedIds: mergedChecked,
+        favoriteIds: mergedFavorites,
+        customImages: mergedImages,
+        unlockedStamps: mergedStamps,
+        checkinDates: mergedDates,
+        checkinNotes: mergedNotes
+      } = mergeCloudUserState({
+        remote: data,
+        local: {
+          checkedIds,
+          favoriteIds,
+          customImages,
+          unlockedStamps,
+          checkinDates,
+          checkinNotes
+        },
+        isSwitchedAccount,
+        googleName,
+        defaultHandle,
+        googleAvatar
+      });
 
       setProfile(mergedProfile);
       setCheckedIds(mergedChecked);

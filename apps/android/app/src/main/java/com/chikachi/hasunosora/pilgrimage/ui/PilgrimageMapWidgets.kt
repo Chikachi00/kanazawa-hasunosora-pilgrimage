@@ -124,29 +124,24 @@ internal fun parseHexColor(hex: String, fallback: Color = Color(0xFFE11D48)): Co
     }
 
 internal fun openGoogleMaps(context: Context, spot: Spot, ignoreLegacyQuery: Boolean = false) {
-    val primaryName = spot.nameJa.ifBlank { spot.nameZh }.trim()
-    val query = if (ignoreLegacyQuery) {
-        primaryName
-    } else {
-        spot.googleQuery?.takeIf { it.isNotBlank() } ?: primaryName
-    }
-    val geoUri = if (query.isBlank()) {
-        Uri.parse("geo:${spot.lat},${spot.lng}?q=${spot.lat},${spot.lng}")
-    } else {
-        Uri.parse("geo:${spot.lat},${spot.lng}?q=${Uri.encode(query)}")
-    }
+    val geoUri = Uri.parse(
+        com.chikachi.hasunosora.pilgrimage.util.GoogleMapsUrlBuilder.buildSpotGeoUriString(
+            spot,
+            ignoreLegacyQuery
+        )
+    )
     val mapIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
         setPackage("com.google.android.apps.maps")
     }
     if (mapIntent.resolveActivity(context.packageManager) != null) {
         context.startActivity(mapIntent)
     } else {
-        val webUri = if (query.isBlank()) {
-            Uri.parse("https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}")
-        } else {
-            val safeQuery = query.replace("/", " ").replace(Regex("\\s+"), " ").trim()
-            Uri.parse("https://www.google.com/maps/search/${Uri.encode(safeQuery)}/@${spot.lat},${spot.lng},17z")
-        }
+        val webUri = Uri.parse(
+            com.chikachi.hasunosora.pilgrimage.util.GoogleMapsUrlBuilder.buildSpotWebSearchUrl(
+                spot,
+                ignoreLegacyQuery
+            )
+        )
         context.startActivity(Intent(Intent.ACTION_VIEW, webUri))
     }
 }

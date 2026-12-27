@@ -8,6 +8,7 @@ on:
       - "scripts/**"
       - "apps/web/**"
       - "package.json"
+      - ".github/workflows/deploy-web.yml"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -27,3 +28,7 @@ jobs:
       - run: npm --prefix apps/web run test
       - run: npm --prefix apps/web run lint
       - run: npm run build:web
+      - name: Install Playwright Chromium
+        run: npx --prefix apps/web playwright install --with-deps chromium
+      - name: Run Playwright E2E Smoke Tests
+        run: npm --prefix apps/web run test:e2e

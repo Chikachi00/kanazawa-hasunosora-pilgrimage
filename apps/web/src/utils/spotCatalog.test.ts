@@ -69,4 +69,42 @@ describe('hydrateSpotsCatalog', () => {
     expect(result[0].image).toBe('https://cdn.example.com/omicho.jpg');
     expect(builtIn.status).toBe('open');
   });
+
+  it('supports place_type, closed_days, hours clearing, and local customImage precedence', () => {
+    const withHours: Spot = {
+      ...builtIn,
+      hours: '09:00-17:00',
+      closedDays: ['Wed'],
+    };
+    const result = hydrateSpotsCatalog({
+      builtInSpots: [withHours],
+      customSpots: [],
+      globalSpotMedia: {
+        'kz-omicho': {
+          url: 'https://cdn.example.com/global.jpg',
+          focus: '50% 30%',
+          gallery: [],
+        },
+      },
+      globalSpotCoords: {},
+      globalSpotMeta: {
+        'kz-omicho': {
+          place_type: 'station',
+          region_id: 'kaga',
+          source_tag: 'prep',
+          hours: '',
+          closed_days: ['Mon', 'Tue'],
+        },
+      },
+      customImages: {
+        'kz-omicho': 'data:image/jpeg;base64,LOCAL',
+      },
+    });
+    expect(result[0].placeType).toBe('station');
+    expect(result[0].regionId).toBe('kaga');
+    expect(result[0].sourceTag).toBe('prep');
+    expect(result[0].hours).toBeUndefined();
+    expect(result[0].closedDays).toEqual(['Mon', 'Tue']);
+    expect(result[0].image).toBe('data:image/jpeg;base64,LOCAL');
+  });
 });

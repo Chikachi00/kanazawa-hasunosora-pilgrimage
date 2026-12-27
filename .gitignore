@@ -5,6 +5,8 @@ node_modules/
 # Web build
 apps/web/dist/
 apps/web/.vite/
+apps/web/test-results/
+apps/web/playwright-report/
 *.tsbuildinfo
 
 # Android build
