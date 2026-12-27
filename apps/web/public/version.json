@@ -1,10 +1,17 @@
 {
-  "versionName": "1.3.5",
-  "versionCode": 44,
-  "releaseNotes": "Hasutabi 1.3.5 交互手感与动效节奏精修（Android & Web）：核心按钮新增零重组按压微缩反馈与轻触马达滴答，收紧主 Tab 与灯箱退场节奏，并修复手机端 Web 输入框缩放与长按误选",
-  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.3.5/hasutabi-v1.3.5.apk",
+  "versionName": "1.3.6",
+  "versionCode": 45,
+  "releaseNotes": "Hasutabi 1.3.6 动效微调（Android）：恢复底栏主 Tab 切换为更舒缓自然的 220ms 淡入 / 160ms 淡出过渡",
+  "downloadUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/download/v1.3.6/hasutabi-v1.3.6.apk",
   "releasePageUrl": "https://github.com/Chikachi00/kanazawa-hasunosora-pilgrimage/releases/latest",
   "changelog": [
+    {
+      "version": "v1.3.6",
+      "date": "2026-12-28",
+      "items": [
+        "恢复底栏主 Tab 切换为更舒缓自然的 220ms 淡入 / 160ms 淡出过渡（保留核心按钮按压微缩与轻触马达滴答）"
+      ]
+    },
     {
       "version": "v1.3.5",
       "date": "2026-12-28",

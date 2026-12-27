@@ -1757,8 +1757,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         // Tab 2: Hokuriku Transit Guide (Kanazawa / Kaga / Noto Rail & Bus + JR Pass Filter)
         AnimatedVisibility(
             visible = currentTab == BottomTab.TRANSIT,
-            enter = fadeIn(animationSpec = tween(150)),
-            exit = fadeOut(animationSpec = tween(110))
+            enter = fadeIn(animationSpec = tween(220)),
+            exit = fadeOut(animationSpec = tween(160))
         ) {
             TransitTabScreen(
                 userLocation = userLocation,
@@ -1769,8 +1769,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         // Tab 3: Favorites / Wishlist + Visited
         AnimatedVisibility(
             visible = currentTab == BottomTab.FAVORITES,
-            enter = fadeIn(animationSpec = tween(150)),
-            exit = fadeOut(animationSpec = tween(110))
+            enter = fadeIn(animationSpec = tween(220)),
+            exit = fadeOut(animationSpec = tween(160))
         ) {
             FavoritesTabScreen(
                 profile = profile,
@@ -1803,8 +1803,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         // Tab 3: Profile / Hasunosora Kanazawa Footprints Passport
         AnimatedVisibility(
             visible = currentTab == BottomTab.PROFILE,
-            enter = fadeIn(animationSpec = tween(150)),
-            exit = fadeOut(animationSpec = tween(110))
+            enter = fadeIn(animationSpec = tween(220)),
+            exit = fadeOut(animationSpec = tween(160))
         ) {
             ProfileTabScreen(
                 profile = profile,

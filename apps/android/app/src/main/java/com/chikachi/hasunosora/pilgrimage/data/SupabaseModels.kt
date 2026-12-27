@@ -308,6 +308,13 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.3.6",
+        date = "2026-12-28",
+        items = listOf(
+            "恢复底栏主 Tab 切换为更舒缓自然的 220ms 淡入 / 160ms 淡出过渡（保留核心按钮按压微缩与轻触马达滴答）"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.3.5",
         date = "2026-12-28",
         items = listOf(
