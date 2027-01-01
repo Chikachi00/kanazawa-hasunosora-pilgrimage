@@ -286,6 +286,8 @@ fun LandmarkStampUnlockDialog(
     isPreview: Boolean = false,
     onDismiss: () -> Unit
 ) {
+    val rs = remember(langCode) { resolveRitualStrings(langCode) }
+    val localizedStampTitle = rs.stampTitles[stamp.id] ?: stamp.title
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
 
@@ -382,7 +384,7 @@ fun LandmarkStampUnlockDialog(
                         Spacer(Modifier.height(14.dp))
 
                         Text(
-                            text = "解锁「${stamp.title}」纪念章！",
+                            text = rs.stampUnlockedHeading(localizedStampTitle),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFF0F172A),
@@ -413,7 +415,7 @@ fun LandmarkStampUnlockDialog(
                                 .height(44.dp)
                         ) {
                             Text(
-                                text = "收进护照印章墙",
+                                text = rs.stampSaveBtn,
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -429,8 +431,10 @@ fun LandmarkStampUnlockDialog(
 fun KanazawaStampWallCard(
     unlockedStamps: Map<String, String>,
     isAdmin: Boolean,
+    langCode: String = "zh",
     onClickStamp: (KanazawaLandmarkStamp, String?, Boolean) -> Unit
 ) {
+    val rs = remember(langCode) { resolveRitualStrings(langCode) }
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = Color.White,
@@ -447,15 +451,15 @@ fun KanazawaStampWallCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        text = "金泽限定纪念章墙",
+                        text = rs.stampWallTitle,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFF0F172A)
                     )
                     Text(
-                        text = if (isAdmin) "实地 200m 打卡解锁 · 开发者可点击任意章预览" else "实地抵达 200m 内定位或打卡自动点亮",
+                        text = if (isAdmin) rs.stampWallSubAdmin else rs.stampWallSubUser,
                         fontSize = 11.sp,
                         color = Color(0xFF94A3B8)
                     )
@@ -552,7 +556,7 @@ fun KanazawaStampWallCard(
                                     }
                                 }
                                 Text(
-                                    text = stamp.nameZh,
+                                    text = rs.stampNames[stamp.id] ?: stamp.nameZh,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (unlocked) Color(0xFF0F172A) else Color(0xFF64748B),
@@ -560,7 +564,7 @@ fun KanazawaStampWallCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = date ?: "未解锁",
+                                    text = date ?: rs.stampLockedLabel,
                                     fontSize = 9.sp,
                                     color = if (unlocked) stamp.accentColor else Color(0xFF94A3B8)
                                 )

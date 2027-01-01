@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useI18n } from '../../i18n/LocaleContext';
+import { getRitualStrings } from '../../i18n/ritualStrings';
 import {
   KANAZAWA_LANDMARK_STAMPS,
   getStampQuote,
@@ -114,6 +115,8 @@ export function LandmarkStampUnlockDialog({
   onDismiss: () => void;
 }) {
   const { locale } = useI18n();
+  const rs = getRitualStrings(locale);
+  const localizedTitle = rs.stampTitles[stamp.id] ?? stamp.title;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -164,7 +167,7 @@ export function LandmarkStampUnlockDialog({
         </div>
 
         <h3 className="mt-4 text-[18px] font-extrabold text-slate-900">
-          解锁「{stamp.title}」纪念章！
+          {rs.stampUnlockedHeading(localizedTitle)}
         </h3>
 
         <p className="mt-2 text-[12.5px] text-slate-600 leading-relaxed">
@@ -176,7 +179,7 @@ export function LandmarkStampUnlockDialog({
           onClick={onDismiss}
           className="mt-5 w-full h-11 rounded-full bg-rose-600 text-white text-[13.5px] font-bold shadow-sm active:scale-[0.98] transition cursor-pointer"
         >
-          收进护照印章墙
+          {rs.stampSaveBtn}
         </button>
       </div>
     </div>
@@ -195,17 +198,17 @@ export function KanazawaStampWallCard({
   isAdmin: boolean;
   onClickStamp: (stamp: KanazawaLandmarkStamp, date: string | null, isPreview: boolean) => void;
 }) {
+  const { locale } = useI18n();
+  const rs = getRitualStrings(locale);
   const unlockedCount = KANAZAWA_LANDMARK_STAMPS.filter((s) => Boolean(unlockedStamps[s.id])).length;
 
   return (
     <div className="bg-white rounded-[22px] p-4 border border-slate-200/70 shadow-xs space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-[15px] font-extrabold text-slate-900">金泽限定纪念章墙</h2>
+          <h2 className="text-[15px] font-extrabold text-slate-900">{rs.stampWallTitle}</h2>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            {isAdmin
-              ? '实地 200m 打卡解锁 · 开发者可点击任意章预览'
-              : '实地抵达 200m 内定位或打卡自动点亮'}
+            {isAdmin ? rs.stampWallSubAdmin : rs.stampWallSubUser}
           </p>
         </div>
         <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-rose-50 text-[11px] font-extrabold text-rose-600">
@@ -218,6 +221,7 @@ export function KanazawaStampWallCard({
           const date = unlockedStamps[stamp.id] ?? null;
           const unlocked = Boolean(date);
           const clickable = unlocked || isAdmin;
+          const localizedName = rs.stampNames[stamp.id] ?? stamp.nameZh;
           return (
             <button
               key={stamp.id}
@@ -260,13 +264,13 @@ export function KanazawaStampWallCard({
                   unlocked ? 'text-slate-900' : 'text-slate-500'
                 }`}
               >
-                {stamp.nameZh}
+                {localizedName}
               </div>
               <div
                 className="text-[9px] font-medium leading-none"
                 style={{ color: unlocked ? stamp.accentColor : '#94A3B8' }}
               >
-                {date ?? '未解锁'}
+                {date ?? rs.stampLockedLabel}
               </div>
             </button>
           );

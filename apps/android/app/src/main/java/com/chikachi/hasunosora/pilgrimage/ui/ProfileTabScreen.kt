@@ -649,6 +649,7 @@ fun ProfileTabScreen(
         KanazawaStampWallCard(
             unlockedStamps = unlockedStamps,
             isAdmin = adminRole != null,
+            langCode = strings.code,
             onClickStamp = onClickLandmarkStamp
         )
 

@@ -217,7 +217,7 @@ fun FavoritesTabScreen(
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = "顺路排程",
+                                text = remember(strings.code) { resolveRitualStrings(strings.code) }.routePlanChip,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFBE123C)
@@ -233,7 +233,8 @@ fun FavoritesTabScreen(
                             profile = profile,
                             allSpots = allSpots,
                             categories = categories,
-                            checkedIds = checkedIds
+                            checkedIds = checkedIds,
+                            langCode = strings.code
                         )
                 },
                 shape = RoundedCornerShape(999.dp),
@@ -543,9 +544,16 @@ fun FavoritesTabScreen(
             userLocation != null &&
                 RoutePlanner.distanceMeters(userLocation.first, userLocation.second, regionCenter.first, regionCenter.second) <= 25_000.0
         }
+        val rs = remember(strings.code) { resolveRitualStrings(strings.code) }
         val startLat = if (useUserStart) userLocation!!.first else regionCenter.first
         val startLng = if (useUserStart) userLocation!!.second else regionCenter.second
-        val startLabel = if (useUserStart) "当前位置" else if (selectedRegionId == "kanazawa") "金泽站 鼓门" else (regions.find { it.id == selectedRegionId }?.name ?: "区域中心")
+        val startLabel = if (useUserStart) {
+            rs.routeStartHere
+        } else if (selectedRegionId == "kanazawa") {
+            rs.routeStartStation
+        } else {
+            regions.find { it.id == selectedRegionId }?.let { if (strings.code == "zh") it.name else it.nameJa } ?: rs.routeStartFallback
+        }
 
         val planned = remember(regionSpots, startLat, startLng, planWeekday) {
             RoutePlanner.optimizeRoute(regionSpots, startLat, startLng, planWeekday)
@@ -572,17 +580,21 @@ fun FavoritesTabScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text(
-                            text = "想去顺路排程",
+                            text = rs.routeTitle,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF0F172A)
+                            color = Color(0xFF0F172A),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "起点：$startLabel · ${planned.algorithmLabel}",
+                            text = "${rs.routeStartPrefix}$startLabel · ${planned.algorithmLabel}",
                             fontSize = 11.5.sp,
-                            color = Color(0xFF64748B)
+                            color = Color(0xFF64748B),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Surface(
@@ -592,7 +604,7 @@ fun FavoritesTabScreen(
                     ) {
                         val km = String.format(java.util.Locale.US, "%.1f km", planned.totalDistanceMeters / 1000.0)
                         Text(
-                            text = "${planned.stops.size} 站 · $km",
+                            text = "${planned.stops.size} ${rs.routeStopsUnit} · $km",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFE11D48),
@@ -607,7 +619,7 @@ fun FavoritesTabScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         availableRegionIds.forEach { rid ->
-                            val rName = regions.find { it.id == rid }?.name ?: rid
+                            val rName = regions.find { it.id == rid }?.let { if (strings.code == "zh") it.name else it.nameJa } ?: rid
                             val selected = rid == selectedRegionId
                             Surface(
                                 onClick = { selectedRegionId = rid },
@@ -631,10 +643,7 @@ fun FavoritesTabScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    listOf(
-                        "Mon" to "一", "Tue" to "二", "Wed" to "三",
-                        "Thu" to "四", "Fri" to "五", "Sat" to "六", "Sun" to "日"
-                    ).forEach { (code, shortLabel) ->
+                    rs.routeWeekdays.forEach { (code, shortLabel) ->
                         val active = planWeekday == code
                         Surface(
                             onClick = { planWeekday = code },
@@ -648,10 +657,11 @@ fun FavoritesTabScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "周$shortLabel",
+                                    text = shortLabel,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (active) Color.White else Color(0xFF475569)
+                                    color = if (active) Color.White else Color(0xFF475569),
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -666,7 +676,7 @@ fun FavoritesTabScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "⚠️ 该出发日有 $closedConflicts 处收藏点位定休，已在下方标黄提醒",
+                            text = rs.routeClosedBanner(closedConflicts),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFFB45309),
@@ -684,16 +694,16 @@ fun FavoritesTabScreen(
                     items(planned.stops.size) { idx ->
                         val item = planned.stops[idx]
                         val legLabel = if (item.legDistanceMeters < 1000.0) {
-                            "${item.legDistanceMeters.toInt()}m · 步行约 ${item.estimatedWalkMinutes} 分钟"
+                            "${item.legDistanceMeters.toInt()}m · ${rs.routeWalkMins(item.estimatedWalkMinutes)}"
                         } else if (item.legDistanceMeters <= 1500.0) {
-                            "${String.format(java.util.Locale.US, "%.1fkm", item.legDistanceMeters / 1000.0)} · 步行约 ${item.estimatedWalkMinutes} 分钟"
+                            "${String.format(java.util.Locale.US, "%.1fkm", item.legDistanceMeters / 1000.0)} · ${rs.routeWalkMins(item.estimatedWalkMinutes)}"
                         } else {
-                            "${String.format(java.util.Locale.US, "%.1fkm", item.legDistanceMeters / 1000.0)} · 建议巴士/电车"
+                            "${String.format(java.util.Locale.US, "%.1fkm", item.legDistanceMeters / 1000.0)} · ${rs.routeTransitTip}"
                         }
 
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "↓ 距上一站 $legLabel",
+                                text = "${rs.routeLegPrefix}$legLabel",
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF94A3B8),
@@ -755,7 +765,7 @@ fun FavoritesTabScreen(
                                     if (item.isPermanentlyClosed) {
                                         Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFEF2F2)) {
                                             Text(
-                                                text = "已停业",
+                                                text = rs.routeStatusClosed,
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Color(0xFFDC2626),
@@ -765,7 +775,7 @@ fun FavoritesTabScreen(
                                     } else if (item.isClosedOnDay) {
                                         Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFFFFBEB)) {
                                             Text(
-                                                text = "今日定休",
+                                                text = rs.routeStatusRestDay,
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Color(0xFFD97706),
@@ -807,9 +817,11 @@ fun FavoritesTabScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "一键导入 Google 地图多点导航（前 ${minOf(9, planned.stops.count { !it.isPermanentlyClosed })} 站）",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            text = rs.routeOpenMapsBtn(minOf(9, planned.stops.count { !it.isPermanentlyClosed })),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

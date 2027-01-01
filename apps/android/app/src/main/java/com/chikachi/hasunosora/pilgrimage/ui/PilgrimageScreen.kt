@@ -1762,7 +1762,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
         ) {
             TransitTabScreen(
                 userLocation = userLocation,
-                onOpenCoverageMap = { showTransitCoverageMap = true }
+                onOpenCoverageMap = { showTransitCoverageMap = true },
+                langCode = strings.code
             )
         }
 
@@ -2229,7 +2230,8 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                         )
                         if (detailStampAlpha > 0.02f) {
                             val stampBg = parseHexColor(cat?.color ?: "#E11D48")
-                            val dateStr = checkedDates[detailSpot.id] ?: "已打卡"
+                            val dateStr = checkedDates[detailSpot.id]
+                                ?: resolveRitualStrings(strings.code).checkedFallback
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
@@ -3315,14 +3317,16 @@ fun PilgrimageScreen(repository: PilgrimageRepository) {
                 onSaveToGallery = {
                     scope.launch {
                         val ok = saveCoverageDrawableToGallery(context)
+                        val ts = resolveTransitStrings(strings.code)
                         Toast.makeText(
                             context,
-                            if (ok) "已保存北陆周游券覆盖图至相册" else "保存失败，请检查存储权限",
+                            if (ok) ts.savedToastOk else ts.savedToastFail,
                             Toast.LENGTH_SHORT
                         ).show()
                     }
                 },
-                onDismiss = { showTransitCoverageMap = false }
+                onDismiss = { showTransitCoverageMap = false },
+                langCode = strings.code
             )
         }
 

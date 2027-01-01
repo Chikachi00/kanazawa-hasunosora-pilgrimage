@@ -128,244 +128,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
-private enum class TransitPassFilter(val label: String) {
-    ALL("全部交通"),
-    JR_HOKURIKU("JR 4日券 · ¥7,000"),
-    KANAZAWA_1DAY("金泽 1日券 · ¥800")
+private enum class TransitPassFilter {
+    ALL,
+    JR_HOKURIKU,
+    KANAZAWA_1DAY
 }
-
-private enum class TransitCoverage { FREE, WARN, PAID }
-
-private data class TransitRouteItem(
-    val id: String,
-    val sectionTitle: String?,
-    val isRail: Boolean,
-    val title: String,
-    val subtitle: String,
-    val duration: String,
-    val frequency: String,
-    val platform: String,
-    val description: String,
-    val warning: String? = null,
-    val jrCoverage: TransitCoverage,
-    val bus1dCoverage: TransitCoverage,
-    val tagAll: String,
-    val tagJr: String,
-    val tagBus1d: String,
-    val defaultOrigin: String,
-    val destination: String,
-    val preferUserOrigin: Boolean = false,
-    val officialUrl: String
-)
-
-private data class KanazawaQuickDest(
-    val name: String,
-    val stopHint: String,
-    val jrRec: String,
-    val normalRec: String,
-    val jrFree: Boolean,
-    val mapDestination: String
-)
-
-private val TRANSIT_RAIL_ROUTES = listOf(
-    TransitRouteItem(
-        id = "rail-kaga",
-        sectionTitle = "金泽 — 加贺 / 小松 / 福井方向",
-        isRail = true,
-        title = "金泽 → 加贺温泉 · 芦原温泉",
-        subtitle = "北陆新干线（つるぎ / はくたか · 自由席）",
-        duration = "约 25 分钟",
-        frequency = "每小时 1–2 班",
-        platform = "新干线 11–14 站台",
-        description = "前往加贺温泉、山代/山中温泉、汤之国之森、月兔之里及吉崎渚公园最快线路。",
-        warning = "2024 年后旧在来线已改为 IR 石川铁道，不适用 JR 4日券；请直接刷 Pass 乘新干线自由席。",
-        jrCoverage = TransitCoverage.FREE,
-        bus1dCoverage = TransitCoverage.PAID,
-        tagAll = "JR 4日券 自由席",
-        tagJr = "JR 券免费",
-        tagBus1d = "1日券不含",
-        defaultOrigin = "Kanazawa Station, Ishikawa, Japan",
-        destination = "Kagaonsen Station, Ishikawa, Japan",
-        officialUrl = "https://www.westjr.co.jp/global/sc/ticket/pass/hokuriku/"
-    ),
-    TransitRouteItem(
-        id = "rail-noto",
-        sectionTitle = "金泽 — 能登方向",
-        isRail = true,
-        title = "金泽 → 羽咋 · 七尾 · 和仓温泉",
-        subtitle = "JR 七尾线（特急 能登かがり火 / 普通）",
-        duration = "约 60–65 分钟",
-        frequency = "每小时 1–2 班",
-        platform = "在来线 3–6 号（看屏）",
-        description = "前往羽咋、七尾与和仓温泉的铁路干线；去增穗浦海岸可在羽咋站换乘能登巴士。",
-        warning = "金泽–津幡段借道 IR 石川铁道：JR 4日券仅限直通过路，中途下车将整段失效。",
-        jrCoverage = TransitCoverage.WARN,
-        bus1dCoverage = TransitCoverage.PAID,
-        tagAll = "JR 券过路可用",
-        tagJr = "过路免费",
-        tagBus1d = "1日券不含",
-        defaultOrigin = "Kanazawa Station, Ishikawa, Japan",
-        destination = "Wakuraonsen Station, Ishikawa, Japan",
-        officialUrl = "https://www.westjr.co.jp/global/sc/ticket/pass/hokuriku/"
-    )
-)
-
-private val TRANSIT_KANAZAWA_BUS_ROUTES = listOf(
-    TransitRouteItem(
-        id = "bus-west-jr",
-        sectionTitle = "JR 北陆 4 日券可免费搭乘",
-        isRail = false,
-        title = "西日本 JR 巴士（金泽市内线）",
-        subtitle = "JR 巴士普通路线 · 支持 Suica / ICOCA",
-        duration = "东茶屋街 10 分",
-        frequency = "15–30 分/班",
-        platform = "东口 4・5 号（多为5号）",
-        description = "经停近江町市场（武藏ヶ辻）、桥场町（东茶屋街/卯辰山脚）、兼六园下·金泽城；下车出示 JR Pass 即可。",
-        jrCoverage = TransitCoverage.FREE,
-        bus1dCoverage = TransitCoverage.FREE,
-        tagAll = "JR / 1日券通用",
-        tagJr = "JR 券免费",
-        tagBus1d = "1日券免费",
-        defaultOrigin = "Kanazawa Station, Ishikawa, Japan",
-        destination = "Higashi Chaya District, Kanazawa, Japan",
-        preferUserOrigin = true,
-        officialUrl = "https://www.nishinihonjrbus.co.jp/route/kanazawa/"
-    ),
-    TransitRouteItem(
-        id = "bus-loop",
-        sectionTitle = "北铁巴士系（JR 券不含 · 适用 ¥800 一日券）",
-        isRail = false,
-        title = "城下町金泽周游巴士（RL / LL）",
-        subtitle = "北陆铁道市区观光环线",
-        duration = "环线约 45 分",
-        frequency = "右 15 / 左 20 分",
-        platform = "东口 7 号站台",
-        description = "串联近江町市场、东茶屋街、兼六园、21 世纪美术馆与西茶屋街，约 8:30–18:00 运营。支持交通 IC 与信用卡拍卡。",
-        jrCoverage = TransitCoverage.PAID,
-        bus1dCoverage = TransitCoverage.FREE,
-        tagAll = "1日券免费",
-        tagJr = "JR 券不含",
-        tagBus1d = "1日券免费",
-        defaultOrigin = "Kanazawa Station, Ishikawa, Japan",
-        destination = "Kenroku-en, Kanazawa, Japan",
-        preferUserOrigin = true,
-        officialUrl = "http://www.hokutetsu.co.jp/tourism-bus/castle-town"
-    ),
-    TransitRouteItem(
-        id = "bus-hokutetsu-local",
-        sectionTitle = null,
-        isRail = false,
-        title = "北铁普通路线 & 金泽 Flat Bus",
-        subtitle = "覆盖石引、卯辰山、大野港等城外机位",
-        duration = "15–35 分钟",
-        frequency = "按线路实时查",
-        platform = "东口 1–11 / 西口",
-        description = "前往石引图书馆、卯辰山周边、金泽港邮轮码头等非环线圣地的主力公交。",
-        warning = "部分普通北铁巴士不支持 Suica / ICOCA，建议备好信用卡拍卡、¥800 一日券或零钱。",
-        jrCoverage = TransitCoverage.PAID,
-        bus1dCoverage = TransitCoverage.FREE,
-        tagAll = "指定区 1日券免费",
-        tagJr = "JR 券不含",
-        tagBus1d = "指定区免费",
-        defaultOrigin = "Kanazawa Station, Ishikawa, Japan",
-        destination = "Ishikawa Prefectural Library, Kanazawa, Japan",
-        preferUserOrigin = true,
-        officialUrl = "http://www.hokutetsu.co.jp/route-bus"
-    )
-)
-
-private val TRANSIT_KAGA_NOTO_ROUTES = listOf(
-    TransitRouteItem(
-        id = "bus-canbus",
-        sectionTitle = "加贺温泉区（JR 加贺温泉站发车）",
-        isRail = false,
-        title = "加贺周游巴士 CANBUS",
-        subtitle = "山回线（山代/山中/汤之国）· 海回线（片山津/月兔之里）",
-        duration = "单圈 60–90 分",
-        frequency = "约 1 小时/班",
-        platform = "加贺温泉站前",
-        description = "约 8:30–18:00 运行，需另购 CANBUS 1日/2日券，覆盖加贺主要温泉街与圣地。",
-        warning = "班次较稀疏，下车逛点前务必先确认好回程发车时刻。",
-        jrCoverage = TransitCoverage.PAID,
-        bus1dCoverage = TransitCoverage.PAID,
-        tagAll = "另购 CANBUS 券",
-        tagJr = "JR 券不含",
-        tagBus1d = "金泽券不含",
-        defaultOrigin = "Kagaonsen Station, Ishikawa, Japan",
-        destination = "Yamashiro Onsen, Kaga, Ishikawa, Japan",
-        officialUrl = "https://www.kaga-canbus.jp/"
-    ),
-    TransitRouteItem(
-        id = "bus-noto",
-        sectionTitle = "能登半岛接驳",
-        isRail = false,
-        title = "北铁能登巴士（羽咋 / 七尾方向）",
-        subtitle = "增穗浦海岸（世界最长长椅）及沿岸路线",
-        duration = "羽咋出发 50 分",
-        frequency = "每日数班",
-        platform = "羽咋 / 七尾站前",
-        description = "能登地区农村班次较少，建议出发前直接通过 Google 地图确认当日往返班次。",
-        jrCoverage = TransitCoverage.PAID,
-        bus1dCoverage = TransitCoverage.PAID,
-        tagAll = "单独购票",
-        tagJr = "JR 券不含",
-        tagBus1d = "金泽券不含",
-        defaultOrigin = "Hakui Station, Ishikawa, Japan",
-        destination = "World's Longest Bench, Shika, Ishikawa, Japan",
-        officialUrl = "http://www.hokutetsu.co.jp/route-bus"
-    )
-)
-
-private val KANAZAWA_QUICK_DESTS = listOf(
-    KanazawaQuickDest(
-        name = "东茶屋街 · 卯辰山",
-        stopHint = "桥场町下车",
-        jrRec = "优先东口 4・5 号站台「西日本 JR 巴士」→ 桥场町（JR 4日券免费，约 10 分钟）。去卯辰山见晴台可下车步行上山，或按实时导航换乘上山巴士。",
-        normalRec = "东口 7 号站台「城下町周游巴士（右回 RL）」→ 桥场町（约 10 分钟，每 15 分一班，支持 Suica / 1日券）。",
-        jrFree = true,
-        mapDestination = "Higashi Chaya District, Kanazawa, Japan"
-    ),
-    KanazawaQuickDest(
-        name = "兼六园 · 21世纪美术馆",
-        stopHint = "兼六园下 / 广坂",
-        jrRec = "东口 5 号站台「西日本 JR 巴士」→ 兼六园下·金泽城（JR 4日券免费，约 12 分钟）。",
-        normalRec = "东口 7 号站台「城下町周游巴士（右/左回均可）」或东口 6 号站台往兼六园方向巴士（约 12–15 分钟）。",
-        jrFree = true,
-        mapDestination = "Kenroku-en, Kanazawa, Japan"
-    ),
-    KanazawaQuickDest(
-        name = "近江町市场",
-        stopHint = "武藏ヶ辻下车",
-        jrRec = "东口 4・5 号站台「西日本 JR 巴士」→ 武藏ヶ辻（JR 4日券免费，约 5 分钟；步行也仅需 15 分钟）。",
-        normalRec = "东口任意往香林坊/桥场町方向巴士几乎全停武藏ヶ辻（仅 2 站，约 5 分钟）。",
-        jrFree = true,
-        mapDestination = "Omicho Market, Kanazawa, Japan"
-    ),
-    KanazawaQuickDest(
-        name = "西茶屋街 · 寺町",
-        stopHint = "广小路下车",
-        jrRec = "JR 巴士不直达西茶屋街，建议改走东口 7 号站台「城下町周游巴士（左回 LL）」→ 广小路（约 15 分钟，支持 Suica / 1日券）。",
-        normalRec = "东口 7 号站台「城下町周游巴士（左回 LL）」直达广小路（约 15 分钟，每 20 分一班）。",
-        jrFree = false,
-        mapDestination = "Nishi Chaya District, Kanazawa, Japan"
-    ),
-    KanazawaQuickDest(
-        name = "石引 · 金泽图书馆",
-        stopHint = "小立野方向",
-        jrRec = "JR 巴士不覆盖，请从东口 6 号站台乘北铁往小立野・石引方向巴士（注意部分普通北铁仅支持信用卡拍卡 / 1日券 / 现金）。",
-        normalRec = "东口 6 号站台乘北铁往小立野・石引方向巴士（约 20 分钟），备好 ¥800 一日券或信用卡拍卡。",
-        jrFree = false,
-        mapDestination = "Ishikawa Prefectural Library, Kanazawa, Japan"
-    ),
-    KanazawaQuickDest(
-        name = "大野港 · 邮轮码头",
-        stopHint = "金泽港海边机位",
-        jrRec = "JR 巴士不覆盖，需从金泽站西口 3 号站台乘北铁往金泽港・大野方向巴士（约 25–30 分钟）。",
-        normalRec = "金泽站西口 3 号站台乘北铁往金泽港・大野方向巴士（约 25–30 分钟，建议出发前看回程末班车）。",
-        jrFree = false,
-        mapDestination = "Kanazawa Port Cruise Terminal, Ishikawa, Japan"
-    )
-)
 
 private fun openGoogleMapsTransit(
     context: Context,
@@ -442,20 +209,22 @@ internal suspend fun saveCoverageDrawableToGallery(context: Context): Boolean = 
 fun TransitTabScreen(
     userLocation: Pair<Double, Double>?,
     onOpenCoverageMap: () -> Unit,
+    langCode: String = "zh",
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
+    val ts = remember(langCode) { resolveTransitStrings(langCode) }
 
     var selectedPass by remember { mutableStateOf(TransitPassFilter.ALL) }
     var lastActivePass by remember { mutableStateOf(TransitPassFilter.JR_HOKURIKU) }
     var onlyCovered by remember { mutableStateOf(false) }
-    var activeSegment by remember { mutableIntStateOf(0) } // 0=城际铁路, 1=金泽巴士, 2=加贺・能登
+    var activeSegment by remember { mutableIntStateOf(0) } // 0=rail, 1=kanazawa bus, 2=kaga/noto
     var showDestSheet by remember { mutableStateOf(false) }
     var selectedDestIdx by remember { mutableIntStateOf(0) }
 
-    val segmentLabels = remember { listOf("城际铁路", "金泽巴士", "加贺・能登") }
+    val segmentLabels = ts.segments
 
     Box(
         modifier = modifier
@@ -480,18 +249,20 @@ fun TransitTabScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "北陆交通",
-                        fontSize = 24.sp,
+                        text = ts.pageTitle,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFF1C1917),
-                        letterSpacing = (-0.4).sp
+                        letterSpacing = (-0.4).sp,
+                        maxLines = 1
                     )
                     Text(
-                        text = "金泽 · 加贺 · 能登 巡礼速查",
+                        text = ts.pageSubtitle,
                         fontSize = 11.5.sp,
                         color = Color(0xFF78716C),
+                        maxLines = 1,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
@@ -520,10 +291,11 @@ fun TransitTabScreen(
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = "覆盖图",
+                                text = ts.coverageMapBtn,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1C1917)
+                                color = Color(0xFF1C1917),
+                                maxLines = 1
                             )
                         }
                     }
@@ -548,10 +320,11 @@ fun TransitTabScreen(
                                 modifier = Modifier.size(13.dp)
                             )
                             Text(
-                                text = "去哪怎么坐",
+                                text = ts.quickDestBtn,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1C1917)
+                                color = Color(0xFF1C1917),
+                                maxLines = 1
                             )
                         }
                     }
@@ -620,7 +393,11 @@ fun TransitTabScreen(
                                 )
                             }
                             Text(
-                                text = pass.label,
+                                text = when (pass) {
+                                    TransitPassFilter.ALL -> ts.passAll
+                                    TransitPassFilter.JR_HOKURIKU -> ts.passJr
+                                    TransitPassFilter.KANAZAWA_1DAY -> ts.passBus1d
+                                },
                                 fontSize = 11.5.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = chipText
@@ -706,9 +483,9 @@ fun TransitTabScreen(
                 modifier = Modifier.fillMaxSize()
             ) { segIdx ->
                 val segRoutes = when (segIdx) {
-                    0 -> TRANSIT_RAIL_ROUTES
-                    1 -> TRANSIT_KANAZAWA_BUS_ROUTES
-                    else -> TRANSIT_KAGA_NOTO_ROUTES
+                    0 -> ts.railRoutes
+                    1 -> ts.kanazawaBusRoutes
+                    else -> ts.kagaNotoRoutes
                 }
                 val hasVisibleRoute = remember(segRoutes, selectedPass, onlyCovered) {
                     if (selectedPass == TransitPassFilter.ALL || !onlyCovered) {
@@ -734,6 +511,7 @@ fun TransitTabScreen(
                         PassOverviewCard(
                             pass = lastActivePass,
                             onlyCovered = onlyCovered,
+                            ts = ts,
                             onToggleOnlyCovered = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onlyCovered = it
@@ -759,13 +537,13 @@ fun TransitTabScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "当前分类下没有该周游券覆盖线路",
+                                    text = ts.emptyCoveredTitle,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF1C1917)
                                 )
                                 Text(
-                                    text = "可关闭上方「仅显示可用线路」查看自费接驳方式",
+                                    text = ts.emptyCoveredDesc,
                                     fontSize = 11.5.sp,
                                     color = Color(0xFF78716C),
                                     textAlign = TextAlign.Center
@@ -799,6 +577,7 @@ fun TransitTabScreen(
                                 TransitRouteCard(
                                     route = route,
                                     selectedPass = selectedPass,
+                                    ts = ts,
                                     onOpenLiveTransit = {
                                         val origin = if (route.preferUserOrigin && userLocation != null) {
                                             "${userLocation.first},${userLocation.second}"
@@ -840,7 +619,7 @@ fun TransitTabScreen(
                                             .size(15.dp)
                                     )
                                     Text(
-                                        text = "选车建议：持有 JR 北陆 4 日券时，金泽市内优先走东口 4・5 号站台（西日本 JR 巴士）免费乘车；若当天需高频跑茶屋街、石引或大野港，再补一张 ¥800 一日券。",
+                                        text = ts.kanazawaBusTip,
                                         fontSize = 11.5.sp,
                                         color = Color(0xFF57534E),
                                         lineHeight = 18.sp
@@ -853,7 +632,7 @@ fun TransitTabScreen(
             }
         }
 
-        // 「去哪怎么坐」Kanazawa Quick Destination Recommendation Sheet
+        // Kanazawa Quick Destination Recommendation Sheet
         if (showDestSheet) {
             val destSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             ModalBottomSheet(
@@ -862,7 +641,7 @@ fun TransitTabScreen(
                 containerColor = Color(0xFFF7F4EF),
                 shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
             ) {
-                val activeDest = KANAZAWA_QUICK_DESTS[selectedDestIdx.coerceIn(0, KANAZAWA_QUICK_DESTS.lastIndex)]
+                val activeDest = ts.quickDests[selectedDestIdx.coerceIn(0, ts.quickDests.lastIndex)]
                 val useJr = selectedPass == TransitPassFilter.JR_HOKURIKU
 
                 Column(
@@ -875,16 +654,16 @@ fun TransitTabScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "从金泽站出发 · 去哪怎么坐",
+                            text = ts.destSheetTitle,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFF1C1917)
                         )
                         Text(
                             text = when (selectedPass) {
-                                TransitPassFilter.JR_HOKURIKU -> "当前已选 JR 北陆 4 日券：优先推荐免费站台"
-                                TransitPassFilter.KANAZAWA_1DAY -> "当前已选金泽巴士 1 日券：全市内巴士直乘"
-                                TransitPassFilter.ALL -> "点选金泽核心片区，立刻看站台与省钱建议"
+                                TransitPassFilter.JR_HOKURIKU -> ts.destSheetSubJr
+                                TransitPassFilter.KANAZAWA_1DAY -> ts.destSheetSubBus1d
+                                TransitPassFilter.ALL -> ts.destSheetSubAll
                             },
                             fontSize = 11.5.sp,
                             color = Color(0xFF78716C)
@@ -893,7 +672,7 @@ fun TransitTabScreen(
 
                     // 2-column destination grid
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        KANAZAWA_QUICK_DESTS.chunked(2).forEachIndexed { rowIdx, pair ->
+                        ts.quickDests.chunked(2).forEachIndexed { rowIdx, pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -952,7 +731,7 @@ fun TransitTabScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "推荐乘车方案",
+                                    text = ts.destRecTitle,
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color(0xFF1C1917)
@@ -960,9 +739,9 @@ fun TransitTabScreen(
                                 val badgeBg = if (activeDest.jrFree) Color(0xFFECFDF5) else Color(0xFFF5F2EC)
                                 val badgeFg = if (activeDest.jrFree) Color(0xFF047857) else Color(0xFF78716C)
                                 val badgeText = if (useJr) {
-                                    if (activeDest.jrFree) "JR 券可免费坐" else "JR 券不含 · 需坐北铁"
+                                    if (activeDest.jrFree) ts.destBadgeJrFree else ts.destBadgeJrPaid
                                 } else {
-                                    if (activeDest.jrFree) "支持 JR 券 / 1日券" else "北铁线路"
+                                    if (activeDest.jrFree) ts.destBadgeNormalJr else ts.destBadgeNormalHokutetsu
                                 }
                                 Surface(shape = RoundedCornerShape(999.dp), color = badgeBg) {
                                     Text(
@@ -1010,7 +789,7 @@ fun TransitTabScreen(
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        text = "打开 Google 地图查下一班",
+                                        text = ts.openGoogleNextBusBtn,
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF1C1917)
@@ -1068,22 +847,23 @@ private fun SmoothCollapsibleBox(
 private fun PassOverviewCard(
     pass: TransitPassFilter,
     onlyCovered: Boolean,
+    ts: TransitUiStrings,
     onToggleOnlyCovered: (Boolean) -> Unit
 ) {
     val isJr = pass == TransitPassFilter.JR_HOKURIKU
-    val title = if (isJr) "JR-WEST 北陆地区铁路周游券（4日）" else "金泽市内巴士 1 日自由乘车券"
+    val title = if (isJr) ts.jrOverviewTitle else ts.bus1dOverviewTitle
     val price = if (isJr) "¥7,000" else "¥800"
     val rules = if (isJr) {
         listOf(
-            Color(0xFF047857) to "覆盖：北陆新干线（敦贺–黑部宇奈月温泉）自由席、JR 七尾线、西日本 JR 巴士金泽市内线。",
-            Color(0xFFB45309) to "注意：七尾线经 IR 石川铁道（金泽–津幡）仅限直通过路，中途不可下车。",
-            Color(0xFFA8A29E) to "不含：北铁巴士（城下町周游/普通线）、加贺 CANBUS、能登巴士及新干线指定席。"
+            Color(0xFF047857) to ts.jrRules[0],
+            Color(0xFFB45309) to ts.jrRules[1],
+            Color(0xFFA8A29E) to ts.jrRules[2]
         )
     } else {
         listOf(
-            Color(0xFF047857) to "覆盖：城下町周游巴士（右/左回）、Flat Bus、市内指定区北铁普通线及西日本 JR 巴士。",
-            Color(0xFF047857) to "附带：出示当日券享 21 世纪美术馆等 27 处文化设施门票折扣，坐 4 趟即回本。",
-            Color(0xFFA8A29E) to "不含：JR 城际铁路、加贺 CANBUS 及能登长途巴士。"
+            Color(0xFF047857) to ts.bus1dRules[0],
+            Color(0xFF047857) to ts.bus1dRules[1],
+            Color(0xFFA8A29E) to ts.bus1dRules[2]
         )
     }
 
@@ -1166,10 +946,11 @@ private fun PassOverviewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "仅显示当前周游券可用线路",
+                    text = ts.onlyCoveredLabel,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF1C1917)
+                    color = Color(0xFF1C1917),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 )
                 Switch(
                     checked = onlyCovered,
@@ -1191,6 +972,7 @@ private fun PassOverviewCard(
 private fun TransitRouteCard(
     route: TransitRouteItem,
     selectedPass: TransitPassFilter,
+    ts: TransitUiStrings,
     onOpenLiveTransit: () -> Unit,
     onOpenOfficialTimetable: () -> Unit
 ) {
@@ -1349,21 +1131,21 @@ private fun TransitRouteCard(
                     ) {
                         TransitSpecCell(
                             icon = Icons.Default.AccessTime,
-                            label = "耗时",
+                            label = ts.specDuration,
                             value = route.duration,
                             modifier = Modifier.weight(1f)
                         )
                         VerticalDivider(thickness = 1.dp, color = Color(0xFFF1E7DA))
                         TransitSpecCell(
                             icon = Icons.Default.Autorenew,
-                            label = "频次",
+                            label = ts.specFrequency,
                             value = route.frequency,
                             modifier = Modifier.weight(1f)
                         )
                         VerticalDivider(thickness = 1.dp, color = Color(0xFFF1E7DA))
                         TransitSpecCell(
                             icon = Icons.Default.Place,
-                            label = "站台",
+                            label = ts.specPlatform,
                             value = route.platform,
                             modifier = Modifier.weight(1.1f)
                         )
@@ -1441,10 +1223,11 @@ private fun TransitRouteCard(
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        text = "实时班次",
+                        text = ts.liveScheduleBtn,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1C1917)
+                        color = Color(0xFF1C1917),
+                        maxLines = 1
                     )
                 }
 
@@ -1466,10 +1249,11 @@ private fun TransitRouteCard(
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        text = "官方时刻表",
+                        text = ts.officialTimetableBtn,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1C1917)
+                        color = Color(0xFF1C1917),
+                        maxLines = 1
                     )
                 }
             }
@@ -1519,11 +1303,13 @@ private fun TransitSpecCell(
 @Composable
 internal fun CoverageMapLightboxOverlay(
     onSaveToGallery: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    langCode: String = "zh"
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val view = LocalView.current
+    val ts = remember(langCode) { resolveTransitStrings(langCode) }
 
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -1588,7 +1374,7 @@ internal fun CoverageMapLightboxOverlay(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.hokuriku_pass_coverage_map),
-                contentDescription = "JR 北陆 4 日券适用区域覆盖图",
+                contentDescription = ts.lightboxAlt,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1621,7 +1407,7 @@ internal fun CoverageMapLightboxOverlay(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "关闭",
+                        contentDescription = ts.lightboxClose,
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
@@ -1629,10 +1415,11 @@ internal fun CoverageMapLightboxOverlay(
             }
 
             Text(
-                text = "JR 北陆 4 日券适用区域图",
+                text = ts.lightboxTitle,
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
+                maxLines = 1,
                 modifier = Modifier.align(Alignment.Center)
             )
 
@@ -1647,7 +1434,7 @@ internal fun CoverageMapLightboxOverlay(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.MoreHoriz,
-                        contentDescription = "保存图片",
+                        contentDescription = ts.lightboxSave,
                         tint = Color.White,
                         modifier = Modifier.size(22.dp)
                     )
@@ -1656,13 +1443,14 @@ internal fun CoverageMapLightboxOverlay(
         }
 
         Text(
-            text = "双指放大 / 双击重置 · 长按或点右上角可保存至相册",
+            text = ts.lightboxHint,
             fontSize = 11.sp,
             color = Color.White.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 26.dp)
+                .padding(bottom = 26.dp, start = 16.dp, end = 16.dp)
         )
 
         // Slide-up Save Action Sheet
@@ -1742,7 +1530,7 @@ internal fun CoverageMapLightboxOverlay(
                             }
                         }
                         Text(
-                            text = "保存覆盖图至系统相册",
+                            text = ts.lightboxSaveSheetBtn,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF1C1917)

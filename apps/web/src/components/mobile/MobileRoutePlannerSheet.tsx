@@ -3,6 +3,7 @@ import { X, Route, Navigation, MapPin, AlertTriangle, Footprints, LocateFixed } 
 import type { CategoryConfig, Spot, WeekdayCode } from '../../types';
 import { useI18n } from '../../i18n/LocaleContext';
 import { getSpotTitle } from '../../i18n/translations';
+import { getRitualStrings } from '../../i18n/ritualStrings';
 import {
   buildGoogleMapsMultiStopUrl,
   formatDistanceShort,
@@ -30,6 +31,7 @@ export function MobileRoutePlannerSheet({
 }: MobileRoutePlannerSheetProps) {
   const { locale } = useI18n();
   const ms = getMobileStrings(locale);
+  const rs = getRitualStrings(locale);
   const [startMode, setStartMode] = useState<'gps' | 'station'>(userLocation ? 'gps' : 'station');
   const todayCode: WeekdayCode = getTodayWeekdayCode();
 
@@ -40,8 +42,8 @@ export function MobileRoutePlannerSheet({
 
   const effectiveStart =
     startMode === 'gps' && userLocation
-      ? { lat: userLocation.lat, lng: userLocation.lng, label: '当前 GPS 位置' }
-      : { lat: KANAZAWA_STATION_COORD.lat, lng: KANAZAWA_STATION_COORD.lng, label: '金泽站（鼓门）' };
+      ? { lat: userLocation.lat, lng: userLocation.lng, label: rs.routeStartGps }
+      : { lat: KANAZAWA_STATION_COORD.lat, lng: KANAZAWA_STATION_COORD.lng, label: rs.routeStartStation };
 
   const plan = useMemo(
     () =>
@@ -72,12 +74,12 @@ export function MobileRoutePlannerSheet({
   const estHours = Math.floor(plan.totalWalkMinutes / 60);
   const estRemMins = plan.totalWalkMinutes % 60;
   const timeText =
-    estHours > 0 ? `约 ${estHours} 小时 ${estRemMins} 分` : `约 ${plan.totalWalkMinutes} 分钟`;
+    estHours > 0 ? rs.routeTimeHoursMins(estHours, estRemMins) : rs.routeTimeMins(plan.totalWalkMinutes);
 
   return (
     <div
       role="dialog"
-      aria-label="巡礼路线智能规划"
+      aria-label={rs.routeDialogLabel}
       onClick={onClose}
       className="fixed inset-0 z-[70] bg-slate-900/45 flex items-end justify-center"
     >
@@ -93,24 +95,28 @@ export function MobileRoutePlannerSheet({
 
         {/* Header */}
         <div className="px-4 pb-3 flex items-start justify-between gap-2 shrink-0">
-          <div>
-            <div className="flex items-center gap-1.5">
-              <Route className="w-4 h-4 text-rose-600" />
-              <h2 className="text-[18px] font-extrabold text-slate-900">巡礼路线规划</h2>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Route className="w-4 h-4 text-rose-600 shrink-0" />
+              <h2 className="text-[18px] font-extrabold text-slate-900">{rs.routeTitle}</h2>
               <span className="px-2 py-0.5 rounded-full bg-rose-50 text-[10px] font-bold text-rose-600">
                 {plan.algorithmLabel}
               </span>
             </div>
             <p className="text-[11.5px] text-slate-500 mt-0.5">
-              起点：{effectiveStart.label} · 共 {plan.stops.length} 站 ·{' '}
-              {formatDistanceShort(plan.totalDistanceMeters)}（步行{timeText}）
+              {rs.routeSummary(
+                effectiveStart.label,
+                plan.stops.length,
+                formatDistanceShort(plan.totalDistanceMeters),
+                timeText
+              )}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="关闭"
+            aria-label={rs.routeCloseLabel}
             className="w-8 h-8 rounded-full bg-white border border-slate-200/80 text-slate-500 flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -118,7 +124,7 @@ export function MobileRoutePlannerSheet({
         </div>
 
         {/* Start Point Toggle Pill */}
-        <div className="px-4 pb-2.5 flex items-center gap-2 shrink-0">
+        <div className="px-4 pb-2.5 flex items-center gap-2 shrink-0 flex-wrap">
           <button
             type="button"
             onClick={() => setStartMode('station')}
@@ -128,7 +134,7 @@ export function MobileRoutePlannerSheet({
                 : 'bg-white border border-slate-200/80 text-slate-600'
             }`}
           >
-            从金泽站出发
+            {rs.routeFromStationBtn}
           </button>
 
           <button
@@ -146,7 +152,7 @@ export function MobileRoutePlannerSheet({
             }`}
           >
             <LocateFixed className="w-3.5 h-3.5" />
-            <span>{userLocation ? '从当前位置出发' : '获取定位作为起点'}</span>
+            <span>{userLocation ? rs.routeFromGpsBtn : rs.routeRequestGpsBtn}</span>
           </button>
         </div>
 
@@ -155,7 +161,7 @@ export function MobileRoutePlannerSheet({
           <div className="mx-4 mb-2.5 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center gap-2 shrink-0">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
             <span className="text-[11.5px] font-medium text-amber-900">
-              今日（{ms.weekdaysFull[todayCode]}）路线中有 {closedTodayCount} 处地点标注定休，请注意避开。
+              {rs.routeClosedWarning(ms.weekdaysFull[todayCode], closedTodayCount)}
             </span>
           </div>
         )}
@@ -199,20 +205,19 @@ export function MobileRoutePlannerSheet({
                     </span>
                     {item.isPermanentlyClosed && (
                       <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[9.5px] font-bold">
-                        已停业
+                        {rs.routeStatusClosed}
                       </span>
                     )}
                     {item.isClosedOnDay && !item.isPermanentlyClosed && (
                       <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9.5px] font-bold">
-                        今日定休
+                        {rs.routeStatusRestDay}
                       </span>
                     )}
                   </div>
                   <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
                     <span className="inline-flex items-center gap-0.5">
-                      <Footprints className="w-3 h-3 text-slate-400" />
-                      距上一站 {formatDistanceShort(item.legDistanceMeters)} · 步行约{' '}
-                      {item.estimatedWalkMinutes} 分
+                      <Footprints className="w-3 h-3 text-slate-400 shrink-0" />
+                      {rs.routeLegHint(formatDistanceShort(item.legDistanceMeters), item.estimatedWalkMinutes)}
                     </span>
                   </div>
                 </div>
@@ -230,12 +235,11 @@ export function MobileRoutePlannerSheet({
               href={mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full h-11 rounded-full bg-rose-600 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-md active:scale-[0.99] transition"
+              className="w-full h-11 rounded-full bg-rose-600 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-md active:scale-[0.99] transition px-3"
             >
-              <Navigation className="w-4 h-4" />
-              <span>
-                在 Google 地图打开多点步行路线
-                {plan.stops.filter((s) => !s.isPermanentlyClosed).length > 9 ? '（前 9 站）' : ''}
+              <Navigation className="w-4 h-4 shrink-0" />
+              <span className="truncate">
+                {rs.routeOpenMapsBtn(plan.stops.filter((s) => !s.isPermanentlyClosed).length > 9)}
               </span>
             </a>
           </div>

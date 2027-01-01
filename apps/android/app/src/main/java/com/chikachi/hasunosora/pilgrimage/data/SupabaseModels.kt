@@ -309,6 +309,13 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.3.8",
+        date = "2027-01-01",
+        items = listOf(
+            "双端全量补齐四语（简体中文 / 日本語 / English / 한국어）适配：覆盖「北陆交通」指南与去哪怎么坐弹窗、智能顺路路线规划、金泽 5 大地标纪念章墙与解锁弹窗、打卡日期/日记手账条及足迹海报画布"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.3.7",
         date = "2026-12-28",
         items = listOf(

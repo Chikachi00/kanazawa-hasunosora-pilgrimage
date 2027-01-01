@@ -41,6 +41,7 @@ import { SpotEditHistoryModal } from './spot/SpotEditHistoryModal';
 import { SpotFeedbackPanel } from './spot/SpotFeedbackPanel';
 import { SpotFocusEditorPanel } from './spot/SpotFocusEditorPanel';
 import { CheckinPetalBurstOverlay } from './mobile/MobileStampRituals';
+import { getRitualStrings } from '../i18n/ritualStrings';
 import { vibrateWebStamp } from '../utils/kanazawaRituals';
 import { parseCoordsInput } from '../utils/geo';
 import { buildGoogleMapsSpotUrl, buildGoogleMapsPlaceSearchUrl } from '../utils/googleMaps';
@@ -1810,11 +1811,11 @@ export function SpotDetailCard({
                 className="animate-stamp-slam inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300/80 text-[10px] font-extrabold text-emerald-700 shrink-0"
               >
                 <span>済</span>
-                <span>{checkinDate || '已巡礼'}</span>
+                <span>{checkinDate || getRitualStrings(locale).journalVisitedFallback}</span>
               </span>
               {!editingNote && (
                 <span className="text-[11px] text-slate-500 truncate">
-                  {checkinNote ? checkinNote : '留下一句巡礼足迹日记…'}
+                  {checkinNote ? checkinNote : getRitualStrings(locale).journalEmptyHint}
                 </span>
               )}
             </div>
@@ -1827,7 +1828,9 @@ export function SpotDetailCard({
                 }}
                 className="shrink-0 text-[11px] font-bold text-rose-600 cursor-pointer"
               >
-                {checkinNote ? '编辑' : '写日记'}
+                {checkinNote
+                  ? getRitualStrings(locale).journalEditBtn
+                  : getRitualStrings(locale).journalWriteBtn}
               </button>
             )}
           </div>
@@ -1839,7 +1842,7 @@ export function SpotDetailCard({
                 maxLength={120}
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
-                placeholder="记录这一刻的天气、心情或机位心得…"
+                placeholder={getRitualStrings(locale).journalPlaceholder}
                 className="flex-1 min-w-0 bg-white text-xs px-2.5 py-1.5 rounded-xl border border-slate-200 outline-none focus:border-rose-400"
               />
               <button
@@ -1850,7 +1853,7 @@ export function SpotDetailCard({
                 }}
                 className="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-bold cursor-pointer shrink-0"
               >
-                保存
+                {getRitualStrings(locale).journalSaveBtn}
               </button>
             </div>
           )}

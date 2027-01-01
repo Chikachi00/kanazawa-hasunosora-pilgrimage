@@ -17,6 +17,7 @@ import android.provider.MediaStore
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
 import com.chikachi.hasunosora.pilgrimage.model.Spot
+import com.chikachi.hasunosora.pilgrimage.ui.resolveRitualStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -29,8 +30,10 @@ object PilgrimagePosterGenerator {
         profile: LocalProfile,
         allSpots: List<Spot>,
         categories: List<CategoryConfig>,
-        checkedIds: Set<String>
+        checkedIds: Set<String>,
+        langCode: String = "zh"
     ): Bitmap {
+        val rs = resolveRitualStrings(langCode)
         val w = 1080
         val h = 1480
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -95,7 +98,8 @@ object PilgrimagePosterGenerator {
         }
         canvas.drawCircle(avaCx, avaCy, 56f, avaBorderPaint)
 
-        val initialText = profile.nickname.trim().ifBlank { "莲" }.take(1)
+        val displayNick = profile.nickname.trim().ifBlank { rs.posterDefaultNick }
+        val initialText = displayNick.take(1)
         val initialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textSize = 48f
@@ -109,13 +113,13 @@ object PilgrimagePosterGenerator {
             textSize = 48f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
-        canvas.drawText(profile.nickname.ifBlank { "莲之空旅人" }.take(14), pad + 140f, 228f, nickPaint)
+        canvas.drawText(displayNick.take(14), pad + 140f, 228f, nickPaint)
 
         val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#64748B")
             textSize = 28f
         }
-        canvas.drawText("金泽莲之空圣地巡礼足迹", pad + 140f, 272f, subPaint)
+        canvas.drawText(rs.posterSubtitle, pad + 140f, 272f, subPaint)
 
         // Stats Card (3 columns)
         val totalSpots = allSpots.size.coerceAtLeast(1)
@@ -136,9 +140,9 @@ object PilgrimagePosterGenerator {
         canvas.drawRoundRect(statsRect, 34f, 34f, strokePaint)
 
         val statItems = listOf(
-            Triple(checkedCount.toString(), "已打卡圣地", Color.parseColor("#E11D48")),
-            Triple("$pct%", "全库制霸率", Color.parseColor("#0F172A")),
-            Triple("$unlockedCats/${categories.size}", "点亮分类", Color.parseColor("#0F172A"))
+            Triple(checkedCount.toString(), rs.posterStatChecked, Color.parseColor("#E11D48")),
+            Triple("$pct%", rs.posterStatRate, Color.parseColor("#0F172A")),
+            Triple("$unlockedCats/${categories.size}", rs.posterStatCats, Color.parseColor("#0F172A"))
         )
         val colW = (w - pad * 2) / 3f
         statItems.forEachIndexed { idx, (num, label, numColor) ->
@@ -164,7 +168,7 @@ object PilgrimagePosterGenerator {
             textSize = 30f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
-        canvas.drawText("分类打卡进度", pad, 566f, secPaint)
+        canvas.drawText(rs.posterSectionCats, pad, 566f, secPaint)
 
         val gridGap = 20f
         val tileW = (w - pad * 2 - gridGap * 2) / 3f
@@ -211,7 +215,7 @@ object PilgrimagePosterGenerator {
 
         // Section: Checked-In Footprints Chips
         val footTitleY = 1044f
-        canvas.drawText("已打卡圣地足迹", pad, footTitleY, secPaint)
+        canvas.drawText(rs.posterSectionFootprints, pad, footTitleY, secPaint)
 
         val checkedSpots = allSpots.filter { checkedIds.contains(it.id) }.take(9)
         if (checkedSpots.isEmpty()) {
@@ -223,7 +227,7 @@ object PilgrimagePosterGenerator {
                 textSize = 30f
                 textAlign = Paint.Align.CENTER
             }
-            canvas.drawText("金泽圣地巡礼即将启程 ✨", w / 2f, footTitleY + 154f, emptyP)
+            canvas.drawText(rs.posterEmptyFootprints, w / 2f, footTitleY + 154f, emptyP)
         } else {
             val chipTop = footTitleY + 28f
             val chipH = 74f
@@ -237,7 +241,7 @@ object PilgrimagePosterGenerator {
                 canvas.drawRoundRect(rect, 20f, 20f, cardPaint)
                 canvas.drawRoundRect(rect, 20f, 20f, strokePaint)
 
-                val spotTitle = spot.nameZh.ifBlank { spot.nameJa }.let {
+                val spotTitle = spot.localizedTitle(langCode).let {
                     if (it.length > 9) it.take(8) + "…" else it
                 }
                 val dotP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#10B981") }
@@ -264,7 +268,7 @@ object PilgrimagePosterGenerator {
             color = Color.parseColor("#94A3B8")
             textSize = 26f
         }
-        canvas.drawText("Hasutabi · 莲之空圣地巡礼地图", pad, footY, fLeft)
+        canvas.drawText(rs.posterFooterBrand, pad, footY, fLeft)
 
         val fRight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#E11D48")

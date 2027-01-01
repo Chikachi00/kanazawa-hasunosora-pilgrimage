@@ -5,7 +5,8 @@ import type { CategoryConfig, Spot } from '../../types';
 import { PLACE_TYPE_META } from '../../constants/basemaps';
 import { useI18n } from '../../i18n/LocaleContext';
 import { getFeatureStrings } from '../../i18n/featureStrings';
-import { getSpotTitle } from '../../i18n/translations';
+import { getRitualStrings } from '../../i18n/ritualStrings';
+import { getSpotTitle, type Locale } from '../../i18n/translations';
 import { getMobileStrings } from './mobileStrings';
 import { MobileRoutePlannerSheet } from './MobileRoutePlannerSheet';
 
@@ -47,8 +48,10 @@ function renderWebPosterDataUrl(
   nickname: string,
   spots: Spot[],
   categories: CategoryConfig[],
-  checkedIds: Set<string>
+  checkedIds: Set<string>,
+  locale: Locale
 ): string {
+  const rs = getRitualStrings(locale);
   const w = 1080;
   const h = 1480;
   const canvas = document.createElement('canvas');
@@ -98,7 +101,7 @@ function renderWebPosterDataUrl(
   ctx.strokeStyle = '#FFFFFF';
   ctx.stroke();
 
-  const displayNick = (nickname || '莲之空旅人').trim();
+  const displayNick = (nickname || rs.posterDefaultNick).trim();
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `800 46px ${fontStack}`;
   ctx.textAlign = 'center';
@@ -111,7 +114,7 @@ function renderWebPosterDataUrl(
 
   ctx.fillStyle = '#64748B';
   ctx.font = `500 27px ${fontStack}`;
-  ctx.fillText('金泽莲之空圣地巡礼足迹', pad + 140, 272);
+  ctx.fillText(rs.posterSubtitle, pad + 140, 272);
 
   // Stats card
   const totalSpots = Math.max(1, spots.length);
@@ -129,9 +132,9 @@ function renderWebPosterDataUrl(
   ctx.stroke();
 
   const stats = [
-    { num: String(checkedCount), lbl: '已打卡圣地', color: '#E11D48' },
-    { num: `${pct}%`, lbl: '全库制霸率', color: '#0F172A' },
-    { num: `${unlockedCats}/${categories.length}`, lbl: '点亮分类', color: '#0F172A' }
+    { num: String(checkedCount), lbl: rs.posterStatChecked, color: '#E11D48' },
+    { num: `${pct}%`, lbl: rs.posterStatRate, color: '#0F172A' },
+    { num: `${unlockedCats}/${categories.length}`, lbl: rs.posterStatCats, color: '#0F172A' }
   ];
   const colW = (w - pad * 2) / 3;
   stats.forEach((st, i) => {
@@ -149,7 +152,7 @@ function renderWebPosterDataUrl(
   // 9 Categories 3x3
   ctx.fillStyle = '#334155';
   ctx.font = `700 29px ${fontStack}`;
-  ctx.fillText('分类打卡进度', pad, 566);
+  ctx.fillText(rs.posterSectionCats, pad, 566);
 
   const gap = 20;
   const tileW = (w - pad * 2 - gap * 2) / 3;
@@ -196,7 +199,7 @@ function renderWebPosterDataUrl(
   const footTitleY = 1044;
   ctx.fillStyle = '#334155';
   ctx.font = `700 29px ${fontStack}`;
-  ctx.fillText('已打卡圣地足迹', pad, footTitleY);
+  ctx.fillText(rs.posterSectionFootprints, pad, footTitleY);
 
   const checkedList = spots.filter((s) => checkedIds.has(s.id)).slice(0, 9);
   if (checkedList.length === 0) {
@@ -208,7 +211,7 @@ function renderWebPosterDataUrl(
     ctx.fillStyle = '#94A3B8';
     ctx.font = `600 29px ${fontStack}`;
     ctx.textAlign = 'center';
-    ctx.fillText('金泽圣地巡礼即将启程 ✨', w / 2, footTitleY + 150);
+    ctx.fillText(rs.posterEmptyFootprints, w / 2, footTitleY + 150);
     ctx.textAlign = 'left';
   } else {
     const chipH = 74;
@@ -229,7 +232,7 @@ function renderWebPosterDataUrl(
       ctx.arc(x + 26, y + chipH / 2, 7, 0, Math.PI * 2);
       ctx.fill();
 
-      const rawTitle = spot.nameZh || spot.nameJa;
+      const rawTitle = getSpotTitle(spot, locale);
       const shortTitle = rawTitle.length > 9 ? `${rawTitle.slice(0, 8)}…` : rawTitle;
       ctx.fillStyle = '#0F172A';
       ctx.font = `700 23px ${fontStack}`;
@@ -248,7 +251,7 @@ function renderWebPosterDataUrl(
 
   ctx.fillStyle = '#94A3B8';
   ctx.font = `500 25px ${fontStack}`;
-  ctx.fillText('Hasutabi · 莲之空圣地巡礼地图', pad, footY);
+  ctx.fillText(rs.posterFooterBrand, pad, footY);
 
   ctx.fillStyle = '#E11D48';
   ctx.font = `700 25px ${fontStack}`;
@@ -294,7 +297,14 @@ export function MobileFavoritesView({
   const activeList = subTab === 'favorites' ? favoriteSpots : checkedSpots;
 
   const openPoster = () => {
-    const url = renderWebPosterDataUrl(nickname || '莲之空旅人', spots, categories, checkedIds);
+    const rs = getRitualStrings(locale);
+    const url = renderWebPosterDataUrl(
+      nickname || rs.posterDefaultNick,
+      spots,
+      categories,
+      checkedIds,
+      locale
+    );
     if (url) setPosterUrl(url);
   };
 
@@ -365,7 +375,7 @@ export function MobileFavoritesView({
               className="px-2.5 py-1.5 rounded-full bg-[#FFF1F2] border border-[#F4A5B2] shadow-xs text-xs font-bold text-[#9F1239] active:scale-95 transition cursor-pointer inline-flex items-center gap-1"
             >
               <Route className="w-3.5 h-3.5 text-rose-600" />
-              <span>规划路线</span>
+              <span>{getRitualStrings(locale).routePlanCta}</span>
             </button>
           )}
           <button
@@ -508,7 +518,7 @@ export function MobileFavoritesView({
         createPortal(
           <div
             role="dialog"
-            aria-label="Hasutabi 金泽巡礼足迹海报"
+            aria-label={getRitualStrings(locale).posterModalTitle}
             onClick={() => setPosterUrl(null)}
             className="fixed inset-0 z-[70] bg-black/75 flex items-end sm:items-center justify-center p-3"
           >
@@ -518,10 +528,11 @@ export function MobileFavoritesView({
               style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))' }}
             >
               <div className="w-full flex items-center justify-between">
-                <span className="text-sm font-bold text-white">Hasutabi 金泽巡礼足迹海报</span>
+                <span className="text-sm font-bold text-white">{getRitualStrings(locale).posterModalTitle}</span>
                 <button
                   type="button"
                   onClick={() => setPosterUrl(null)}
+                  aria-label={getRitualStrings(locale).routeCloseLabel}
                   className="w-7 h-7 rounded-full bg-white/10 text-white/80 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -529,7 +540,7 @@ export function MobileFavoritesView({
               </div>
               <img
                 src={posterUrl}
-                alt="Hasutabi 巡礼足迹海报"
+                alt={getRitualStrings(locale).posterModalTitle}
                 className="w-[82%] max-h-[60dvh] object-contain rounded-2xl shadow-2xl"
               />
               <a
@@ -538,7 +549,7 @@ export function MobileFavoritesView({
                 className="w-full py-3 rounded-2xl bg-rose-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.99] transition"
               >
                 <Download className="w-4 h-4" />
-                <span>保存海报图片 · 分享足迹</span>
+                <span>{getRitualStrings(locale).posterSaveBtn}</span>
               </a>
             </div>
           </div>,
