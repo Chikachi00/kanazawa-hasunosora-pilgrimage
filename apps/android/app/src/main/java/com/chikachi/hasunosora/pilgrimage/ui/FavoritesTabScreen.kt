@@ -590,7 +590,7 @@ fun FavoritesTabScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${rs.routeStartPrefix}$startLabel · ${planned.algorithmLabel}",
+                            text = "${rs.routeStartPrefix}$startLabel · ${formatRouteAlgorithmLabel(planned.algorithmLabel, strings.code)}",
                             fontSize = 11.5.sp,
                             color = Color(0xFF64748B),
                             maxLines = 1,

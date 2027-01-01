@@ -17,6 +17,9 @@ internal data class RitualUiStrings(
     val routeStatusClosed: String,
     val routeStatusRestDay: String,
     val routeOpenMapsBtn: (Int) -> String,
+    val routeAlgoDirect: String,
+    val routeAlgoHeldKarp: String,
+    val routeAlgoTwoOpt: String,
 
     // Landmark stamps
     val stampUnlockedHeading: (String) -> String,
@@ -50,6 +53,15 @@ internal fun resolveRitualStrings(langCode: String): RitualUiStrings = when (lan
     else -> RITUAL_ZH
 }
 
+internal fun formatRouteAlgorithmLabel(raw: String, langCode: String): String {
+    val rs = resolveRitualStrings(langCode)
+    return when {
+        raw.contains("Held-Karp") -> rs.routeAlgoHeldKarp
+        raw.contains("2-Opt") -> rs.routeAlgoTwoOpt
+        else -> rs.routeAlgoDirect
+    }
+}
+
 private val RITUAL_ZH = RitualUiStrings(
     routePlanChip = "顺路排程",
     routeTitle = "想去顺路排程",
@@ -69,6 +81,9 @@ private val RITUAL_ZH = RitualUiStrings(
     routeStatusClosed = "已停业",
     routeStatusRestDay = "今日定休",
     routeOpenMapsBtn = { n -> "一键导入 Google 地图多点导航（前 $n 站）" },
+    routeAlgoDirect = "直达",
+    routeAlgoHeldKarp = "精确最优 (Held-Karp)",
+    routeAlgoTwoOpt = "2-Opt 局部最优",
     stampUnlockedHeading = { t -> "解锁「$t」纪念章！" },
     stampSaveBtn = "收进护照印章墙",
     stampWallTitle = "金泽限定纪念章墙",
@@ -120,6 +135,9 @@ private val RITUAL_JA = RitualUiStrings(
     routeStatusClosed = "閉店",
     routeStatusRestDay = "本日定休",
     routeOpenMapsBtn = { n -> "Google マップで複数地点ナビを開く（先頭 $n 箇所）" },
+    routeAlgoDirect = "直行",
+    routeAlgoHeldKarp = "厳密最適 (Held-Karp)",
+    routeAlgoTwoOpt = "2-Opt 近似最適",
     stampUnlockedHeading = { t -> "「$t」スタンプを獲得！" },
     stampSaveBtn = "スタンプ帳にしまう",
     stampWallTitle = "金沢限定スタンプ帳",
@@ -171,6 +189,9 @@ private val RITUAL_EN = RitualUiStrings(
     routeStatusClosed = "Closed",
     routeStatusRestDay = "Closed",
     routeOpenMapsBtn = { n -> "Open Multi-Stop Route in Google Maps (First $n)" },
+    routeAlgoDirect = "Direct",
+    routeAlgoHeldKarp = "Exact Optimal (Held-Karp)",
+    routeAlgoTwoOpt = "2-Opt Optimized",
     stampUnlockedHeading = { t -> "Unlocked \"$t\" Stamp!" },
     stampSaveBtn = "Keep in Passport",
     stampWallTitle = "Kanazawa Landmark Stamps",
@@ -222,6 +243,9 @@ private val RITUAL_KO = RitualUiStrings(
     routeStatusClosed = "폐업",
     routeStatusRestDay = "휴무",
     routeOpenMapsBtn = { n -> "Google 지도 다중 경로 열기 (상위 ${n}곳)" },
+    routeAlgoDirect = "직행",
+    routeAlgoHeldKarp = "정확 최적 (Held-Karp)",
+    routeAlgoTwoOpt = "2-Opt 최적화",
     stampUnlockedHeading = { t -> "「$t」 스탬프 획득!" },
     stampSaveBtn = "스탬프북에 보관",
     stampWallTitle = "가나자와 한정 스탬프북",

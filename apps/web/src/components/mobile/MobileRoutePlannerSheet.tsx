@@ -3,7 +3,7 @@ import { X, Route, Navigation, MapPin, AlertTriangle, Footprints, LocateFixed } 
 import type { CategoryConfig, Spot, WeekdayCode } from '../../types';
 import { useI18n } from '../../i18n/LocaleContext';
 import { getSpotTitle } from '../../i18n/translations';
-import { getRitualStrings } from '../../i18n/ritualStrings';
+import { formatRouteAlgorithmLabel, getRitualStrings } from '../../i18n/ritualStrings';
 import {
   buildGoogleMapsMultiStopUrl,
   formatDistanceShort,
@@ -100,7 +100,7 @@ export function MobileRoutePlannerSheet({
               <Route className="w-4 h-4 text-rose-600 shrink-0" />
               <h2 className="text-[18px] font-extrabold text-slate-900">{rs.routeTitle}</h2>
               <span className="px-2 py-0.5 rounded-full bg-rose-50 text-[10px] font-bold text-rose-600">
-                {plan.algorithmLabel}
+                {formatRouteAlgorithmLabel(plan.algorithmLabel, locale)}
               </span>
             </div>
             <p className="text-[11.5px] text-slate-500 mt-0.5">

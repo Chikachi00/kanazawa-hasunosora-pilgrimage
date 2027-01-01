@@ -309,6 +309,13 @@ data class AppVersionInfo(
 
 val BUILTIN_CHANGELOG: List<ChangelogEntry> = listOf(
     ChangelogEntry(
+        version = "v1.3.9",
+        date = "2027-01-01",
+        items = listOf(
+            "补齐四语最后两处细节：足迹海报 3×3 分类进度格子名称与路线规划算法标签（Held-Karp / 2-Opt / 直达）现随四语自动切换"
+        )
+    ),
+    ChangelogEntry(
         version = "v1.3.8",
         date = "2027-01-01",
         items = listOf(

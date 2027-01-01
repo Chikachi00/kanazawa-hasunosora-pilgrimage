@@ -19,6 +19,9 @@ export interface RitualStrings {
   routeOpenMapsBtn: (overNine: boolean) => string;
   routeCloseLabel: string;
   routePlanCta: string;
+  routeAlgoDirect: string;
+  routeAlgoHeldKarp: string;
+  routeAlgoTwoOpt: string;
 
   // Stamps & wall
   stampWallTitle: string;
@@ -72,6 +75,9 @@ const RITUAL_STRINGS: Record<Locale, RitualStrings> = {
       `在 Google 地图打开多点步行路线${overNine ? '（前 9 站）' : ''}`,
     routeCloseLabel: '关闭',
     routePlanCta: '智能顺路规划',
+    routeAlgoDirect: '直达',
+    routeAlgoHeldKarp: '精确最优 (Held-Karp)',
+    routeAlgoTwoOpt: '2-Opt 局部最优',
 
     stampWallTitle: '金泽限定纪念章墙',
     stampWallSubAdmin: '实地 200m 打卡解锁 · 开发者可点击任意章预览',
@@ -133,6 +139,9 @@ const RITUAL_STRINGS: Record<Locale, RitualStrings> = {
       `Google マップで徒歩ルートを開く${overNine ? '（先頭9箇所）' : ''}`,
     routeCloseLabel: '閉じる',
     routePlanCta: 'ルート自動作成',
+    routeAlgoDirect: '直行',
+    routeAlgoHeldKarp: '厳密最適 (Held-Karp)',
+    routeAlgoTwoOpt: '2-Opt 近似最適',
 
     stampWallTitle: '金沢限定スタンプ帳',
     stampWallSubAdmin: '現地200m以内で解禁 · 開発者はタップでプレビュー可',
@@ -195,6 +204,9 @@ const RITUAL_STRINGS: Record<Locale, RitualStrings> = {
       `Open Walking Route in Google Maps${overNine ? ' (First 9)' : ''}`,
     routeCloseLabel: 'Close',
     routePlanCta: 'Plan Route',
+    routeAlgoDirect: 'Direct',
+    routeAlgoHeldKarp: 'Exact Optimal (Held-Karp)',
+    routeAlgoTwoOpt: '2-Opt Optimized',
 
     stampWallTitle: 'Kanazawa Landmark Stamps',
     stampWallSubAdmin: 'Unlock within 200m · Dev preview enabled',
@@ -257,6 +269,9 @@ const RITUAL_STRINGS: Record<Locale, RitualStrings> = {
       `Google 지도에서 도보 경로 열기${overNine ? ' (상위 9곳)' : ''}`,
     routeCloseLabel: '닫기',
     routePlanCta: '동선 자동 계획',
+    routeAlgoDirect: '직행',
+    routeAlgoHeldKarp: '정확 최적 (Held-Karp)',
+    routeAlgoTwoOpt: '2-Opt 최적화',
 
     stampWallTitle: '가나자와 한정 스탬프북',
     stampWallSubAdmin: '현지 200m 내 해금 · 개발자 미리보기 가능',
@@ -302,4 +317,12 @@ const RITUAL_STRINGS: Record<Locale, RitualStrings> = {
 
 export function getRitualStrings(locale: Locale): RitualStrings {
   return RITUAL_STRINGS[locale] ?? RITUAL_STRINGS.zh;
+}
+
+export function formatRouteAlgorithmLabel(raw: string, locale: Locale): string {
+  const rs = getRitualStrings(locale);
+  if (raw.includes('Held-Karp')) return rs.routeAlgoHeldKarp;
+  if (raw.includes('2-Opt')) return rs.routeAlgoTwoOpt;
+  if (raw === 'Empty') return '';
+  return rs.routeAlgoDirect;
 }

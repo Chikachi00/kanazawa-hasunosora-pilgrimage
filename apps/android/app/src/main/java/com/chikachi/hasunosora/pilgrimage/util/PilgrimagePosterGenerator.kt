@@ -17,6 +17,7 @@ import android.provider.MediaStore
 import com.chikachi.hasunosora.pilgrimage.data.LocalProfile
 import com.chikachi.hasunosora.pilgrimage.model.CategoryConfig
 import com.chikachi.hasunosora.pilgrimage.model.Spot
+import com.chikachi.hasunosora.pilgrimage.ui.resolveAppStrings
 import com.chikachi.hasunosora.pilgrimage.ui.resolveRitualStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,6 +35,7 @@ object PilgrimagePosterGenerator {
         langCode: String = "zh"
     ): Bitmap {
         val rs = resolveRitualStrings(langCode)
+        val appStrings = resolveAppStrings(langCode)
         val w = 1080
         val h = 1480
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -188,9 +190,11 @@ object PilgrimagePosterGenerator {
             val catTotal = catSpots.size.coerceAtLeast(1)
             val catColor = runCatching { Color.parseColor(cat.color) }.getOrDefault(Color.parseColor("#E11D48"))
 
+            val localizedCatName = (appStrings.categoryLabels[cat.id] ?: cat.label)
+                .take(if (langCode == "en") 10 else 6)
             val nameP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.parseColor("#1E293B")
-                textSize = 25f
+                textSize = if (langCode == "en") 22f else 25f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
             val cntP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -198,7 +202,7 @@ object PilgrimagePosterGenerator {
                 textSize = 23f
                 textAlign = Paint.Align.RIGHT
             }
-            canvas.drawText(cat.label.take(6), left + 22f, top + 48f, nameP)
+            canvas.drawText(localizedCatName, left + 22f, top + 48f, nameP)
             canvas.drawText("$catDone/$catTotal", left + tileW - 22f, top + 48f, cntP)
 
             val trackRect = RectF(left + 22f, top + 74f, left + tileW - 22f, top + 88f)

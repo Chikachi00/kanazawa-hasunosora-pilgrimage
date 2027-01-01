@@ -6,7 +6,7 @@ import { PLACE_TYPE_META } from '../../constants/basemaps';
 import { useI18n } from '../../i18n/LocaleContext';
 import { getFeatureStrings } from '../../i18n/featureStrings';
 import { getRitualStrings } from '../../i18n/ritualStrings';
-import { getSpotTitle, type Locale } from '../../i18n/translations';
+import { TRANSLATIONS, getSpotTitle, type Locale } from '../../i18n/translations';
 import { getMobileStrings } from './mobileStrings';
 import { MobileRoutePlannerSheet } from './MobileRoutePlannerSheet';
 
@@ -173,9 +173,11 @@ function renderWebPosterDataUrl(
     const done = catSpots.filter((s) => checkedIds.has(s.id)).length;
     const total = Math.max(1, catSpots.length);
 
+    const localizedCatLabel =
+      TRANSLATIONS[locale]?.categories?.[cat.id]?.label || cat.label;
     ctx.fillStyle = '#1E293B';
-    ctx.font = `700 24px ${fontStack}`;
-    ctx.fillText(cat.label.slice(0, 6), x + 22, y + 48);
+    ctx.font = `700 ${locale === 'en' ? 21 : 24}px ${fontStack}`;
+    ctx.fillText(localizedCatLabel.slice(0, locale === 'en' ? 10 : 6), x + 22, y + 48);
 
     ctx.fillStyle = '#64748B';
     ctx.font = `600 22px ${fontStack}`;
