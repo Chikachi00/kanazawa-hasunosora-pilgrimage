@@ -125,6 +125,26 @@ for (let i = 0; i < spotsJson.length; i++) {
   }
 }
 
+// 3. Check Android build.gradle.kts version matches apps/web/public/version.json
+const gradlePath = path.join(ROOT, 'apps/android/app/build.gradle.kts');
+const versionJsonPath = path.join(ROOT, 'apps/web/public/version.json');
+if (fs.existsSync(gradlePath) && fs.existsSync(versionJsonPath)) {
+  const gradleText = fs.readFileSync(gradlePath, 'utf8');
+  const vCodeMatch = gradleText.match(/versionCode\s*=\s*(\d+)/);
+  const vNameMatch = gradleText.match(/versionName\s*=\s*"([^"]+)"/);
+  const versionJson = JSON.parse(fs.readFileSync(versionJsonPath, 'utf8'));
+  if (vCodeMatch && Number(vCodeMatch[1]) !== versionJson.versionCode) {
+    errors.push(
+      `Version mismatch: build.gradle.kts versionCode=${vCodeMatch[1]} != apps/web/public/version.json versionCode=${versionJson.versionCode}`
+    );
+  }
+  if (vNameMatch && vNameMatch[1] !== versionJson.versionName) {
+    errors.push(
+      `Version mismatch: build.gradle.kts versionName="${vNameMatch[1]}" != apps/web/public/version.json versionName="${versionJson.versionName}"`
+    );
+  }
+}
+
 if (errors.length > 0) {
   console.error(`Data validation FAILED with ${errors.length} error(s):`);
   for (const err of errors) {
